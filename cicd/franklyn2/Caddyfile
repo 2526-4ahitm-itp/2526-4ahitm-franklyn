@@ -1,0 +1,21 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$FRANKLYN_DOMAIN} {
+	encode zstd gzip
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy server:8080
+	}
+
+	@proctor path /proctor /proctor/*
+	handle @proctor {
+		reverse_proxy proctor:80
+	}
+
+	handle {
+		reverse_proxy hugo:80
+	}
+}

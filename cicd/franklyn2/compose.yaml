@@ -1,0 +1,74 @@
+name: franklyn
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      FRANKLYN_DOMAIN: ${FRANKLYN_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - server
+      - proctor
+      - hugo
+
+  server:
+    image: ghcr.io/2526-4ahitm-itp/franklyn-server:${FRANKLYN_VERSION}
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      FRANKLYN_STORAGE_DIR: /var/lib/franklyn
+      KEYCLOAK_URL: ${KEYCLOAK_HOST}/realms/${KEYCLOAK_REALM}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID_SERVER}
+    volumes:
+      - server-storage:/var/lib/franklyn
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  proctor:
+    image: ghcr.io/2526-4ahitm-itp/franklyn-proctor:${FRANKLYN_VERSION}
+    restart: unless-stopped
+    environment:
+      KEYCLOAK_HOST: ${KEYCLOAK_HOST}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID_PROCTOR}
+      FRANKLYN_TELEMETRY: ${FRANKLYN_TELEMETRY}
+
+  hugo:
+    image: ghcr.io/2526-4ahitm-itp/franklyn-hugo:latest
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  caddy-data:
+  caddy-config:
+  server-storage:
+  pg-data:
