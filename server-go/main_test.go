@@ -160,6 +160,7 @@ func TestMain(t *testing.T) {
 	// t.Run("settings", func(t *testing.T) { httptests.TestSettings(t, &tcc) })
 	t.Run("exams", func(t *testing.T) { rpctests.TestExams(t, &tcc) })
 	t.Run("settings", func(t *testing.T) { rpctests.TestSettings(t, &tcc) })
+	t.Run("user", func(t *testing.T) { rpctests.TestAuth(t, &tcc) })
 
 	t.Log("Done")
 }

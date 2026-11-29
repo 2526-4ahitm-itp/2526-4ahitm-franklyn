@@ -23,6 +23,55 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type UserType int32
+
+const (
+	UserType_USER_TYPE_UNSPECIFIED UserType = 0
+	UserType_USER_TYPE_TEACHER     UserType = 1
+	UserType_USER_TYPE_STUDENT     UserType = 2
+)
+
+// Enum value maps for UserType.
+var (
+	UserType_name = map[int32]string{
+		0: "USER_TYPE_UNSPECIFIED",
+		1: "USER_TYPE_TEACHER",
+		2: "USER_TYPE_STUDENT",
+	}
+	UserType_value = map[string]int32{
+		"USER_TYPE_UNSPECIFIED": 0,
+		"USER_TYPE_TEACHER":     1,
+		"USER_TYPE_STUDENT":     2,
+	}
+)
+
+func (x UserType) Enum() *UserType {
+	p := new(UserType)
+	*p = x
+	return p
+}
+
+func (x UserType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UserType) Descriptor() protoreflect.EnumDescriptor {
+	return file_franklyn_common_v1_common_proto_enumTypes[0].Descriptor()
+}
+
+func (UserType) Type() protoreflect.EnumType {
+	return &file_franklyn_common_v1_common_proto_enumTypes[0]
+}
+
+func (x UserType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UserType.Descriptor instead.
+func (UserType) EnumDescriptor() ([]byte, []int) {
+	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{0}
+}
+
 type ExamState int32
 
 const (
@@ -62,11 +111,11 @@ func (x ExamState) String() string {
 }
 
 func (ExamState) Descriptor() protoreflect.EnumDescriptor {
-	return file_franklyn_common_v1_common_proto_enumTypes[0].Descriptor()
+	return file_franklyn_common_v1_common_proto_enumTypes[1].Descriptor()
 }
 
 func (ExamState) Type() protoreflect.EnumType {
-	return &file_franklyn_common_v1_common_proto_enumTypes[0]
+	return &file_franklyn_common_v1_common_proto_enumTypes[1]
 }
 
 func (x ExamState) Number() protoreflect.EnumNumber {
@@ -75,7 +124,7 @@ func (x ExamState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ExamState.Descriptor instead.
 func (ExamState) EnumDescriptor() ([]byte, []int) {
-	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{0}
+	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{1}
 }
 
 type SettingsTheme int32
@@ -111,11 +160,11 @@ func (x SettingsTheme) String() string {
 }
 
 func (SettingsTheme) Descriptor() protoreflect.EnumDescriptor {
-	return file_franklyn_common_v1_common_proto_enumTypes[1].Descriptor()
+	return file_franklyn_common_v1_common_proto_enumTypes[2].Descriptor()
 }
 
 func (SettingsTheme) Type() protoreflect.EnumType {
-	return &file_franklyn_common_v1_common_proto_enumTypes[1]
+	return &file_franklyn_common_v1_common_proto_enumTypes[2]
 }
 
 func (x SettingsTheme) Number() protoreflect.EnumNumber {
@@ -124,7 +173,91 @@ func (x SettingsTheme) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SettingsTheme.Descriptor instead.
 func (SettingsTheme) EnumDescriptor() ([]byte, []int) {
-	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{1}
+	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{2}
+}
+
+type User struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Id                *UUID                  `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	PreferredUsername string                 `protobuf:"bytes,2,opt,name=preferred_username,json=preferredUsername,proto3" json:"preferred_username,omitempty"`
+	Email             string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
+	GivenName         *string                `protobuf:"bytes,4,opt,name=given_name,json=givenName,proto3,oneof" json:"given_name,omitempty"`
+	FamilyName        *string                `protobuf:"bytes,5,opt,name=family_name,json=familyName,proto3,oneof" json:"family_name,omitempty"`
+	Type              UserType               `protobuf:"varint,6,opt,name=type,proto3,enum=franklyn.common.v1.UserType" json:"type,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *User) Reset() {
+	*x = User{}
+	mi := &file_franklyn_common_v1_common_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *User) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*User) ProtoMessage() {}
+
+func (x *User) ProtoReflect() protoreflect.Message {
+	mi := &file_franklyn_common_v1_common_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use User.ProtoReflect.Descriptor instead.
+func (*User) Descriptor() ([]byte, []int) {
+	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *User) GetId() *UUID {
+	if x != nil {
+		return x.Id
+	}
+	return nil
+}
+
+func (x *User) GetPreferredUsername() string {
+	if x != nil {
+		return x.PreferredUsername
+	}
+	return ""
+}
+
+func (x *User) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *User) GetGivenName() string {
+	if x != nil && x.GivenName != nil {
+		return *x.GivenName
+	}
+	return ""
+}
+
+func (x *User) GetFamilyName() string {
+	if x != nil && x.FamilyName != nil {
+		return *x.FamilyName
+	}
+	return ""
+}
+
+func (x *User) GetType() UserType {
+	if x != nil {
+		return x.Type
+	}
+	return UserType_USER_TYPE_UNSPECIFIED
 }
 
 type Exam struct {
@@ -143,7 +276,7 @@ type Exam struct {
 
 func (x *Exam) Reset() {
 	*x = Exam{}
-	mi := &file_franklyn_common_v1_common_proto_msgTypes[0]
+	mi := &file_franklyn_common_v1_common_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -155,7 +288,7 @@ func (x *Exam) String() string {
 func (*Exam) ProtoMessage() {}
 
 func (x *Exam) ProtoReflect() protoreflect.Message {
-	mi := &file_franklyn_common_v1_common_proto_msgTypes[0]
+	mi := &file_franklyn_common_v1_common_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -168,7 +301,7 @@ func (x *Exam) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Exam.ProtoReflect.Descriptor instead.
 func (*Exam) Descriptor() ([]byte, []int) {
-	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{0}
+	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *Exam) GetId() *UUID {
@@ -236,7 +369,7 @@ type UUID struct {
 
 func (x *UUID) Reset() {
 	*x = UUID{}
-	mi := &file_franklyn_common_v1_common_proto_msgTypes[1]
+	mi := &file_franklyn_common_v1_common_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -248,7 +381,7 @@ func (x *UUID) String() string {
 func (*UUID) ProtoMessage() {}
 
 func (x *UUID) ProtoReflect() protoreflect.Message {
-	mi := &file_franklyn_common_v1_common_proto_msgTypes[1]
+	mi := &file_franklyn_common_v1_common_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -261,7 +394,7 @@ func (x *UUID) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UUID.ProtoReflect.Descriptor instead.
 func (*UUID) Descriptor() ([]byte, []int) {
-	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{1}
+	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *UUID) GetId() string {
@@ -282,7 +415,7 @@ type Settings struct {
 
 func (x *Settings) Reset() {
 	*x = Settings{}
-	mi := &file_franklyn_common_v1_common_proto_msgTypes[2]
+	mi := &file_franklyn_common_v1_common_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -294,7 +427,7 @@ func (x *Settings) String() string {
 func (*Settings) ProtoMessage() {}
 
 func (x *Settings) ProtoReflect() protoreflect.Message {
-	mi := &file_franklyn_common_v1_common_proto_msgTypes[2]
+	mi := &file_franklyn_common_v1_common_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -307,7 +440,7 @@ func (x *Settings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Settings.ProtoReflect.Descriptor instead.
 func (*Settings) Descriptor() ([]byte, []int) {
-	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{2}
+	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Settings) GetUserId() *UUID {
@@ -335,7 +468,18 @@ var File_franklyn_common_v1_common_proto protoreflect.FileDescriptor
 
 const file_franklyn_common_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x1ffranklyn/common/v1/common.proto\x12\x12franklyn.common.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xea\x02\n" +
+	"\x1ffranklyn/common/v1/common.proto\x12\x12franklyn.common.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x90\x02\n" +
+	"\x04User\x12(\n" +
+	"\x02id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x02id\x12-\n" +
+	"\x12preferred_username\x18\x02 \x01(\tR\x11preferredUsername\x12\x14\n" +
+	"\x05email\x18\x03 \x01(\tR\x05email\x12\"\n" +
+	"\n" +
+	"given_name\x18\x04 \x01(\tH\x00R\tgivenName\x88\x01\x01\x12$\n" +
+	"\vfamily_name\x18\x05 \x01(\tH\x01R\n" +
+	"familyName\x88\x01\x01\x120\n" +
+	"\x04type\x18\x06 \x01(\x0e2\x1c.franklyn.common.v1.UserTypeR\x04typeB\r\n" +
+	"\v_given_nameB\x0e\n" +
+	"\f_family_name\"\xea\x02\n" +
 	"\x04Exam\x12(\n" +
 	"\x02id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x02id\x127\n" +
 	"\n" +
@@ -352,7 +496,11 @@ const file_franklyn_common_v1_common_proto_rawDesc = "" +
 	"\bSettings\x121\n" +
 	"\auser_id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x06userId\x127\n" +
 	"\x05theme\x18\x02 \x01(\x0e2!.franklyn.common.v1.SettingsThemeR\x05theme\x12\x1a\n" +
-	"\blanguage\x18\x03 \x01(\tR\blanguage*\x81\x01\n" +
+	"\blanguage\x18\x03 \x01(\tR\blanguage*S\n" +
+	"\bUserType\x12\x19\n" +
+	"\x15USER_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11USER_TYPE_TEACHER\x10\x01\x12\x15\n" +
+	"\x11USER_TYPE_STUDENT\x10\x02*\x81\x01\n" +
 	"\tExamState\x12\x1a\n" +
 	"\x16EXAM_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14EXAM_STATE_SCHEDULED\x10\x01\x12\x13\n" +
@@ -377,29 +525,33 @@ func file_franklyn_common_v1_common_proto_rawDescGZIP() []byte {
 	return file_franklyn_common_v1_common_proto_rawDescData
 }
 
-var file_franklyn_common_v1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_franklyn_common_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_franklyn_common_v1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_franklyn_common_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_franklyn_common_v1_common_proto_goTypes = []any{
-	(ExamState)(0),                // 0: franklyn.common.v1.ExamState
-	(SettingsTheme)(0),            // 1: franklyn.common.v1.SettingsTheme
-	(*Exam)(nil),                  // 2: franklyn.common.v1.Exam
-	(*UUID)(nil),                  // 3: franklyn.common.v1.UUID
-	(*Settings)(nil),              // 4: franklyn.common.v1.Settings
-	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
+	(UserType)(0),                 // 0: franklyn.common.v1.UserType
+	(ExamState)(0),                // 1: franklyn.common.v1.ExamState
+	(SettingsTheme)(0),            // 2: franklyn.common.v1.SettingsTheme
+	(*User)(nil),                  // 3: franklyn.common.v1.User
+	(*Exam)(nil),                  // 4: franklyn.common.v1.Exam
+	(*UUID)(nil),                  // 5: franklyn.common.v1.UUID
+	(*Settings)(nil),              // 6: franklyn.common.v1.Settings
+	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
 }
 var file_franklyn_common_v1_common_proto_depIdxs = []int32{
-	3, // 0: franklyn.common.v1.Exam.id:type_name -> franklyn.common.v1.UUID
-	3, // 1: franklyn.common.v1.Exam.teacher_id:type_name -> franklyn.common.v1.UUID
-	0, // 2: franklyn.common.v1.Exam.state:type_name -> franklyn.common.v1.ExamState
-	5, // 3: franklyn.common.v1.Exam.start_time:type_name -> google.protobuf.Timestamp
-	5, // 4: franklyn.common.v1.Exam.end_time:type_name -> google.protobuf.Timestamp
-	3, // 5: franklyn.common.v1.Settings.user_id:type_name -> franklyn.common.v1.UUID
-	1, // 6: franklyn.common.v1.Settings.theme:type_name -> franklyn.common.v1.SettingsTheme
-	7, // [7:7] is the sub-list for method output_type
-	7, // [7:7] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	5, // 0: franklyn.common.v1.User.id:type_name -> franklyn.common.v1.UUID
+	0, // 1: franklyn.common.v1.User.type:type_name -> franklyn.common.v1.UserType
+	5, // 2: franklyn.common.v1.Exam.id:type_name -> franklyn.common.v1.UUID
+	5, // 3: franklyn.common.v1.Exam.teacher_id:type_name -> franklyn.common.v1.UUID
+	1, // 4: franklyn.common.v1.Exam.state:type_name -> franklyn.common.v1.ExamState
+	7, // 5: franklyn.common.v1.Exam.start_time:type_name -> google.protobuf.Timestamp
+	7, // 6: franklyn.common.v1.Exam.end_time:type_name -> google.protobuf.Timestamp
+	5, // 7: franklyn.common.v1.Settings.user_id:type_name -> franklyn.common.v1.UUID
+	2, // 8: franklyn.common.v1.Settings.theme:type_name -> franklyn.common.v1.SettingsTheme
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_franklyn_common_v1_common_proto_init() }
@@ -407,13 +559,14 @@ func file_franklyn_common_v1_common_proto_init() {
 	if File_franklyn_common_v1_common_proto != nil {
 		return
 	}
+	file_franklyn_common_v1_common_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_franklyn_common_v1_common_proto_rawDesc), len(file_franklyn_common_v1_common_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   3,
+			NumEnums:      3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

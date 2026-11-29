@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package franklyn.user.v1;
+
+import "franklyn/common/v1/common.proto";
+
+service UserService {
+  rpc GetMe(GetMeRequest) returns (GetMeResponse);
+}
+
+message GetMeRequest {}
+
+message GetMeResponse {
+  franklyn.common.v1.User user = 1;
+}

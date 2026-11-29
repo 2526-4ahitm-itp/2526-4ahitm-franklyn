@@ -27,12 +27,19 @@ func wrapErr(e error, log *slog.Logger) error {
 		return connect.NewError(connect.CodePermissionDenied, "unauthorized user")
 	}
 
-	if errors.Is(e, middleware.ErrJwtUserNotInContext) {
-		log.Error("internal: jwt user not in context")
+	if connErr, ok := errors.AsType[*connect.Error](e); ok {
+		if connErr.Code() == connect.CodeInternal {
+			log.Error("internal connect error", "connErr", connErr)
+		}
+		return connErr
 	}
 
-	if errors.Is(e, middleware.ErrUserNotInContext) {
+	if errors.Is(e, middleware.ErrJwtUserNotInContext) {
+		log.Error("internal: jwt user not in context")
+	} else if errors.Is(e, middleware.ErrUserNotInContext) {
 		log.Error("internal: user not in context")
+	} else {
+		log.Error("internal", "err", e)
 	}
 
 	return connect.NewError(connect.CodeInternal, "internal server error")
