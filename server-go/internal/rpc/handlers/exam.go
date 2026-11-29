@@ -12,7 +12,6 @@ import (
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
 	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/common/v1"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/exam/common"
 	examv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/exam/v1"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/rpc/middleware"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/rpc/util"
@@ -35,22 +34,22 @@ func NewExamService(logger *slog.Logger, q *db.Queries, pool *pgxpool.Pool, cfg 
 	return &ExamService{logger, q, pool, cfg}
 }
 
-func mapDbExamToProtoExam(dbExam *db.FrExam) (*common.Exam, error) {
-	var state common.ExamState
+func mapDbExamToProtoExam(dbExam *db.FrExam) (*commonv1.Exam, error) {
+	var state commonv1.ExamState
 	switch dbExam.State {
 	case db.FrExamStateTypeOpen:
-		state = common.ExamState_EXAM_STATE_OPEN
+		state = commonv1.ExamState_EXAM_STATE_OPEN
 	case db.FrExamStateTypeLive:
-		state = common.ExamState_EXAM_STATE_LIVE
+		state = commonv1.ExamState_EXAM_STATE_LIVE
 	case db.FrExamStateTypeEnded:
-		state = common.ExamState_EXAM_STATE_ENDED
+		state = commonv1.ExamState_EXAM_STATE_ENDED
 	case db.FrExamStateTypeScheduled:
-		state = common.ExamState_EXAM_STATE_SCHEDULED
+		state = commonv1.ExamState_EXAM_STATE_SCHEDULED
 	default:
-		state = common.ExamState_EXAM_STATE_UNSPECIFIED
+		state = commonv1.ExamState_EXAM_STATE_UNSPECIFIED
 	}
 
-	return &common.Exam{
+	return &commonv1.Exam{
 		Id: &commonv1.UUID{
 			Id: dbExam.ID.String(),
 		},
@@ -68,7 +67,7 @@ func mapDbExamToProtoExam(dbExam *db.FrExam) (*common.Exam, error) {
 
 }
 
-func wrapErr(e error, log *slog.Logger) error {
+func wrapExamErr(e error, log *slog.Logger) error {
 	if errors.Is(e, sql.ErrNoRows) {
 		return connect.NewError(connect.CodeNotFound, "exam not found")
 	}
@@ -78,33 +77,13 @@ func wrapErr(e error, log *slog.Logger) error {
 		return connect.NewError(connect.CodeNotFound, "teacher not found")
 	}
 
-	if errNotFound, ok := errors.AsType[*service.ErrEntityNotFound](e); ok {
-		return connect.NewError(connect.CodeNotFound, errNotFound.Error())
-	}
-
-	if errors.Is(e, middleware.ErrMissingRoles) {
-		return connect.NewError(connect.CodePermissionDenied, "missing roles")
-	}
-
-	if errors.Is(e, middleware.ErrUserMismatchError) {
-		return connect.NewError(connect.CodePermissionDenied, "unauthorized user")
-	}
-
 	if errors.Is(e, service.ErrExamNotLive) ||
 		errors.Is(e, service.ErrExamNotOpen) ||
 		errors.Is(e, service.ErrExamNotScheduled) {
 		return connect.NewError(connect.CodeFailedPrecondition, e.Error())
 	}
 
-	if errors.Is(e, middleware.ErrJwtUserNotInContext) {
-		log.Error("internal: jwt user not in context")
-	}
-
-	if errors.Is(e, middleware.ErrUserNotInContext) {
-		log.Error("internal: user not in context")
-	}
-
-	return connect.NewError(connect.CodeInternal, "internal server error")
+	return wrapErr(e, log)
 }
 
 func validateCreateExamRequest(req *examv1.CreateExamRequest) (bool, *connect.ErrorDetail, error) {
@@ -164,17 +143,17 @@ func (s *ExamService) CreateExam(ctx context.Context, req *examv1.CreateExamRequ
 	idToken, err := middleware.JwtUser(ctx)
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	user, err := middleware.User(ctx)
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	if err = middleware.RequireUserType(user, db.FrUserTypeTEACHER); err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	// TODO: an existing pin will fail with Unique failure, retry on this error
@@ -210,13 +189,13 @@ func (s *ExamService) CreateExam(ctx context.Context, req *examv1.CreateExamRequ
 	})
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	protoExam, err := mapDbExamToProtoExam(exam)
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	return &examv1.CreateExamResponse{
@@ -228,11 +207,11 @@ func (s *ExamService) FindMyExams(ctx context.Context, _ *examv1.FindMyExamsRequ
 	user, err := middleware.User(ctx)
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	if err = middleware.RequireUserType(user, db.FrUserTypeTEACHER); err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	exams, err := db.InTxV(ctx, s.pool, func(q *db.Queries) ([]*db.FrExam, error) {
@@ -240,15 +219,15 @@ func (s *ExamService) FindMyExams(ctx context.Context, _ *examv1.FindMyExamsRequ
 	})
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
-	protoExams := []*common.Exam{}
+	protoExams := []*commonv1.Exam{}
 
 	for _, exam := range exams {
 		pe, err := mapDbExamToProtoExam(exam)
 		if err != nil {
-			return nil, wrapErr(err, s.logger)
+			return nil, wrapExamErr(err, s.logger)
 		}
 		protoExams = append(protoExams, pe)
 	}
@@ -267,11 +246,11 @@ func (s *ExamService) FindExamById(ctx context.Context, req *examv1.FindExamById
 	user, err := middleware.User(ctx)
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	if err = middleware.RequireUserType(user, db.FrUserTypeTEACHER); err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	exam, err := db.InTxV(ctx, s.pool, func(q *db.Queries) (*db.FrExam, error) {
@@ -283,13 +262,13 @@ func (s *ExamService) FindExamById(ctx context.Context, req *examv1.FindExamById
 	})
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	protoExam, err := mapDbExamToProtoExam(exam)
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	return &examv1.FindExamByIdResponse{
@@ -305,11 +284,11 @@ func (s *ExamService) OpenExam(ctx context.Context, req *examv1.OpenExamRequest)
 	user, err := middleware.User(ctx)
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	if err = middleware.RequireUserType(user, db.FrUserTypeTEACHER); err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	updatedExam, err := db.InTxV(ctx, s.pool, func(q *db.Queries) (*db.FrExam, error) {
@@ -317,13 +296,13 @@ func (s *ExamService) OpenExam(ctx context.Context, req *examv1.OpenExamRequest)
 	})
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	protoExam, err := mapDbExamToProtoExam(updatedExam)
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	return &examv1.OpenExamResponse{
@@ -339,11 +318,11 @@ func (s *ExamService) StartExam(ctx context.Context, req *examv1.StartExamReques
 	user, err := middleware.User(ctx)
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	if err = middleware.RequireUserType(user, db.FrUserTypeTEACHER); err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	updatedExam, err := db.InTxV(ctx, s.pool, func(q *db.Queries) (*db.FrExam, error) {
@@ -351,13 +330,13 @@ func (s *ExamService) StartExam(ctx context.Context, req *examv1.StartExamReques
 	})
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	protoExam, err := mapDbExamToProtoExam(updatedExam)
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	return &examv1.StartExamResponse{
@@ -373,11 +352,11 @@ func (s *ExamService) EndExam(ctx context.Context, req *examv1.EndExamRequest) (
 	user, err := middleware.User(ctx)
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	if err = middleware.RequireUserType(user, db.FrUserTypeTEACHER); err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	updatedExam, err := db.InTxV(ctx, s.pool, func(q *db.Queries) (*db.FrExam, error) {
@@ -385,13 +364,13 @@ func (s *ExamService) EndExam(ctx context.Context, req *examv1.EndExamRequest) (
 	})
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	protoExam, err := mapDbExamToProtoExam(updatedExam)
 
 	if err != nil {
-		return nil, wrapErr(err, s.logger)
+		return nil, wrapExamErr(err, s.logger)
 	}
 
 	return &examv1.EndExamResponse{

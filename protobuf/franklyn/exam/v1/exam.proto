@@ -4,7 +4,6 @@ package franklyn.exam.v1;
 
 import "buf/validate/validate.proto";
 import "franklyn/common/v1/common.proto";
-import "franklyn/exam/common/exam.proto";
 import "google/protobuf/timestamp.proto";
 
 service ExamService {
@@ -28,7 +27,7 @@ message CreateExamRequest {
 }
 
 message CreateExamResponse {
-  franklyn.exam.common.Exam exam = 1;
+  franklyn.common.v1.Exam exam = 1;
 }
 
 message FindExamByIdRequest {
@@ -36,13 +35,13 @@ message FindExamByIdRequest {
 }
 
 message FindExamByIdResponse {
-  franklyn.exam.common.Exam exam = 1;
+  franklyn.common.v1.Exam exam = 1;
 }
 
 message FindMyExamsRequest {}
 
 message FindMyExamsResponse {
-  repeated franklyn.exam.common.Exam exam = 1;
+  repeated franklyn.common.v1.Exam exam = 1;
 }
 
 message OpenExamRequest {
@@ -50,7 +49,7 @@ message OpenExamRequest {
 }
 
 message OpenExamResponse {
-  franklyn.exam.common.Exam exam = 1;
+  franklyn.common.v1.Exam exam = 1;
 }
 
 message StartExamRequest {
@@ -58,7 +57,7 @@ message StartExamRequest {
 }
 
 message StartExamResponse {
-  franklyn.exam.common.Exam exam = 1;
+  franklyn.common.v1.Exam exam = 1;
 }
 
 message EndExamRequest {
@@ -66,5 +65,5 @@ message EndExamRequest {
 }
 
 message EndExamResponse {
-  franklyn.exam.common.Exam exam = 1;
+  franklyn.common.v1.Exam exam = 1;
 }

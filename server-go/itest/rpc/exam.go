@@ -14,7 +14,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/common/v1"
-	examcommon "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/exam/common"
 	examv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/exam/v1"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/exam/v1/examv1connect"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/itest/util"
@@ -68,7 +67,7 @@ func TestExams(t *testing.T, tcc *util.TestContextContainer) {
 		assert.NotEmpty(t, exam.GetTeacherId().GetId())
 		assert.GreaterOrEqual(t, int64(exam.GetPin()), int64(tcc.Config.PinMin))
 		assert.LessOrEqual(t, int64(exam.GetPin()), int64(tcc.Config.PinMax))
-		assert.Equal(t, examcommon.ExamState_EXAM_STATE_SCHEDULED, exam.GetState())
+		assert.Equal(t, commonv1.ExamState_EXAM_STATE_SCHEDULED, exam.GetState())
 		assert.NotEmpty(t, exam.GetId().GetId())
 	})
 
@@ -235,7 +234,7 @@ func TestExams(t *testing.T, tcc *util.TestContextContainer) {
 		exam := res.GetExam()
 		assert.Equal(t, created.GetExam().GetId().GetId(), exam.GetId().GetId())
 		assert.Equal(t, "exam to open", exam.GetTitle())
-		assert.Equal(t, examcommon.ExamState_EXAM_STATE_OPEN, exam.GetState())
+		assert.Equal(t, commonv1.ExamState_EXAM_STATE_OPEN, exam.GetState())
 	})
 
 	t.Run("open already opened exam fails", func(t *testing.T) {
@@ -351,7 +350,7 @@ func TestExams(t *testing.T, tcc *util.TestContextContainer) {
 		exam := res.GetExam()
 		assert.Equal(t, id.GetId(), exam.GetId().GetId())
 		assert.Equal(t, "exam to start", exam.GetTitle())
-		assert.Equal(t, examcommon.ExamState_EXAM_STATE_LIVE, exam.GetState())
+		assert.Equal(t, commonv1.ExamState_EXAM_STATE_LIVE, exam.GetState())
 	})
 
 	t.Run("start a scheduled exam fails", func(t *testing.T) {
@@ -469,7 +468,7 @@ func TestExams(t *testing.T, tcc *util.TestContextContainer) {
 		exam := res.GetExam()
 		assert.Equal(t, id.GetId(), exam.GetId().GetId())
 		assert.Equal(t, "exam to end", exam.GetTitle())
-		assert.Equal(t, examcommon.ExamState_EXAM_STATE_ENDED, exam.GetState())
+		assert.Equal(t, commonv1.ExamState_EXAM_STATE_ENDED, exam.GetState())
 	})
 
 	t.Run("end a scheduled exam fails", func(t *testing.T) {
