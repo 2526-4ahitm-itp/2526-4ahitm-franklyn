@@ -267,7 +267,7 @@ func (s *NoticeService) CreateNotice(ctx context.Context, req *noticev1.CreateNo
 			Type:      dbNotice.Type,
 			Content:   dbNotice.Content,
 			StartTime: dbNotice.StartTime,
-			EndTime:   dbNotice.StartTime,
+			EndTime:   dbNotice.EndTime,
 		})
 	})
 
