@@ -1,7 +1,7 @@
 info:
   name: create_notice
   type: grpc
-  seq: 2
+  seq: 3
 
 grpc:
   url: grpc://{{BASE_DOMAIN}}
