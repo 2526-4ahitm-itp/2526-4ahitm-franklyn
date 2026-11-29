@@ -159,6 +159,7 @@ func TestMain(t *testing.T) {
 	// t.Run("notices", func(t *testing.T) { httptests.TestNotices(t, &tcc) })
 	// t.Run("settings", func(t *testing.T) { httptests.TestSettings(t, &tcc) })
 	t.Run("exams", func(t *testing.T) { rpctests.TestExams(t, &tcc) })
+	t.Run("settings", func(t *testing.T) { rpctests.TestSettings(t, &tcc) })
 
 	t.Log("Done")
 }
