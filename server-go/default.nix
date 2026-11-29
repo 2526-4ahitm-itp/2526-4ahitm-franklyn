@@ -120,7 +120,7 @@
 
       buildPhase = ''
         export HOME=$TMPDIR
-        ln -s ${pkgs.mkVendorEnv {
+        cp -r --dereference ${pkgs.mkVendorEnv {
           inherit go;
           manifest = fromTOML (builtins.readFile ./govendor.toml);
         }} vendor
