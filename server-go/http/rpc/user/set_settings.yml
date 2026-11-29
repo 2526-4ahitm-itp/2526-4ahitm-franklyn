@@ -1,0 +1,12 @@
+info:
+  name: set_settings
+  type: grpc
+  seq: 2
+
+grpc:
+  url: grpc://{{BASE_DOMAIN}}
+  method: ""
+  message:
+    - title: message 1
+      message: "{}"
+  auth: inherit

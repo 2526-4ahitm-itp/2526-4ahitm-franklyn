@@ -9,7 +9,6 @@ package examv1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	v1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/common/v1"
-	common "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/exam/common"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -95,7 +94,7 @@ func (x *CreateExamRequest) GetEndTime() *timestamppb.Timestamp {
 
 type CreateExamResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Exam          *common.Exam           `protobuf:"bytes,1,opt,name=exam,proto3" json:"exam,omitempty"`
+	Exam          *v1.Exam               `protobuf:"bytes,1,opt,name=exam,proto3" json:"exam,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -130,7 +129,7 @@ func (*CreateExamResponse) Descriptor() ([]byte, []int) {
 	return file_franklyn_exam_v1_exam_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *CreateExamResponse) GetExam() *common.Exam {
+func (x *CreateExamResponse) GetExam() *v1.Exam {
 	if x != nil {
 		return x.Exam
 	}
@@ -183,7 +182,7 @@ func (x *FindExamByIdRequest) GetId() *v1.UUID {
 
 type FindExamByIdResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Exam          *common.Exam           `protobuf:"bytes,1,opt,name=exam,proto3" json:"exam,omitempty"`
+	Exam          *v1.Exam               `protobuf:"bytes,1,opt,name=exam,proto3" json:"exam,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -218,7 +217,7 @@ func (*FindExamByIdResponse) Descriptor() ([]byte, []int) {
 	return file_franklyn_exam_v1_exam_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *FindExamByIdResponse) GetExam() *common.Exam {
+func (x *FindExamByIdResponse) GetExam() *v1.Exam {
 	if x != nil {
 		return x.Exam
 	}
@@ -263,7 +262,7 @@ func (*FindMyExamsRequest) Descriptor() ([]byte, []int) {
 
 type FindMyExamsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Exam          []*common.Exam         `protobuf:"bytes,1,rep,name=exam,proto3" json:"exam,omitempty"`
+	Exam          []*v1.Exam             `protobuf:"bytes,1,rep,name=exam,proto3" json:"exam,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -298,7 +297,7 @@ func (*FindMyExamsResponse) Descriptor() ([]byte, []int) {
 	return file_franklyn_exam_v1_exam_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *FindMyExamsResponse) GetExam() []*common.Exam {
+func (x *FindMyExamsResponse) GetExam() []*v1.Exam {
 	if x != nil {
 		return x.Exam
 	}
@@ -351,7 +350,7 @@ func (x *OpenExamRequest) GetId() *v1.UUID {
 
 type OpenExamResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Exam          *common.Exam           `protobuf:"bytes,1,opt,name=exam,proto3" json:"exam,omitempty"`
+	Exam          *v1.Exam               `protobuf:"bytes,1,opt,name=exam,proto3" json:"exam,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -386,7 +385,7 @@ func (*OpenExamResponse) Descriptor() ([]byte, []int) {
 	return file_franklyn_exam_v1_exam_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *OpenExamResponse) GetExam() *common.Exam {
+func (x *OpenExamResponse) GetExam() *v1.Exam {
 	if x != nil {
 		return x.Exam
 	}
@@ -439,7 +438,7 @@ func (x *StartExamRequest) GetId() *v1.UUID {
 
 type StartExamResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Exam          *common.Exam           `protobuf:"bytes,1,opt,name=exam,proto3" json:"exam,omitempty"`
+	Exam          *v1.Exam               `protobuf:"bytes,1,opt,name=exam,proto3" json:"exam,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -474,7 +473,7 @@ func (*StartExamResponse) Descriptor() ([]byte, []int) {
 	return file_franklyn_exam_v1_exam_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *StartExamResponse) GetExam() *common.Exam {
+func (x *StartExamResponse) GetExam() *v1.Exam {
 	if x != nil {
 		return x.Exam
 	}
@@ -527,7 +526,7 @@ func (x *EndExamRequest) GetId() *v1.UUID {
 
 type EndExamResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Exam          *common.Exam           `protobuf:"bytes,1,opt,name=exam,proto3" json:"exam,omitempty"`
+	Exam          *v1.Exam               `protobuf:"bytes,1,opt,name=exam,proto3" json:"exam,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -562,7 +561,7 @@ func (*EndExamResponse) Descriptor() ([]byte, []int) {
 	return file_franklyn_exam_v1_exam_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *EndExamResponse) GetExam() *common.Exam {
+func (x *EndExamResponse) GetExam() *v1.Exam {
 	if x != nil {
 		return x.Exam
 	}
@@ -573,35 +572,35 @@ var File_franklyn_exam_v1_exam_proto protoreflect.FileDescriptor
 
 const file_franklyn_exam_v1_exam_proto_rawDesc = "" +
 	"\n" +
-	"\x1bfranklyn/exam/v1/exam.proto\x12\x10franklyn.exam.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1ffranklyn/common/v1/common.proto\x1a\x1ffranklyn/exam/common/exam.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xff\x01\n" +
+	"\x1bfranklyn/exam/v1/exam.proto\x12\x10franklyn.exam.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1ffranklyn/common/v1/common.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xff\x01\n" +
 	"\x11CreateExamRequest\x12\x1f\n" +
 	"\x05title\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x10\x03\x182R\x05title\x12>\n" +
 	"\x14preopen_time_minutes\x18\x03 \x01(\x05B\a\xbaH\x04\x1a\x02 \x00H\x00R\x12preopenTimeMinutes\x88\x01\x01\x129\n" +
 	"\n" +
 	"start_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
 	"\bend_time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\aendTimeB\x17\n" +
-	"\x15_preopen_time_minutes\"D\n" +
-	"\x12CreateExamResponse\x12.\n" +
-	"\x04exam\x18\x01 \x01(\v2\x1a.franklyn.exam.common.ExamR\x04exam\"?\n" +
+	"\x15_preopen_time_minutes\"B\n" +
+	"\x12CreateExamResponse\x12,\n" +
+	"\x04exam\x18\x01 \x01(\v2\x18.franklyn.common.v1.ExamR\x04exam\"?\n" +
 	"\x13FindExamByIdRequest\x12(\n" +
-	"\x02id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x02id\"F\n" +
-	"\x14FindExamByIdResponse\x12.\n" +
-	"\x04exam\x18\x01 \x01(\v2\x1a.franklyn.exam.common.ExamR\x04exam\"\x14\n" +
-	"\x12FindMyExamsRequest\"E\n" +
-	"\x13FindMyExamsResponse\x12.\n" +
-	"\x04exam\x18\x01 \x03(\v2\x1a.franklyn.exam.common.ExamR\x04exam\";\n" +
+	"\x02id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x02id\"D\n" +
+	"\x14FindExamByIdResponse\x12,\n" +
+	"\x04exam\x18\x01 \x01(\v2\x18.franklyn.common.v1.ExamR\x04exam\"\x14\n" +
+	"\x12FindMyExamsRequest\"C\n" +
+	"\x13FindMyExamsResponse\x12,\n" +
+	"\x04exam\x18\x01 \x03(\v2\x18.franklyn.common.v1.ExamR\x04exam\";\n" +
 	"\x0fOpenExamRequest\x12(\n" +
-	"\x02id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x02id\"B\n" +
-	"\x10OpenExamResponse\x12.\n" +
-	"\x04exam\x18\x01 \x01(\v2\x1a.franklyn.exam.common.ExamR\x04exam\"<\n" +
+	"\x02id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x02id\"@\n" +
+	"\x10OpenExamResponse\x12,\n" +
+	"\x04exam\x18\x01 \x01(\v2\x18.franklyn.common.v1.ExamR\x04exam\"<\n" +
 	"\x10StartExamRequest\x12(\n" +
-	"\x02id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x02id\"C\n" +
-	"\x11StartExamResponse\x12.\n" +
-	"\x04exam\x18\x01 \x01(\v2\x1a.franklyn.exam.common.ExamR\x04exam\":\n" +
-	"\x0eEndExamRequest\x12(\n" +
 	"\x02id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x02id\"A\n" +
-	"\x0fEndExamResponse\x12.\n" +
-	"\x04exam\x18\x01 \x01(\v2\x1a.franklyn.exam.common.ExamR\x04exam2\x9a\x04\n" +
+	"\x11StartExamResponse\x12,\n" +
+	"\x04exam\x18\x01 \x01(\v2\x18.franklyn.common.v1.ExamR\x04exam\":\n" +
+	"\x0eEndExamRequest\x12(\n" +
+	"\x02id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x02id\"?\n" +
+	"\x0fEndExamResponse\x12,\n" +
+	"\x04exam\x18\x01 \x01(\v2\x18.franklyn.common.v1.ExamR\x04exam2\x9a\x04\n" +
 	"\vExamService\x12W\n" +
 	"\n" +
 	"CreateExam\x12#.franklyn.exam.v1.CreateExamRequest\x1a$.franklyn.exam.v1.CreateExamResponse\x12]\n" +
@@ -639,22 +638,22 @@ var file_franklyn_exam_v1_exam_proto_goTypes = []any{
 	(*EndExamRequest)(nil),        // 10: franklyn.exam.v1.EndExamRequest
 	(*EndExamResponse)(nil),       // 11: franklyn.exam.v1.EndExamResponse
 	(*timestamppb.Timestamp)(nil), // 12: google.protobuf.Timestamp
-	(*common.Exam)(nil),           // 13: franklyn.exam.common.Exam
+	(*v1.Exam)(nil),               // 13: franklyn.common.v1.Exam
 	(*v1.UUID)(nil),               // 14: franklyn.common.v1.UUID
 }
 var file_franklyn_exam_v1_exam_proto_depIdxs = []int32{
 	12, // 0: franklyn.exam.v1.CreateExamRequest.start_time:type_name -> google.protobuf.Timestamp
 	12, // 1: franklyn.exam.v1.CreateExamRequest.end_time:type_name -> google.protobuf.Timestamp
-	13, // 2: franklyn.exam.v1.CreateExamResponse.exam:type_name -> franklyn.exam.common.Exam
+	13, // 2: franklyn.exam.v1.CreateExamResponse.exam:type_name -> franklyn.common.v1.Exam
 	14, // 3: franklyn.exam.v1.FindExamByIdRequest.id:type_name -> franklyn.common.v1.UUID
-	13, // 4: franklyn.exam.v1.FindExamByIdResponse.exam:type_name -> franklyn.exam.common.Exam
-	13, // 5: franklyn.exam.v1.FindMyExamsResponse.exam:type_name -> franklyn.exam.common.Exam
+	13, // 4: franklyn.exam.v1.FindExamByIdResponse.exam:type_name -> franklyn.common.v1.Exam
+	13, // 5: franklyn.exam.v1.FindMyExamsResponse.exam:type_name -> franklyn.common.v1.Exam
 	14, // 6: franklyn.exam.v1.OpenExamRequest.id:type_name -> franklyn.common.v1.UUID
-	13, // 7: franklyn.exam.v1.OpenExamResponse.exam:type_name -> franklyn.exam.common.Exam
+	13, // 7: franklyn.exam.v1.OpenExamResponse.exam:type_name -> franklyn.common.v1.Exam
 	14, // 8: franklyn.exam.v1.StartExamRequest.id:type_name -> franklyn.common.v1.UUID
-	13, // 9: franklyn.exam.v1.StartExamResponse.exam:type_name -> franklyn.exam.common.Exam
+	13, // 9: franklyn.exam.v1.StartExamResponse.exam:type_name -> franklyn.common.v1.Exam
 	14, // 10: franklyn.exam.v1.EndExamRequest.id:type_name -> franklyn.common.v1.UUID
-	13, // 11: franklyn.exam.v1.EndExamResponse.exam:type_name -> franklyn.exam.common.Exam
+	13, // 11: franklyn.exam.v1.EndExamResponse.exam:type_name -> franklyn.common.v1.Exam
 	0,  // 12: franklyn.exam.v1.ExamService.CreateExam:input_type -> franklyn.exam.v1.CreateExamRequest
 	2,  // 13: franklyn.exam.v1.ExamService.FindExamById:input_type -> franklyn.exam.v1.FindExamByIdRequest
 	4,  // 14: franklyn.exam.v1.ExamService.FindMyExams:input_type -> franklyn.exam.v1.FindMyExamsRequest

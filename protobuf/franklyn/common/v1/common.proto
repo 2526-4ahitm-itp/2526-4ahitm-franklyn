@@ -3,7 +3,39 @@ syntax = "proto3";
 package franklyn.common.v1;
 
 import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+message Exam {
+  UUID id = 1;
+  UUID teacher_id = 2;
+  ExamState state = 3;
+  string title = 4;
+  int32 pin = 5;
+  int32 preopen_time_minutes = 6;
+  google.protobuf.Timestamp start_time = 7;
+  google.protobuf.Timestamp end_time = 8;
+}
+
+enum ExamState {
+  EXAM_STATE_UNSPECIFIED = 0;
+  EXAM_STATE_SCHEDULED = 1;
+  EXAM_STATE_OPEN = 2;
+  EXAM_STATE_LIVE = 3;
+  EXAM_STATE_ENDED = 4;
+}
 
 message UUID {
   string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message Settings {
+  UUID user_id = 1;
+  SettingsTheme theme = 2;
+  string language = 3;
+}
+
+enum SettingsTheme {
+  SETTINGS_THEME_SYSTEM_UNSPECIFIED = 0;
+  SETTINGS_THEME_DARK = 1;
+  SETTINGS_THEME_LIGHT = 2;
 }
