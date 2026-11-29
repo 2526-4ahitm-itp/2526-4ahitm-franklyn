@@ -1,11 +1,12 @@
 info:
   name: get_settings
   type: grpc
-  seq: 1
+  seq: 2
 
 grpc:
   url: grpc://{{BASE_DOMAIN}}
-  method: ""
+  method: /franklyn.settings.v1.SettingsService/GetSettings
+  methodType: unary
   message:
     - title: message 1
       message: "{}"

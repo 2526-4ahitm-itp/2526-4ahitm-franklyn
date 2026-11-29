@@ -100,7 +100,7 @@ func validateCreateExamRequest(req *examv1.CreateExamRequest) (bool, *connect.Er
 	if req.StartTime != nil {
 		err := req.StartTime.CheckValid()
 		if err != nil {
-			p.Require(err != nil, "start_time", err.Error())
+			p.Require(false, "start_time", err.Error())
 		} else {
 			p.Require(
 				req.StartTime.AsTime().After(time.Now()),
@@ -112,7 +112,7 @@ func validateCreateExamRequest(req *examv1.CreateExamRequest) (bool, *connect.Er
 	if req.EndTime != nil {
 		err := req.EndTime.CheckValid()
 		if err != nil {
-			p.Require(err != nil, "end_time", err.Error())
+			p.Require(false, "end_time", err.Error())
 		}
 	}
 

@@ -29,7 +29,7 @@ func wrapSettingsErr(e error, log *slog.Logger) error {
 		return connect.NewError(connect.CodeNotFound, "settings not provisioned yet")
 	}
 
-	return wrapErr(e, log)
+	return wrapSettingsErr(e, log)
 }
 
 func mapDbSettingsToProtoSettings(dbSettings *db.FrSetting) *commonv1.Settings {
@@ -103,7 +103,7 @@ func (s *SettingsService) SetSettings(ctx context.Context, req *settingsv1.SetSe
 	ok, errDetails, err := validateSetSettingsRequest(req)
 
 	if !ok {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "bad request").
+		return nil, connect.NewError(connect.CodeInvalidArgument, "bad request").
 			WithDetail(errDetails)
 	}
 
