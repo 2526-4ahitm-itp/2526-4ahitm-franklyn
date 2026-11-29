@@ -1,0 +1,16 @@
+info:
+  name: delete_notice
+  type: grpc
+  seq: 4
+
+grpc:
+  url: grpc://{{BASE_DOMAIN}}
+  method: /franklyn.notice.v1.NoticeService/DeleteNotice
+  methodType: unary
+  message:
+    - title: message 1
+      message: |-
+        {
+          "id": {}
+        }
+  auth: inherit

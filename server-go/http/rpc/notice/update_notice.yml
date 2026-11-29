@@ -1,0 +1,20 @@
+info:
+  name: update_notice
+  type: grpc
+  seq: 3
+
+grpc:
+  url: grpc://{{BASE_DOMAIN}}
+  method: /franklyn.notice.v1.NoticeService/UpdateNotice
+  methodType: unary
+  message:
+    - title: message 1
+      message: |-
+        {
+          "id": {},
+          "type": 0,
+          "content": "cumque",
+          "start_time": {},
+          "end_time": {}
+        }
+  auth: inherit
