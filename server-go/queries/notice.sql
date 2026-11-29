@@ -13,8 +13,9 @@ returning *;
 -- name: UpdateNotice :one
 update fr_notice set
     content = $2,
-    start_time = $3,
-    end_time = $4
+    type = $3,
+    start_time = $4,
+    end_time = $5
 where id = $1
 returning *;
 

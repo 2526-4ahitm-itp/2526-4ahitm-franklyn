@@ -176,6 +176,58 @@ func (SettingsTheme) EnumDescriptor() ([]byte, []int) {
 	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{2}
 }
 
+type NoticeType int32
+
+const (
+	NoticeType_NOTICE_TYPE_UNSPECIFIED NoticeType = 0
+	NoticeType_NOTICE_TYPE_ALERT       NoticeType = 1
+	NoticeType_NOTICE_TYPE_TIMED       NoticeType = 2
+	NoticeType_NOTICE_TYPE_SINGLE      NoticeType = 3
+)
+
+// Enum value maps for NoticeType.
+var (
+	NoticeType_name = map[int32]string{
+		0: "NOTICE_TYPE_UNSPECIFIED",
+		1: "NOTICE_TYPE_ALERT",
+		2: "NOTICE_TYPE_TIMED",
+		3: "NOTICE_TYPE_SINGLE",
+	}
+	NoticeType_value = map[string]int32{
+		"NOTICE_TYPE_UNSPECIFIED": 0,
+		"NOTICE_TYPE_ALERT":       1,
+		"NOTICE_TYPE_TIMED":       2,
+		"NOTICE_TYPE_SINGLE":      3,
+	}
+)
+
+func (x NoticeType) Enum() *NoticeType {
+	p := new(NoticeType)
+	*p = x
+	return p
+}
+
+func (x NoticeType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (NoticeType) Descriptor() protoreflect.EnumDescriptor {
+	return file_franklyn_common_v1_common_proto_enumTypes[3].Descriptor()
+}
+
+func (NoticeType) Type() protoreflect.EnumType {
+	return &file_franklyn_common_v1_common_proto_enumTypes[3]
+}
+
+func (x NoticeType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use NoticeType.Descriptor instead.
+func (NoticeType) EnumDescriptor() ([]byte, []int) {
+	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{3}
+}
+
 type User struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	Id                *UUID                  `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -464,6 +516,82 @@ func (x *Settings) GetLanguage() string {
 	return ""
 }
 
+type Notice struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            *UUID                  `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Type          NoticeType             `protobuf:"varint,2,opt,name=type,proto3,enum=franklyn.common.v1.NoticeType" json:"type,omitempty"`
+	Content       string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
+	StartTime     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
+	EndTime       *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Notice) Reset() {
+	*x = Notice{}
+	mi := &file_franklyn_common_v1_common_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Notice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Notice) ProtoMessage() {}
+
+func (x *Notice) ProtoReflect() protoreflect.Message {
+	mi := &file_franklyn_common_v1_common_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Notice.ProtoReflect.Descriptor instead.
+func (*Notice) Descriptor() ([]byte, []int) {
+	return file_franklyn_common_v1_common_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *Notice) GetId() *UUID {
+	if x != nil {
+		return x.Id
+	}
+	return nil
+}
+
+func (x *Notice) GetType() NoticeType {
+	if x != nil {
+		return x.Type
+	}
+	return NoticeType_NOTICE_TYPE_UNSPECIFIED
+}
+
+func (x *Notice) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *Notice) GetStartTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartTime
+	}
+	return nil
+}
+
+func (x *Notice) GetEndTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EndTime
+	}
+	return nil
+}
+
 var File_franklyn_common_v1_common_proto protoreflect.FileDescriptor
 
 const file_franklyn_common_v1_common_proto_rawDesc = "" +
@@ -496,7 +624,14 @@ const file_franklyn_common_v1_common_proto_rawDesc = "" +
 	"\bSettings\x121\n" +
 	"\auser_id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x06userId\x127\n" +
 	"\x05theme\x18\x02 \x01(\x0e2!.franklyn.common.v1.SettingsThemeR\x05theme\x12\x1a\n" +
-	"\blanguage\x18\x03 \x01(\tR\blanguage*S\n" +
+	"\blanguage\x18\x03 \x01(\tR\blanguage\"\xf2\x01\n" +
+	"\x06Notice\x12(\n" +
+	"\x02id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x02id\x122\n" +
+	"\x04type\x18\x02 \x01(\x0e2\x1e.franklyn.common.v1.NoticeTypeR\x04type\x12\x18\n" +
+	"\acontent\x18\x03 \x01(\tR\acontent\x129\n" +
+	"\n" +
+	"start_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
+	"\bend_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\aendTime*S\n" +
 	"\bUserType\x12\x19\n" +
 	"\x15USER_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11USER_TYPE_TEACHER\x10\x01\x12\x15\n" +
@@ -510,7 +645,13 @@ const file_franklyn_common_v1_common_proto_rawDesc = "" +
 	"\rSettingsTheme\x12%\n" +
 	"!SETTINGS_THEME_SYSTEM_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13SETTINGS_THEME_DARK\x10\x01\x12\x18\n" +
-	"\x14SETTINGS_THEME_LIGHT\x10\x02B\xf2\x01\n" +
+	"\x14SETTINGS_THEME_LIGHT\x10\x02*o\n" +
+	"\n" +
+	"NoticeType\x12\x1b\n" +
+	"\x17NOTICE_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11NOTICE_TYPE_ALERT\x10\x01\x12\x15\n" +
+	"\x11NOTICE_TYPE_TIMED\x10\x02\x12\x16\n" +
+	"\x12NOTICE_TYPE_SINGLE\x10\x03B\xf2\x01\n" +
 	"\x16com.franklyn.common.v1B\vCommonProtoP\x01Zagithub.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/common/v1;commonv1\xa2\x02\x03FCX\xaa\x02\x12Franklyn.Common.V1\xca\x02\x12Franklyn\\Common\\V1\xe2\x02\x1eFranklyn\\Common\\V1\\GPBMetadata\xea\x02\x14Franklyn::Common::V1b\x06proto3"
 
 var (
@@ -525,33 +666,39 @@ func file_franklyn_common_v1_common_proto_rawDescGZIP() []byte {
 	return file_franklyn_common_v1_common_proto_rawDescData
 }
 
-var file_franklyn_common_v1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_franklyn_common_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_franklyn_common_v1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_franklyn_common_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_franklyn_common_v1_common_proto_goTypes = []any{
 	(UserType)(0),                 // 0: franklyn.common.v1.UserType
 	(ExamState)(0),                // 1: franklyn.common.v1.ExamState
 	(SettingsTheme)(0),            // 2: franklyn.common.v1.SettingsTheme
-	(*User)(nil),                  // 3: franklyn.common.v1.User
-	(*Exam)(nil),                  // 4: franklyn.common.v1.Exam
-	(*UUID)(nil),                  // 5: franklyn.common.v1.UUID
-	(*Settings)(nil),              // 6: franklyn.common.v1.Settings
-	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
+	(NoticeType)(0),               // 3: franklyn.common.v1.NoticeType
+	(*User)(nil),                  // 4: franklyn.common.v1.User
+	(*Exam)(nil),                  // 5: franklyn.common.v1.Exam
+	(*UUID)(nil),                  // 6: franklyn.common.v1.UUID
+	(*Settings)(nil),              // 7: franklyn.common.v1.Settings
+	(*Notice)(nil),                // 8: franklyn.common.v1.Notice
+	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
 }
 var file_franklyn_common_v1_common_proto_depIdxs = []int32{
-	5, // 0: franklyn.common.v1.User.id:type_name -> franklyn.common.v1.UUID
-	0, // 1: franklyn.common.v1.User.type:type_name -> franklyn.common.v1.UserType
-	5, // 2: franklyn.common.v1.Exam.id:type_name -> franklyn.common.v1.UUID
-	5, // 3: franklyn.common.v1.Exam.teacher_id:type_name -> franklyn.common.v1.UUID
-	1, // 4: franklyn.common.v1.Exam.state:type_name -> franklyn.common.v1.ExamState
-	7, // 5: franklyn.common.v1.Exam.start_time:type_name -> google.protobuf.Timestamp
-	7, // 6: franklyn.common.v1.Exam.end_time:type_name -> google.protobuf.Timestamp
-	5, // 7: franklyn.common.v1.Settings.user_id:type_name -> franklyn.common.v1.UUID
-	2, // 8: franklyn.common.v1.Settings.theme:type_name -> franklyn.common.v1.SettingsTheme
-	9, // [9:9] is the sub-list for method output_type
-	9, // [9:9] is the sub-list for method input_type
-	9, // [9:9] is the sub-list for extension type_name
-	9, // [9:9] is the sub-list for extension extendee
-	0, // [0:9] is the sub-list for field type_name
+	6,  // 0: franklyn.common.v1.User.id:type_name -> franklyn.common.v1.UUID
+	0,  // 1: franklyn.common.v1.User.type:type_name -> franklyn.common.v1.UserType
+	6,  // 2: franklyn.common.v1.Exam.id:type_name -> franklyn.common.v1.UUID
+	6,  // 3: franklyn.common.v1.Exam.teacher_id:type_name -> franklyn.common.v1.UUID
+	1,  // 4: franklyn.common.v1.Exam.state:type_name -> franklyn.common.v1.ExamState
+	9,  // 5: franklyn.common.v1.Exam.start_time:type_name -> google.protobuf.Timestamp
+	9,  // 6: franklyn.common.v1.Exam.end_time:type_name -> google.protobuf.Timestamp
+	6,  // 7: franklyn.common.v1.Settings.user_id:type_name -> franklyn.common.v1.UUID
+	2,  // 8: franklyn.common.v1.Settings.theme:type_name -> franklyn.common.v1.SettingsTheme
+	6,  // 9: franklyn.common.v1.Notice.id:type_name -> franklyn.common.v1.UUID
+	3,  // 10: franklyn.common.v1.Notice.type:type_name -> franklyn.common.v1.NoticeType
+	9,  // 11: franklyn.common.v1.Notice.start_time:type_name -> google.protobuf.Timestamp
+	9,  // 12: franklyn.common.v1.Notice.end_time:type_name -> google.protobuf.Timestamp
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_franklyn_common_v1_common_proto_init() }
@@ -565,8 +712,8 @@ func file_franklyn_common_v1_common_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_franklyn_common_v1_common_proto_rawDesc), len(file_franklyn_common_v1_common_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   4,
+			NumEnums:      4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

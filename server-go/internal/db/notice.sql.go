@@ -104,23 +104,26 @@ func (q *Queries) GetNotices(ctx context.Context) ([]*FrNotice, error) {
 const updateNotice = `-- name: UpdateNotice :one
 update fr_notice set
     content = $2,
-    start_time = $3,
-    end_time = $4
+    type = $3,
+    start_time = $4,
+    end_time = $5
 where id = $1
 returning id, type, content, start_time, end_time
 `
 
 type UpdateNoticeParams struct {
-	ID        uuid.UUID  `json:"id"`
-	Content   string     `json:"content"`
-	StartTime *time.Time `json:"startTime"`
-	EndTime   *time.Time `json:"endTime"`
+	ID        uuid.UUID    `json:"id"`
+	Content   string       `json:"content"`
+	Type      FrNoticeType `json:"type"`
+	StartTime *time.Time   `json:"startTime"`
+	EndTime   *time.Time   `json:"endTime"`
 }
 
 func (q *Queries) UpdateNotice(ctx context.Context, arg UpdateNoticeParams) (*FrNotice, error) {
 	row := q.db.QueryRow(ctx, updateNotice,
 		arg.ID,
 		arg.Content,
+		arg.Type,
 		arg.StartTime,
 		arg.EndTime,
 	)

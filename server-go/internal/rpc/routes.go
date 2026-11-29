@@ -12,6 +12,7 @@ import (
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/exam/v1/examv1connect"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/notice/v1/noticev1connect"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/settings/v1/settingsv1connect"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/user/v1/userv1connect"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/rpc/handlers"
@@ -43,6 +44,7 @@ func NewServer(
 	examv1connect.RegisterExamServiceHandler(server, handlers.NewExamService(logger, q, pool, cfg))
 	settingsv1connect.RegisterSettingsServiceHandler(server, handlers.NewSettingsService(logger, q, pool, cfg))
 	userv1connect.RegisterUserServiceHandler(server, handlers.NewUserService(logger, q, pool, cfg))
+	noticev1connect.RegisterNoticeServiceHandler(server, handlers.NewNoticeService(logger, q, pool, cfg))
 
 	if cfg.Dev {
 		grpcreflect.Register(server)

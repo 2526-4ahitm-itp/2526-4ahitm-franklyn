@@ -57,3 +57,20 @@ enum SettingsTheme {
   SETTINGS_THEME_DARK = 1;
   SETTINGS_THEME_LIGHT = 2;
 }
+
+message Notice {
+  UUID id = 1;
+
+  NoticeType type = 2;
+  string content = 3;
+
+  google.protobuf.Timestamp start_time = 7;
+  google.protobuf.Timestamp end_time = 8;
+}
+
+enum NoticeType {
+  NOTICE_TYPE_UNSPECIFIED = 0;
+  NOTICE_TYPE_ALERT = 1;
+  NOTICE_TYPE_TIMED = 2;
+  NOTICE_TYPE_SINGLE = 3;
+}

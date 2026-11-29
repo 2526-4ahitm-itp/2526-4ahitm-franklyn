@@ -1,0 +1,17 @@
+info:
+  name: create_notice
+  type: grpc
+  seq: 2
+
+grpc:
+  url: grpc://{{BASE_DOMAIN}}
+  method: /franklyn.notice.v1.NoticeService/CreateNotice
+  methodType: unary
+  message:
+    - title: message 1
+      message: |-
+        {
+          "content": "my notice is this!",
+          "type": "NOTICE_TYPE_ALERT"
+        }
+  auth: inherit
