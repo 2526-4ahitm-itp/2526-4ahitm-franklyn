@@ -13,27 +13,6 @@ const version = execFileSync("scripts/franver3.sh", {
   cwd: path.resolve(__dirname, '..'),
 }).trim()
 
-const genTsPath = process.env.PROTOBUF_GEN_PATH
-  ? path.join(process.env.PROTOBUF_GEN_PATH, 'ts')
-  : path.resolve(__dirname, '../protobuf/gen/ts')
-
-const bufGenerate = () => ({
-  name: 'buf-generate' as const,
-  buildStart() {
-    const genTsPath = process.env.PROTOBUF_GEN_PATH
-      ? path.join(process.env.PROTOBUF_GEN_PATH, 'ts')
-      : (() => {
-        const protobufRoot = process.env.PROTOBUF_PATH ?? path.resolve(__dirname, '../protobuf')
-        execSync('buf generate .', { cwd: protobufRoot, stdio: 'inherit' })
-        return path.join(protobufRoot, 'gen/ts')
-      })()
-
-    const dest = path.resolve(__dirname, 'src/proto')
-    cpSync(genTsPath, dest, { recursive: true })
-  },
-})
-
-
 // https://vite.dev/config/
 export default defineConfig({
   define: {
@@ -54,12 +33,11 @@ export default defineConfig({
   plugins: [
     vue(),
     vueDevTools(),
-    bufGenerate()
   ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
-      '@proto': genTsPath,
+      '@proto': fileURLToPath(new URL('./src/proto', import.meta.url)),
     },
   },
 })
