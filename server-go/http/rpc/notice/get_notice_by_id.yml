@@ -5,9 +5,14 @@ info:
 
 grpc:
   url: grpc://{{BASE_DOMAIN}}
-  method: /franklyn.notice.v1.NoticeService/GetNotices
+  method: /franklyn.notice.v1.NoticeService/GetNoticeById
   methodType: unary
   message:
     - title: message 1
-      message: "{}"
+      message: |-
+        {
+          "id": {
+            "id": "01a2297a-b678-7a35-996e-f457638e4333"
+          }
+        }
   auth: inherit

@@ -17,6 +17,10 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
+const (
+	aUUID = "74e25761-873a-49a5-a6ae-2274ad8c77fd"
+)
+
 var (
 	noticeStartTime = timestamppb.New(time.Date(9999, time.November, 20, 8, 0, 0, 0, time.UTC))
 	noticeEndTime   = timestamppb.New(time.Date(9999, time.November, 20, 9, 30, 0, 0, time.UTC))
@@ -281,5 +285,61 @@ func TestNotices(t *testing.T, tcc *util.TestContextContainer) {
 		}
 
 		assert.Equal(t, 3, count, "not all created notices where found in the response")
+	})
+
+	t.Run("notices are only mutable by admins", func(t *testing.T) {
+		c := newNoticeClient(tcc, tcc.KcTeacherToken)
+
+		_, err := c.CreateNotice(t.Context(), &noticev1.CreateNoticeRequest{
+			Content: "hello world",
+			Type:    commonv1.NoticeType_NOTICE_TYPE_ALERT,
+		})
+
+		assert.Equal(t, connect.CodePermissionDenied,
+			connect.CodeOf(err), "non admins should not be able to create notices")
+
+		_, err = c.UpdateNotice(t.Context(), &noticev1.UpdateNoticeRequest{
+			Id: &commonv1.UUID{
+				Id: aUUID,
+			},
+			Content: "hello world",
+			Type:    commonv1.NoticeType_NOTICE_TYPE_ALERT,
+		})
+
+		assert.Equal(t, connect.CodePermissionDenied,
+			connect.CodeOf(err), "non admins should not be able to update notices")
+
+		_, err = c.DeleteNotice(t.Context(), &noticev1.DeleteNoticeRequest{
+			Id: &commonv1.UUID{
+				Id: aUUID,
+			},
+		})
+
+		assert.Equal(t, connect.CodePermissionDenied,
+			connect.CodeOf(err), "non admins should not be able to delete notices")
+	})
+
+	t.Run("notices can be read by non admins", func(t *testing.T) {
+
+		cAdmin := newNoticeClient(tcc, tcc.KcTeacherAdminToken)
+
+		res, err := cAdmin.CreateNotice(t.Context(), &noticev1.CreateNoticeRequest{
+			Type:    commonv1.NoticeType_NOTICE_TYPE_ALERT,
+			Content: "this is a notice everybody should be able to read",
+		})
+
+		require.NoError(t, err)
+
+		cNonAdmin := newNoticeClient(tcc, tcc.KcTeacherToken)
+
+		_, err = cNonAdmin.GetNotices(t.Context(), &noticev1.GetNoticesRequest{})
+
+		assert.NoError(t, err, "everybody should be able to read notices")
+
+		_, err = cNonAdmin.GetNoticeById(t.Context(), &noticev1.GetNoticeByIdRequest{
+			Id: res.GetNotice().GetId(),
+		})
+
+		assert.NoError(t, err, "everybody should be able to read notices by id")
 	})
 }
