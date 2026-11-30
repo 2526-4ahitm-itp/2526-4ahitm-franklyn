@@ -14,14 +14,14 @@ plugins:
 
   # rust
   - remote: buf.build/community/neoeinstein-prost:v0.5.0
-    out: gen/rust
+    out: ../sentinel/src/proto
     opt:
       - bytes=.
       - file_descriptor_set
       - flat_output_dir
 
   - remote: buf.build/community/neoeinstein-prost-crate:v0.4.1
-    out: gen/rust
+    out: ../sentinel/src/proto
     opt:
       - no_features
 

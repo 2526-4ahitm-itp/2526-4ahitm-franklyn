@@ -268,6 +268,7 @@ type FrExam struct {
 }
 
 type FrExamSession struct {
+	ID        uuid.UUID `json:"id"`
 	StudentID uuid.UUID `json:"studentId"`
 	ExamID    uuid.UUID `json:"examId"`
 	JoinedAt  time.Time `json:"joinedAt"`
