@@ -32,10 +32,22 @@
       (pkgs.writeScriptBin "fr-sentinel-pr-check" ''
         set -eu
 
+        echo "=== PROTOBUF CHECKS"
+        (cd ../protobuf && buf lint && buf format -d --exit-code && buf generate)
+        drift=$(git status --porcelain -- src/proto/)
+        test -z "$drift" || { echo "$drift"; git diff -- src/proto/; exit 1; }
+
+        echo "=== FORMAT CHECK"
         cargo fmt --check
+
+        echo "=== LICENSE CHECK"
         cargo deny check license
+
+        echo "=== CARGO CLIPPY"
         cargo clippy --all-targets --all-features \
           --message-format=short
+
+        echo "=== COVERAGE"
         fr-sentinel-coverage
       '')
       (pkgs.writeScriptBin "fr-sentinel-build" ''
