@@ -29,7 +29,7 @@ func wrapSettingsErr(e error, log *slog.Logger) error {
 		return connect.NewError(connect.CodeNotFound, "settings not provisioned yet")
 	}
 
-	return wrapSettingsErr(e, log)
+	return wrapErr(e, log)
 }
 
 func mapDbSettingsToProtoSettings(dbSettings *db.FrSetting) *commonv1.Settings {

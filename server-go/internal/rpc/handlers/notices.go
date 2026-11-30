@@ -198,6 +198,9 @@ func validateUpdateNoticeReqest(req *noticev1.UpdateNoticeRequest) (bool, *conne
 }
 
 func (s *NoticeService) GetNoticeById(ctx context.Context, req *noticev1.GetNoticeByIdRequest) (*noticev1.GetNoticeByIdResponse, error) {
+	if req.GetId() == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "bad request")
+	}
 
 	notice, err := db.InTxV(ctx, s.pool, func(q *db.Queries) (*db.FrNotice, error) {
 		return q.GetNoticeById(ctx, uuid.MustParse(req.GetId().GetId()))
@@ -281,11 +284,22 @@ func (s *NoticeService) CreateNotice(ctx context.Context, req *noticev1.CreateNo
 }
 
 func (s *NoticeService) UpdateNotice(ctx context.Context, req *noticev1.UpdateNoticeRequest) (*noticev1.UpdateNoticeResponse, error) {
+
+	err := middleware.RequireRole(ctx, []string{"franklyn-admin"})
+
+	if err != nil {
+		return nil, wrapNoticeErr(err, s.logger)
+	}
+
 	ok, errDetails, err := validateUpdateNoticeReqest(req)
 
 	if !ok {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "bad request").
 			WithDetail(errDetails)
+	}
+
+	if req.GetId() == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "bad request")
 	}
 
 	if err != nil {
@@ -323,7 +337,18 @@ func (s *NoticeService) UpdateNotice(ctx context.Context, req *noticev1.UpdateNo
 }
 
 func (s *NoticeService) DeleteNotice(ctx context.Context, req *noticev1.DeleteNoticeRequest) (*noticev1.DeleteNoticeResponse, error) {
-	err := db.InTx(ctx, s.pool, func(q *db.Queries) error {
+
+	err := middleware.RequireRole(ctx, []string{"franklyn-admin"})
+
+	if err != nil {
+		return nil, wrapNoticeErr(err, s.logger)
+	}
+
+	if req.GetId() == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "bad request")
+	}
+
+	err = db.InTx(ctx, s.pool, func(q *db.Queries) error {
 		return q.DeleteNotice(ctx, uuid.MustParse(req.GetId().GetId()))
 	})
 
