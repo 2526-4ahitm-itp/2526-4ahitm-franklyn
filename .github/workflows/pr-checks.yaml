@@ -217,7 +217,12 @@ jobs:
 
       - name: 🧪 Verify Sentinel
         run: |
+          (cd protobuf && buf lint && buf format -d --exit-code && buf generate)
+          drift=$(git status --porcelain -- sentinel/src/proto/)
+          test -z "$drift" || { echo "$drift"; git diff -- sentinel/src/proto/; exit 1; }
+
           nix build .#franklyn-sentinel-check
+
 
       - name: 📤 Report Coverage
         uses: codecov/codecov-action@v5

@@ -37,17 +37,17 @@
         drift=$(git status --porcelain -- src/proto/)
         test -z "$drift" || { echo "$drift"; git diff -- src/proto/; exit 1; }
 
-        echo "=== FORMAT CHECK"
+        echo "=== RUST FORMAT CHECK"
         cargo fmt --check
 
-        echo "=== LICENSE CHECK"
+        echo "=== RUST LICENSE CHECK"
         cargo deny check license
 
-        echo "=== CARGO CLIPPY"
+        echo "=== RUST CARGO CLIPPY"
         cargo clippy --all-targets --all-features \
           --message-format=short
 
-        echo "=== COVERAGE"
+        echo "=== RUST COVERAGE"
         fr-sentinel-coverage
       '')
       (pkgs.writeScriptBin "fr-sentinel-build" ''
@@ -141,7 +141,6 @@
       LICENSE_PATH = "${licenseFile}";
       VERSION_PATH = "${versionFile}";
       CHANGELOG_PATH = "${changelog-file}";
-      PROTOBUF_GEN_PATH = self'.packages.protobuf-gen;
 
       meta = package-meta;
     };

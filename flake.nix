@@ -136,32 +136,6 @@
             installPhase = "mkdir -p $out";
           };
 
-          packages.protobuf-gen = pkgs.stdenvNoCC.mkDerivation {
-            name = "protobuf-gen";
-
-            version = "0.1.0";
-
-            src = pkgs.nix-gitignore.gitignoreSource [] ./protobuf;
-
-            nativeBuildInputs = with pkgs; [
-              buf
-            ];
-
-            buildPhase = ''
-              export HOME=$TMP
-              buf generate .
-            '';
-
-            installPhase = ''
-              mkdir $out/
-              cp -r gen/. $out/
-            '';
-
-            outputHashMode = "recursive";
-            outputHashAlgo = "sha256";
-            outputHash = "sha256-MpGb8PyUEGHxaCclQvhHTSqH6Ixg42sCcaQiLt2bWhQ=";
-          };
-
           devShells.default = pkgs.mkShell {
             inputsFrom =
               [
