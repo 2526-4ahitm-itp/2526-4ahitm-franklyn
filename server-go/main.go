@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"charm.land/log/v2"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/docs"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/rpc"
@@ -72,9 +71,6 @@ func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) er
 		logger.Warn("FRANKLYN IS IN DEVELOPMENT MODE! DO NOT HOST FRANKLYN IN DEV MODE!")
 		logger.Warn("FRANKLYN IS IN DEVELOPMENT MODE! DO NOT HOST FRANKLYN IN DEV MODE!")
 	}
-
-	docs.SwaggerInfo.Version = config.Version
-	docs.SwaggerInfo.Host = net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
 
 	g, gctx := errgroup.WithContext(ctx)
 	var pool *pgxpool.Pool
@@ -137,7 +133,6 @@ func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) er
 		slog.LevelInfo,
 	)
 
-	// srv := myhttp.NewServer(logger.WithGroup("http"), cfg, queries, pool, oidc)
 	srv, p := rpc.NewServer(logger.WithGroup("rpc"), cfg, queries, pool, oidc)
 
 	httpServer := &http.Server{
@@ -231,26 +226,6 @@ func createResourceWithBackoff[T any](
 	)
 }
 
-//	@title			Franklyn Server
-//	@description	Student monitoring system
-//	@description
-//	@description	Every endpoint except `/health` requires a bearer token; a missing or invalid one answers 401 with an `ErrorResponse`.
-
-//	@contact.name	Franklyn Team
-//	@contact.email	franklyn@htl-leonding.ac.at
-
-//	@license.name	MIT
-//	@license.url	https://mit-license.org/
-
-//	@BasePath	/
-
-//	@securityDefinitions.apikey	BearerAuth
-//	@in							header
-//	@name						Authorization
-//	@description				`Bearer <token>`.
-
-// @externalDocs.description	FranklynAPI
-// @externalDocs.url			https://franklyn.htl-leonding.ac.at/docs/TODO
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	log.Info("Loading config...")

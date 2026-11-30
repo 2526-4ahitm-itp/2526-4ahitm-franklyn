@@ -28,12 +28,6 @@
         sqlc vet
         sqlc diff
 
-        echo "=== SWAG CHECKS"
-        swag init
-        swag fmt --exclude internal/proto,internal/db
-        drift=$(git status --porcelain -- docs/)
-        test -z "$drift" || { echo "$drift"; git diff -- docs/; exit 1; }
-
         echo "=== PROTOBUF CHECKS"
         (cd ../protobuf && buf lint && buf format -d --exit-code && buf generate)
         drift=$(git status --porcelain -- internal/)
@@ -83,7 +77,6 @@
         (go-licenses.override {
           inherit go;
         })
-        go-swag
         pkgs-unstable.golangci-lint
         pkgs-unstable.govulncheck
       ])
@@ -124,6 +117,7 @@
           inherit go;
           manifest = fromTOML (builtins.readFile ./govendor.toml);
         }} vendor
+        chmod -R u+w vendor
         go-licenses save . --save_path=LICENSES
       '';
 

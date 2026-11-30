@@ -153,11 +153,6 @@ func TestMain(t *testing.T) {
 		t.Error("waitForReady failed with error", err)
 	}
 
-	// testing
-
-	// t.Run("auth", func(t *testing.T) { httptests.TestAuth(t, &tcc) })
-	// t.Run("notices", func(t *testing.T) { httptests.TestNotices(t, &tcc) })
-	// t.Run("settings", func(t *testing.T) { httptests.TestSettings(t, &tcc) })
 	t.Run("exams", func(t *testing.T) { rpctests.TestExams(t, &tcc) })
 	t.Run("settings", func(t *testing.T) { rpctests.TestSettings(t, &tcc) })
 	t.Run("user", func(t *testing.T) { rpctests.TestAuth(t, &tcc) })
