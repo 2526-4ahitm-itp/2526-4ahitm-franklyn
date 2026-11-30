@@ -26,9 +26,9 @@ plugins:
       - no_features
 
   # typescript
-  - remote: buf.build/bufbuild/es:v2.14.0
-    out: gen/ts
-    opt: target=ts
+  # - remote: buf.build/bufbuild/es:v2.14.0
+  #   out: gen/ts
+  #   opt: target=ts
 
   # go server
   - remote: buf.build/grpc/go
