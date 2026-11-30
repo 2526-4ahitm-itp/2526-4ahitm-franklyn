@@ -106,3 +106,5 @@ require (
 	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261110000943-09e21b237f2c // indirect
 )
+
+tool connectrpc.com/connect/v2/cmd/protoc-gen-connect-go

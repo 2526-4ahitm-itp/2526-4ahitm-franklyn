@@ -29,7 +29,8 @@
         sqlc diff
 
         echo "=== PROTOBUF CHECKS"
-        (cd ../protobuf && buf lint && buf format -d --exit-code && buf generate)
+        (cd ../protobuf && buf lint && buf format -d --exit-code && \
+          buf generate --template buf.gen.go.yaml)
         drift=$(git status --porcelain -- internal/)
         test -z "$drift" || { echo "$drift"; git diff -- internal/; exit 1; }
 
@@ -66,6 +67,7 @@
       "MIT"
       "Apache-2.0"
       "BSD-3-Clause"
+      "PostgreSQL"
     ];
 
     commonDevInputs =
@@ -79,6 +81,9 @@
         })
         pkgs-unstable.golangci-lint
         pkgs-unstable.govulncheck
+
+        pkgs-unstable.protoc-gen-go
+        pkgs-unstable.protoc-gen-go-grpc
       ])
       ++ [
         go

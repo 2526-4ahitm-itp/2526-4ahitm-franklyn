@@ -2,8 +2,8 @@
   description = "Franklyn all deps flake";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     # glibc 2.35: provides the runtime libraries bundled into the sentinel
     # portable/deb outputs.
     nixpkgs-compat.url = "github:NixOS/nixpkgs/nixos-22.11";
@@ -109,7 +109,8 @@
               pkgs.gh
               pkgs.jq
               pkgs.semver-tool
-              pkgs.buf
+
+              pkgs-unstable.buf
             ];
           };
 
@@ -149,8 +150,6 @@
               ++ pkgs.lib.optional pkgs.stdenv.isDarwin self'.devShells.ios;
 
             packages = with pkgs; [
-              protobuf
-              buf
               tokei
               pkgs-unstable.bruno
             ];
