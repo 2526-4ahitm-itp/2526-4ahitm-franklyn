@@ -16,6 +16,7 @@ export const MAX_RECONNECT_ATTEMPTS = 5
 export const RECONNECT_DELAY_MS = 3000
 
 export type SentinelProfile = 'HIGH' | 'MEDIUM' | 'LOW'
+export type ProctoringViewMode = 'grid' | 'slideshow'
 
 const JOURNAL_STORAGE_KEY = 'franklyn.sentinel.journal'
 const ONLINE_STORAGE_KEY = 'franklyn.sentinel.online'
@@ -83,6 +84,8 @@ function persistPresence(journal: SentinelJournal, onlineIds: Set<string>): Sent
 export const useWebsocketStore = defineStore('websocketStore', () => {
   const sentinelList = ref<SentinelInfo[]>([])
   const currentPage = ref(0)
+  const viewMode = ref<ProctoringViewMode>('grid')
+  const slideIndex = ref(0)
   const framesBySentinel = reactive<Record<string, string>>({})
   const subscribedSentinels = reactive(new Set<string>())
   const socket = shallowRef<WebSocket | null>(null)
@@ -219,6 +222,31 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     }
   }
 
+  // The slide follows the student, not the position: remember who is on screen so a roster
+  // change can find them again at their new index.
+  let slideAnchorId: string | null = null
+
+  function showSlide(index: number): void {
+    slideIndex.value = index
+    slideAnchorId = examSentinels.value[index]?.sentinelId ?? null
+  }
+
+  function prevSlide(): void {
+    const count = examSentinels.value.length
+    if (count === 0) return
+    showSlide((slideIndex.value - 1 + count) % count)
+  }
+
+  function nextSlide(): void {
+    const count = examSentinels.value.length
+    if (count === 0) return
+    showSlide((slideIndex.value + 1) % count)
+  }
+
+  function setViewMode(mode: ProctoringViewMode): void {
+    viewMode.value = mode
+  }
+
   function updateLocalSentinels(newSentinels: SentinelInfo[]): void {
     const newIds = new Set(newSentinels.map((s) => s.sentinelId))
     const existingIds = new Set(sentinelList.value.map((s) => s.sentinelId))
@@ -344,18 +372,64 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     }
   })
 
+  const slideSentinel = computed<SentinelInfo | null>(
+    () => examSentinels.value[slideIndex.value] ?? null,
+  )
+
+  // Only when the student on screen is gone does the slide fall back to the clamped position.
+  watch(examSentinels, (list) => {
+    const anchored =
+      slideAnchorId === null ? -1 : list.findIndex((s) => s.sentinelId === slideAnchorId)
+    showSlide(anchored !== -1 ? anchored : Math.min(slideIndex.value, Math.max(0, list.length - 1)))
+  })
+
+  // Subscribed sentinels: the current page in grid mode; in slideshow mode the current slide
+  // plus its neighbours, so stepping back or forward already has a frame to show.
+  const subscribedTargets = computed<SentinelInfo[]>(() => {
+    if (viewMode.value === 'grid') return pagedSentinels.value
+    const list = examSentinels.value
+    const count = list.length
+    if (count === 0) return []
+    const indices = new Set([
+      (slideIndex.value - 1 + count) % count,
+      slideIndex.value,
+      (slideIndex.value + 1) % count,
+    ])
+    return [...indices].flatMap((i) => (list[i] ? [list[i]] : []))
+  })
+
+  function syncSubscriptions(targets: SentinelInfo[]): void {
+    const targetIds = new Set(targets.map((s) => s.sentinelId))
+    for (const id of [...subscribedSentinels]) {
+      if (!targetIds.has(id)) revokeSubscription(id)
+    }
+    for (const sentinel of targets) {
+      subscribeToSentinel(sentinel.sentinelId)
+    }
+  }
+
+  // Switching modes starts from scratch: drop every subscription, then subscribe the new set.
   watch(
-    pagedSentinels,
-    (nextSentinels, prevSentinels = []) => {
-      const nextIds = new Set(nextSentinels.map((s) => s.sentinelId))
-      for (const sentinel of nextSentinels) {
-        subscribeToSentinel(sentinel.sentinelId)
+    [subscribedTargets, viewMode] as const,
+    ([targets, mode], previous) => {
+      if (previous && previous[1] !== mode) {
+        for (const id of [...subscribedSentinels]) revokeSubscription(id)
       }
-      for (const sentinel of prevSentinels) {
-        if (!nextIds.has(sentinel.sentinelId)) {
-          revokeSubscription(sentinel.sentinelId)
-        }
+      syncSubscriptions(targets)
+    },
+    { immediate: true },
+  )
+
+  // In slideshow mode only the slide on screen streams at HIGH; its neighbours stay LOW.
+  watch(
+    () => [viewMode.value, slideSentinel.value?.sentinelId] as const,
+    ([mode, currentId], previous) => {
+      if (mode !== 'slideshow' || !currentId) return
+      const [prevMode, prevId] = previous ?? []
+      if (prevMode === 'slideshow' && prevId && prevId !== currentId) {
+        if (subscribedSentinels.has(prevId)) setProfile(prevId, 'LOW')
       }
+      if (prevMode !== mode || prevId !== currentId) setProfile(currentId, 'HIGH')
     },
     { immediate: true },
   )
@@ -365,6 +439,10 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     totalPages,
     pagedSentinels,
     pageSize: PAGE_SIZE,
+    viewMode,
+    slideIndex,
+    slideSentinel,
+    examSentinelCount: computed(() => examSentinels.value.length),
     framesBySentinel,
     onlineSentinelIds,
     sentinelJournal,
@@ -376,5 +454,8 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     disconnect,
     prevPage,
     nextPage,
+    prevSlide,
+    nextSlide,
+    setViewMode,
   }
 })

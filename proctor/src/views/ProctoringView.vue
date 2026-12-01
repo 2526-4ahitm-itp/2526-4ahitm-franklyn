@@ -4,12 +4,22 @@ import UiButton from '@/components/ui/Button.vue'
 import UiCard from '@/components/ui/Card.vue'
 import ExpandedSentinelOverlay from '@/components/ExpandedSentinelOverlay.vue'
 import { storeToRefs } from 'pinia'
-import { ref, computed, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useExam } from '@/services/exams'
 import { useExamEvents } from '@/services/examEvents'
-import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
+import {
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+  NumberFieldInput,
+  NumberFieldRoot,
+  TabsContent,
+  TabsList,
+  TabsRoot,
+  TabsTrigger,
+} from 'reka-ui'
+import type { ProctoringViewMode } from '@/stores/WebsocketStore.ts'
 
 defineOptions({
   name: 'ProctoringView',
@@ -17,8 +27,18 @@ defineOptions({
 
 const route = useRoute()
 const store = useWebsocketStore()
-const { currentPage, totalPages, pagedSentinels, framesBySentinel } = storeToRefs(store)
-const { setProfile, setExamFilter, setPin, prevPage, nextPage } = store
+const {
+  currentPage,
+  totalPages,
+  pagedSentinels,
+  framesBySentinel,
+  viewMode,
+  slideIndex,
+  slideSentinel,
+  examSentinelCount,
+} = storeToRefs(store)
+const { setProfile, setExamFilter, setPin, prevPage, nextPage, prevSlide, nextSlide, setViewMode } =
+  store
 const { t, d } = useI18n()
 const activeTab = ref('events')
 const panelOpen = ref(true)
@@ -32,6 +52,61 @@ const { students, sentinelIds, events, currentStudentCount, peakStudentCount } =
 
 const examPin = computed(() => examData.value?.pin ?? null)
 const examTitle = computed(() => examData.value?.title ?? '')
+
+const DEFAULT_SLIDESHOW_SECONDS = 5
+const MIN_SLIDESHOW_SECONDS = 1
+const MAX_SLIDESHOW_SECONDS = 600
+
+const slideshowSeconds = ref<number | undefined>(DEFAULT_SLIDESHOW_SECONDS)
+const slideshowPlaying = ref(true)
+
+// While the field is being cleared/typed, keep the last sane value running.
+const effectiveSlideshowSeconds = computed(() => {
+  const value = slideshowSeconds.value
+  if (value === undefined || !Number.isFinite(value)) return DEFAULT_SLIDESHOW_SECONDS
+  return Math.min(MAX_SLIDESHOW_SECONDS, Math.max(MIN_SLIDESHOW_SECONDS, value))
+})
+
+let slideshowTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearSlideshowTimer() {
+  if (slideshowTimer) {
+    clearTimeout(slideshowTimer)
+    slideshowTimer = null
+  }
+}
+
+// Restarting on every slide change means a manual step also gets the full interval. Students
+// joining or leaving must not restart it, so only the student on screen and whether there is
+// anything to rotate are watched, not the index or the count.
+watch(
+  [
+    viewMode,
+    slideshowPlaying,
+    effectiveSlideshowSeconds,
+    () => slideSentinel.value?.sentinelId,
+    () => examSentinelCount.value >= 2,
+  ],
+  () => {
+    clearSlideshowTimer()
+    if (viewMode.value !== 'slideshow' || !slideshowPlaying.value) return
+    if (examSentinelCount.value < 2) return
+    slideshowTimer = setTimeout(nextSlide, effectiveSlideshowSeconds.value * 1000)
+  },
+  { immediate: true },
+)
+
+const viewModeModel = computed<ProctoringViewMode>({
+  get: () => viewMode.value,
+  set: (mode) => {
+    if (mode === viewMode.value) return
+    if (mode === 'slideshow') {
+      closeSentinel()
+      slideshowPlaying.value = true
+    }
+    setViewMode(mode)
+  },
+})
 
 const expandedSentinelId = ref<string | null>(null)
 const expandedSentinelName = ref<string>('')
@@ -75,13 +150,54 @@ function closeSentinel() {
   expandedSentinelName.value = ''
 }
 
+// Fullscreen targets the proctoring view itself, so the app's nav bar is left out too.
+const proctorViewEl = ref<HTMLElement | null>(null)
+const isFullscreen = ref(false)
+
+function syncFullscreen() {
+  isFullscreen.value =
+    document.fullscreenElement !== null && document.fullscreenElement === proctorViewEl.value
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen()
+    } else {
+      await proctorViewEl.value?.requestFullscreen()
+    }
+  } catch (err) {
+    console.error('Failed to toggle fullscreen', err)
+  }
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key !== 'f' && event.key !== 'F') return
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+  const target = event.target as HTMLElement | null
+  if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+  event.preventDefault()
+  void toggleFullscreen()
+}
+
+onMounted(() => {
+  syncFullscreen()
+  document.addEventListener('fullscreenchange', syncFullscreen)
+  window.addEventListener('keydown', onKeydown)
+})
+
 onBeforeUnmount(() => {
+  document.removeEventListener('fullscreenchange', syncFullscreen)
+  window.removeEventListener('keydown', onKeydown)
+  if (document.fullscreenElement) void document.exitFullscreen()
+  clearSlideshowTimer()
+  setViewMode('grid')
   setExamFilter(null)
 })
 </script>
 
 <template>
-  <div class="proctor-view">
+  <div ref="proctorViewEl" class="proctor-view">
     <div v-if="!examId" class="no-exam-selected">
       <p>{{ t('proctoring.no_selection') }}</p>
       <p class="hint">{{ t('proctoring.hint') }}</p>
@@ -110,8 +226,8 @@ onBeforeUnmount(() => {
         />
       </div>
       <div class="proctor-body">
-        <div class="proctor-main">
-          <div class="frame-grid">
+        <TabsRoot v-model="viewModeModel" class="proctor-main">
+          <div v-if="viewMode === 'grid'" class="frame-grid">
             <div
               v-for="sentinel in pagedSentinels"
               :key="sentinel.sentinelId"
@@ -127,21 +243,131 @@ onBeforeUnmount(() => {
               <p class="frame-label">{{ sentinel.name }}</p>
             </div>
           </div>
-          <div class="pager">
-            <UiButton variant="secondary" :disabled="currentPage === 0" @click="prevPage()">{{
-              t('proctoring.previous')
-            }}</UiButton>
-            <span class="pager-info"
-              >{{ t('proctoring.page') }} {{ currentPage + 1 }} / {{ totalPages }}</span
-            >
-            <UiButton
-              variant="secondary"
-              :disabled="currentPage >= totalPages - 1"
-              @click="nextPage()"
-              >{{ t('proctoring.next') }}</UiButton
-            >
+          <div v-else class="slide-stage">
+            <div v-if="slideSentinel" class="frame-card slide-card">
+              <img
+                v-if="framesBySentinel[slideSentinel.sentinelId]"
+                :src="'data:image/jpeg;base64,' + framesBySentinel[slideSentinel.sentinelId]"
+                :alt="`Sentinel ${slideSentinel.name} frame`"
+              />
+              <div v-else class="frame-placeholder">{{ t('proctoring.waiting') }}</div>
+              <p class="frame-label">{{ slideSentinel.name }}</p>
+            </div>
+            <div v-else class="frame-placeholder">{{ t('proctoring.no_students') }}</div>
           </div>
-        </div>
+
+          <UiCard class="control-panel">
+            <div class="control-start">
+              <UiButton
+                variant="secondary"
+                :icon="isFullscreen ? 'bi-fullscreen-exit' : 'bi-fullscreen'"
+                :aria-label="
+                  isFullscreen ? t('proctoring.exit_fullscreen') : t('proctoring.fullscreen')
+                "
+                :title="`${isFullscreen ? t('proctoring.exit_fullscreen') : t('proctoring.fullscreen')} (F)`"
+                :aria-pressed="isFullscreen"
+                aria-keyshortcuts="F"
+                @click="toggleFullscreen()"
+              />
+              <TabsList class="mode-toggle" :aria-label="t('proctoring.view_mode')">
+                <TabsTrigger value="grid" as-child>
+                  <UiButton
+                    icon="bi-grid-3x3-gap"
+                    :variant="viewMode === 'grid' ? 'primary' : 'secondary'"
+                    >{{ t('proctoring.grid_view') }}</UiButton
+                  >
+                </TabsTrigger>
+                <TabsTrigger value="slideshow" as-child>
+                  <UiButton
+                    icon="bi-collection-play"
+                    :variant="viewMode === 'slideshow' ? 'primary' : 'secondary'"
+                    >{{ t('proctoring.slideshow_view') }}</UiButton
+                  >
+                </TabsTrigger>
+              </TabsList>
+            </div>
+
+            <TabsContent value="grid" class="control-tab">
+              <div class="control-nav">
+                <UiButton
+                  variant="secondary"
+                  icon="bi-chevron-left"
+                  :aria-label="t('proctoring.previous')"
+                  :title="t('proctoring.previous')"
+                  :disabled="currentPage === 0"
+                  @click="prevPage()"
+                />
+                <span class="control-status"
+                  >{{ t('proctoring.page') }} {{ currentPage + 1 }} / {{ totalPages }}</span
+                >
+                <UiButton
+                  variant="secondary"
+                  icon="bi-chevron-right"
+                  :aria-label="t('proctoring.next')"
+                  :title="t('proctoring.next')"
+                  :disabled="currentPage >= totalPages - 1"
+                  @click="nextPage()"
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="slideshow" class="control-tab">
+              <div class="control-nav">
+                <UiButton
+                  variant="secondary"
+                  icon="bi-skip-start-fill"
+                  :aria-label="t('proctoring.previous')"
+                  :title="t('proctoring.previous')"
+                  :disabled="examSentinelCount < 2"
+                  @click="prevSlide()"
+                />
+                <UiButton
+                  :icon="slideshowPlaying ? 'bi-pause-fill' : 'bi-play-fill'"
+                  :aria-label="slideshowPlaying ? t('proctoring.pause') : t('proctoring.play')"
+                  :title="slideshowPlaying ? t('proctoring.pause') : t('proctoring.play')"
+                  :disabled="examSentinelCount < 2"
+                  @click="slideshowPlaying = !slideshowPlaying"
+                />
+                <UiButton
+                  variant="secondary"
+                  icon="bi-skip-end-fill"
+                  :aria-label="t('proctoring.next')"
+                  :title="t('proctoring.next')"
+                  :disabled="examSentinelCount < 2"
+                  @click="nextSlide()"
+                />
+              </div>
+              <div class="control-settings">
+                <span class="control-status"
+                  >{{ examSentinelCount === 0 ? 0 : slideIndex + 1 }} /
+                  {{ examSentinelCount }}</span
+                >
+                <NumberFieldRoot
+                  id="slideshow-interval"
+                  v-model="slideshowSeconds"
+                  class="interval-field"
+                  :min="MIN_SLIDESHOW_SECONDS"
+                  :max="MAX_SLIDESHOW_SECONDS"
+                  :step="1"
+                >
+                  <label for="slideshow-interval" class="interval-label">{{
+                    t('proctoring.interval')
+                  }}</label>
+                  <div class="interval-input">
+                    <NumberFieldDecrement class="interval-step">
+                      <i class="bi bi-dash" />
+                    </NumberFieldDecrement>
+                    <NumberFieldInput />
+                    <NumberFieldIncrement class="interval-step">
+                      <i class="bi bi-plus" />
+                    </NumberFieldIncrement>
+                  </div>
+                  <span class="interval-unit">s</span>
+                </NumberFieldRoot>
+              </div>
+            </TabsContent>
+          </UiCard>
+        </TabsRoot>
         <div class="event-panel" :class="{ closed: !panelOpen }" :inert="!panelOpen">
           <UiCard class="event-log">
             <p
@@ -324,6 +550,8 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
 }
 
+/* Stage and control panel are plain flex siblings: the stage scrolls on its own and its
+   content disappears under the panel, which always sits right below it. */
 .frame-grid {
   flex: 1;
   display: grid;
@@ -383,32 +611,156 @@ onBeforeUnmount(() => {
   font-family: var(--font-mono);
 }
 
-.pager {
+.slide-stage {
+  flex: 1;
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: var(--space-3);
-}
-
-.pager .button {
-  padding: 0.4rem 0.8rem;
-  border-radius: 0;
-  border: 1px solid currentColor;
-  background-color: transparent;
-  color: inherit;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s;
   min-height: 0;
 }
 
-.pager .button:disabled,
-.pager .button.button--disabled {
+.slide-card {
+  width: auto;
+  max-width: 100%;
+  min-height: 0;
+  cursor: default;
+}
+
+.slide-card img {
+  flex: 1;
+  min-height: 0;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.control-panel {
+  flex-shrink: 0;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.control-start {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mode-toggle {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-body);
+}
+
+.mode-toggle .button--secondary {
+  border-color: transparent;
+}
+
+/* Each tab's controls fill the centre and right columns of the panel. */
+.control-tab {
+  display: contents;
+}
+
+.control-nav {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.control-settings {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.control-status {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.control-nav .control-status {
+  min-width: 7rem;
+  text-align: center;
+}
+
+.interval-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.interval-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.interval-input {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-subtle);
+}
+
+.interval-input:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.interval-input input {
+  width: 3rem;
+  padding: var(--space-2) 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  text-align: center;
+  outline: none;
+}
+
+.interval-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  align-self: stretch;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.interval-step:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.interval-step:disabled {
+  color: var(--text-disabled);
   cursor: not-allowed;
 }
 
-.pager-info {
-  font-size: 0.9rem;
+.interval-unit {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.proctor-view:fullscreen {
+  background: var(--bg-body);
 }
 
 .no-exam-selected {
@@ -467,6 +819,18 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 900px) {
+  .control-panel {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .control-start,
+  .control-nav,
+  .control-settings {
+    grid-column: 1;
+    justify-self: center;
+  }
+
   .proctor-body {
     flex-direction: column;
     gap: 1rem;
