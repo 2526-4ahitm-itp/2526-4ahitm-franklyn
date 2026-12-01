@@ -142,10 +142,13 @@ function closeSentinel() {
   expandedSentinelName.value = ''
 }
 
+// Fullscreen targets the proctoring view itself, so the app's nav bar is left out too.
+const proctorViewEl = ref<HTMLElement | null>(null)
 const isFullscreen = ref(false)
 
 function syncFullscreen() {
-  isFullscreen.value = document.fullscreenElement !== null
+  isFullscreen.value =
+    document.fullscreenElement !== null && document.fullscreenElement === proctorViewEl.value
 }
 
 async function toggleFullscreen() {
@@ -153,7 +156,7 @@ async function toggleFullscreen() {
     if (document.fullscreenElement) {
       await document.exitFullscreen()
     } else {
-      await document.documentElement.requestFullscreen()
+      await proctorViewEl.value?.requestFullscreen()
     }
   } catch (err) {
     console.error('Failed to toggle fullscreen', err)
@@ -186,7 +189,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="proctor-view">
+  <div ref="proctorViewEl" class="proctor-view">
     <div v-if="!examId" class="no-exam-selected">
       <p>{{ t('proctoring.no_selection') }}</p>
       <p class="hint">{{ t('proctoring.hint') }}</p>
@@ -746,6 +749,10 @@ onBeforeUnmount(() => {
 .interval-unit {
   font-size: 0.85rem;
   color: var(--text-secondary);
+}
+
+.proctor-view:fullscreen {
+  background: var(--bg-body);
 }
 
 .no-exam-selected {
