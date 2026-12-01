@@ -400,6 +400,7 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     viewMode,
     slideIndex,
     slideSentinel,
+    examSentinelCount: computed(() => examSentinels.value.length),
     framesBySentinel,
     onlineSentinelIds,
     sentinelJournal,
