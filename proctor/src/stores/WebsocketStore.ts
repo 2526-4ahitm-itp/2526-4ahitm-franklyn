@@ -413,6 +413,20 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     { immediate: true },
   )
 
+  // In slideshow mode only the slide on screen streams at HIGH; its neighbours stay LOW.
+  watch(
+    () => [viewMode.value, slideSentinel.value?.sentinelId] as const,
+    ([mode, currentId], previous) => {
+      if (mode !== 'slideshow' || !currentId) return
+      const [prevMode, prevId] = previous ?? []
+      if (prevMode === 'slideshow' && prevId && prevId !== currentId) {
+        if (subscribedSentinels.has(prevId)) setProfile(prevId, 'LOW')
+      }
+      if (prevMode !== mode || prevId !== currentId) setProfile(currentId, 'HIGH')
+    },
+    { immediate: true },
+  )
+
   return {
     currentPage,
     totalPages,
