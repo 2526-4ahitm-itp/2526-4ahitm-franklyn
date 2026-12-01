@@ -152,20 +152,32 @@ onBeforeUnmount(() => {
             </div>
             <div v-else class="frame-placeholder">{{ t('proctoring.no_students') }}</div>
           </div>
-          <div class="pager">
-            <UiButton variant="secondary" :disabled="currentPage === 0" @click="prevPage()">{{
-              t('proctoring.previous')
-            }}</UiButton>
-            <span class="pager-info"
-              >{{ t('proctoring.page') }} {{ currentPage + 1 }} / {{ totalPages }}</span
-            >
-            <UiButton
-              variant="secondary"
-              :disabled="currentPage >= totalPages - 1"
-              @click="nextPage()"
-              >{{ t('proctoring.next') }}</UiButton
-            >
-          </div>
+
+          <UiCard class="control-panel">
+            <TabsContent value="grid" class="control-tab">
+              <div class="control-nav">
+                <UiButton
+                  variant="secondary"
+                  icon="bi-chevron-left"
+                  :aria-label="t('proctoring.previous')"
+                  :title="t('proctoring.previous')"
+                  :disabled="currentPage === 0"
+                  @click="prevPage()"
+                />
+                <span class="control-status"
+                  >{{ t('proctoring.page') }} {{ currentPage + 1 }} / {{ totalPages }}</span
+                >
+                <UiButton
+                  variant="secondary"
+                  icon="bi-chevron-right"
+                  :aria-label="t('proctoring.next')"
+                  :title="t('proctoring.next')"
+                  :disabled="currentPage >= totalPages - 1"
+                  @click="nextPage()"
+                />
+              </div>
+            </TabsContent>
+          </UiCard>
         </TabsRoot>
         <div class="event-panel" :class="{ closed: !panelOpen }" :inert="!panelOpen">
           <UiCard class="event-log">
@@ -428,6 +440,41 @@ onBeforeUnmount(() => {
   width: auto;
   max-width: 100%;
   object-fit: contain;
+}
+
+.control-panel {
+  flex-shrink: 0;
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Each tab's controls fill the centre and right columns of the panel. */
+.control-tab {
+  display: contents;
+}
+
+.control-nav {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.control-status {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.control-nav .control-status {
+  min-width: 7rem;
+  text-align: center;
 }
 
 .pager {
