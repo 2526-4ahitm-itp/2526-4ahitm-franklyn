@@ -144,6 +144,7 @@ function closeSentinel() {
 
 onBeforeUnmount(() => {
   clearSlideshowTimer()
+  setViewMode('grid')
   setExamFilter(null)
 })
 </script>
