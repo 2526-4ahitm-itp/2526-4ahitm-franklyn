@@ -368,6 +368,15 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
   )
 
   watch(
+    () => examSentinels.value.length,
+    (count) => {
+      if (slideIndex.value > count - 1) {
+        slideIndex.value = Math.max(0, count - 1)
+      }
+    },
+  )
+
+  watch(
     pagedSentinels,
     (nextSentinels, prevSentinels = []) => {
       const nextIds = new Set(nextSentinels.map((s) => s.sentinelId))
