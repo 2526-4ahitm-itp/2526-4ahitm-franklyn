@@ -85,6 +85,7 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
   const sentinelList = ref<SentinelInfo[]>([])
   const currentPage = ref(0)
   const viewMode = ref<ProctoringViewMode>('grid')
+  const slideIndex = ref(0)
   const framesBySentinel = reactive<Record<string, string>>({})
   const subscribedSentinels = reactive(new Set<string>())
   const socket = shallowRef<WebSocket | null>(null)
@@ -350,6 +351,10 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     }
   })
 
+  const slideSentinel = computed<SentinelInfo | null>(
+    () => examSentinels.value[slideIndex.value] ?? null,
+  )
+
   watch(
     pagedSentinels,
     (nextSentinels, prevSentinels = []) => {
@@ -372,6 +377,8 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     pagedSentinels,
     pageSize: PAGE_SIZE,
     viewMode,
+    slideIndex,
+    slideSentinel,
     framesBySentinel,
     onlineSentinelIds,
     sentinelJournal,
