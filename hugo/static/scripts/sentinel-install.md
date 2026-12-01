@@ -50,6 +50,11 @@ Read this before writing, reviewing, or modifying `sentinel-install.sh`. The ins
 - All required input comes from env vars or flags, with safe non-interactive defaults.
 - If a prompt is unavoidable, read explicitly from `/dev/tty`, and check `[ -t 0 ]` to skip gracefully when there's no TTY (CI, containers).
 
+## Output
+- Quiet by default: print only the start line, the lock-wait notice, warnings, errors and the final result. Step-by-step detail (`say`) appears only with `FRANKLYN_SENTINEL_VERBOSE`.
+- Success is one bold line. When the bin dir is not yet on `PATH`, end with a banner (ruled, bold red on a TTY, all caps `OPEN A NEW TERMINAL`, plus the exact `. "<env snippet>"` line). The PATH-setup failure uses the same banner with the line and the rc files it could not write. It must stay readable without color.
+- Output of best-effort helper commands (`ignore`: desktop/icon cache refresh) is discarded.
+
 ## Concurrency
 - Guard install/update against overlapping runs with `flock` on a lock file (kernel releases it automatically on crash) — not a plain `[ -f lockfile ]` check, which has a race window.
 - macOS has no `flock(1)`: take the same kernel lock with perl's `flock()` on the inherited lock FD (perl ships with macOS). Only if neither exists, warn and proceed unguarded.
