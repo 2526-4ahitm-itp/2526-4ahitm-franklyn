@@ -4,14 +4,14 @@ defineOptions({
 })
 
 interface Props {
-  variant: 'live' | 'scheduled' | 'completed'
+  color: string
 }
 
 defineProps<Props>()
 </script>
 
 <template>
-  <span class="badge" :class="`badge--${variant}`">
+  <span class="badge" :style="{ background: color }">
     <slot />
   </span>
 </template>
@@ -24,17 +24,5 @@ defineProps<Props>()
   font-weight: 600;
   text-transform: capitalize;
   color: var(--color-on-status);
-}
-
-.badge--live {
-  background: var(--status-live);
-}
-
-.badge--scheduled {
-  background: var(--status-scheduled);
-}
-
-.badge--completed {
-  background: var(--status-completed);
 }
 </style>

@@ -4,22 +4,23 @@ import { storeToRefs } from 'pinia'
 import UiButton from '@/components/ui/Button.vue'
 import ThemeSwitcher from '@/components/ui/ThemeSwitcher.vue'
 import { useKeycloakStore } from '@/stores/KeycloakStore'
-import { type Theme, useThemeStore } from '@/stores/ThemeStore'
-import { useCurrentUser, useUpdateSettings, useRoles } from '@/services/user'
+import { useThemeStore } from '@/stores/ThemeStore'
+import type { SettingsTheme } from '@/proto/franklyn/common/v1/common_pb'
+import { useSettings, useUpdateSettings, useRoles } from '@/services/user'
 import { useI18n } from 'vue-i18n'
 
 const themeStore = useThemeStore()
 const { theme } = storeToRefs(themeStore)
 const { setTheme } = themeStore
 const keycloakStore = useKeycloakStore()
-const { data: user, isLoading } = useCurrentUser()
+const { data: settings, isLoading } = useSettings()
 const updateSettingsMutation = useUpdateSettings()
 const { t, locale } = useI18n()
 
 const selectedLanguage = ref(locale.value)
 
 watch(
-  () => user.value?.settings?.language,
+  () => settings.value?.language,
   (nextLang) => {
     if (nextLang) {
       selectedLanguage.value = nextLang
@@ -30,9 +31,9 @@ watch(
 )
 
 watch(
-  () => user.value?.settings?.theme,
+  () => settings.value?.theme,
   (nextTheme) => {
-    if (nextTheme) {
+    if (nextTheme !== undefined) {
       setTheme(nextTheme)
     }
   },
@@ -44,7 +45,7 @@ const languageOptions = computed(() => [
   { value: 'de', label: t('settings.german') },
 ])
 
-async function selectTheme(newTheme: Theme): Promise<void> {
+async function selectTheme(newTheme: SettingsTheme): Promise<void> {
   setTheme(newTheme)
   try {
     await updateSettingsMutation.mutateAsync({

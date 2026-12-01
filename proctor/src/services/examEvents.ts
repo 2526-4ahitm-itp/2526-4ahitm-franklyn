@@ -1,6 +1,7 @@
 import { computed, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useExam } from './exams'
+import { ExamState } from '@/proto/franklyn/common/v1/common_pb'
 import {
   compareStudentsByName,
   groupSessionsByStudent,
@@ -8,7 +9,6 @@ import {
   type StudentSessions,
 } from './sessions'
 import { useWebsocketStore } from '@/stores/WebsocketStore.ts'
-import { toDate } from '@/lib/datetime'
 import { buildTimeline, type SessionTimes } from '@/lib/presenceTimeline'
 
 export interface ExamEvent {
@@ -60,8 +60,7 @@ export function useExamEvents(examId: MaybeRefOrGetter<string>): ExamEventsApi {
       journal: sentinelJournal.value,
       presenceKnown: presenceKnown.value,
       onlineIds: onlineSentinelIds.value,
-      examStart: toDate(examData.value?.startedAt ?? null)?.getTime() ?? null,
-      examEnd: toDate(examData.value?.endedAt ?? null)?.getTime() ?? null,
+      examEnded: examData.value?.state === ExamState.ENDED,
       fallbackTime,
     }),
   )

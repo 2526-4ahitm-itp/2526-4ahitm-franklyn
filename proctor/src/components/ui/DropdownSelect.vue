@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="T extends string">
+<script setup lang="ts" generic="T extends string | number">
 import { computed } from 'vue'
 import {
   SelectContent,
@@ -11,7 +11,7 @@ import {
   SelectViewport,
 } from 'reka-ui'
 
-export interface DropdownItem<T = string> {
+export interface DropdownItem<T extends string | number = string> {
   value: T
   label: string
   icon?: string
@@ -47,12 +47,7 @@ const selectedIcon = computed(() => {
     <SelectPortal>
       <SelectContent class="ds-menu" position="popper" align="end" :side-offset="8">
         <SelectViewport class="ds-viewport">
-          <SelectItem
-            v-for="item in items"
-            :key="item.value"
-            class="ds-item"
-            :value="item.value"
-          >
+          <SelectItem v-for="item in items" :key="item.value" class="ds-item" :value="item.value">
             <i v-if="item.icon" :class="item.icon"></i>
             <SelectItemText>{{ item.label }}</SelectItemText>
           </SelectItem>

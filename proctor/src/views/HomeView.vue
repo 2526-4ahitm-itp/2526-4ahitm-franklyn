@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { useExamList, useCreateExam } from '@/services/exams'
-import type { Exam } from '@/types/Exam'
+import { formError, type FieldErrors } from '@/services/rpc'
+import { timestampFromDate } from '@bufbuild/protobuf/wkt'
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import UiButton from '@/components/ui/Button.vue'
 import NewExamDialog from '@/components/NewExamDialog.vue'
-import ExamStatusFilter from '@/components/ExamStatusFilter.vue'
+import ExamStateFilter from '@/components/ExamStateFilter.vue'
 import ExamRow from '@/components/ExamRow.vue'
-import { getExamStatus } from '@/lib/examStatus'
+import type { Exam, ExamState } from '@/proto/franklyn/common/v1/common_pb'
 import { useI18n } from 'vue-i18n'
 
 defineOptions({
@@ -22,30 +23,30 @@ const exams = computed<Exam[]>(() => examsData.value ?? [])
 const { mutateAsync: createExam } = useCreateExam()
 
 const showWizard = ref(false)
-const activeFilter = ref<'all' | 'live' | 'scheduled' | 'completed'>('all')
+const activeFilter = ref<'all' | ExamState>('all')
 const createError = ref('')
+const createFieldErrors = ref<FieldErrors>({})
 
 watch(showWizard, (newVal) => {
   if (newVal) {
     createError.value = ''
+    createFieldErrors.value = {}
   }
 })
 
-function isState(exam: Exam, filter: 'all' | 'live' | 'scheduled' | 'completed'): boolean {
-  if (filter === 'all') return true
-  const status = getExamStatus(exam.startedAt, exam.endedAt)
-  return status === filter
+function isState(exam: Exam, filter: 'all' | ExamState): boolean {
+  return filter === 'all' || exam.state === filter
 }
 
 async function handleCreateSubmit(payload: {
-  title?: string
+  title: string
   date: string
   startTime: string
   endTime: string
 }): Promise<void> {
   createError.value = ''
+  createFieldErrors.value = {}
   const { title, date, startTime: sTime, endTime: eTime } = payload
-  if (!title) return
 
   const [startHours = 0, startMinutes = 0] = sTime.split(':').map(Number)
   const [endHours = 0, endMinutes = 0] = eTime.split(':').map(Number)
@@ -56,7 +57,7 @@ async function handleCreateSubmit(payload: {
   const day = dateParts[2]
 
   if (!year || !month || !day || isNaN(year) || isNaN(month) || isNaN(day)) {
-    createError.value = t('exams.errors.invalid_date_format')
+    createFieldErrors.value = { start_time: t('exams.errors.invalid_date_format') }
     return
   }
 
@@ -64,30 +65,32 @@ async function handleCreateSubmit(payload: {
   const endTime = new Date(year, month - 1, day, endHours, endMinutes, 0, 0)
 
   if (isNaN(startTime.getTime()) || isNaN(endTime.getTime())) {
-    createError.value = t('exams.errors.invalid_date_values')
+    createFieldErrors.value = { start_time: t('exams.errors.invalid_date_values') }
     return
   }
 
   if (endTime <= startTime) {
-    createError.value = t('exams.errors.end_after_start')
+    createFieldErrors.value = { end_time: t('exams.errors.end_after_start') }
     return
   }
 
   try {
-    const res = await createExam({
+    const exam = await createExam({
       title,
-      startTime,
-      endTime,
+      startTime: timestampFromDate(startTime),
+      endTime: timestampFromDate(endTime),
     })
-    if (res !== null && res !== undefined) {
-      showWizard.value = false
-      await router.push('/exams/' + res.id)
-    } else {
-      createError.value = t('exams.errors.create_failed')
-    }
+    showWizard.value = false
+    await goToExam(exam.id?.id ?? '')
   } catch (e) {
     console.error(e)
-    createError.value = t('exams.errors.create_failed')
+    const { message, fields } = formError(e, t('exams.errors.create_failed'), [
+      'title',
+      'start_time',
+      'end_time',
+    ])
+    createError.value = message
+    createFieldErrors.value = fields
   }
 }
 
@@ -107,17 +110,18 @@ async function goToExam(id: string): Promise<void> {
     <NewExamDialog
       v-model:open="showWizard"
       :error="createError"
+      :field-errors="createFieldErrors"
       @submit="handleCreateSubmit"
     />
 
-    <ExamStatusFilter v-model="activeFilter" />
+    <ExamStateFilter v-model="activeFilter" />
 
     <div class="exam-list">
       <ExamRow
         v-for="exam in exams.filter((e) => isState(e, activeFilter))"
-        :key="exam.id"
+        :key="exam.id?.id"
         :exam="exam"
-        @click="goToExam(exam.id)"
+        @click="goToExam(exam.id?.id ?? '')"
       />
     </div>
   </div>
