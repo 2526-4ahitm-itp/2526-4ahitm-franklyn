@@ -401,9 +401,13 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     }
   }
 
+  // Switching modes starts from scratch: drop every subscription, then subscribe the new set.
   watch(
     [subscribedTargets, viewMode] as const,
-    ([targets]) => {
+    ([targets, mode], previous) => {
+      if (previous && previous[1] !== mode) {
+        for (const id of [...subscribedSentinels]) revokeSubscription(id)
+      }
       syncSubscriptions(targets)
     },
     { immediate: true },
