@@ -222,16 +222,25 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     }
   }
 
+  // The slide follows the student, not the position: remember who is on screen so a roster
+  // change can find them again at their new index.
+  let slideAnchorId: string | null = null
+
+  function showSlide(index: number): void {
+    slideIndex.value = index
+    slideAnchorId = examSentinels.value[index]?.sentinelId ?? null
+  }
+
   function prevSlide(): void {
     const count = examSentinels.value.length
     if (count === 0) return
-    slideIndex.value = (slideIndex.value - 1 + count) % count
+    showSlide((slideIndex.value - 1 + count) % count)
   }
 
   function nextSlide(): void {
     const count = examSentinels.value.length
     if (count === 0) return
-    slideIndex.value = (slideIndex.value + 1) % count
+    showSlide((slideIndex.value + 1) % count)
   }
 
   function setViewMode(mode: ProctoringViewMode): void {
@@ -367,14 +376,12 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     () => examSentinels.value[slideIndex.value] ?? null,
   )
 
-  watch(
-    () => examSentinels.value.length,
-    (count) => {
-      if (slideIndex.value > count - 1) {
-        slideIndex.value = Math.max(0, count - 1)
-      }
-    },
-  )
+  // Only when the student on screen is gone does the slide fall back to the clamped position.
+  watch(examSentinels, (list) => {
+    const anchored =
+      slideAnchorId === null ? -1 : list.findIndex((s) => s.sentinelId === slideAnchorId)
+    showSlide(anchored !== -1 ? anchored : Math.min(slideIndex.value, Math.max(0, list.length - 1)))
+  })
 
   // Subscribed sentinels: the current page in grid mode; in slideshow mode the current slide
   // plus its neighbours, so stepping back or forward already has a frame to show.

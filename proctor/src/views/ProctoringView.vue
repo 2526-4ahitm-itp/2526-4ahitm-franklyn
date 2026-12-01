@@ -76,9 +76,17 @@ function clearSlideshowTimer() {
   }
 }
 
-// Restarting on every slide change means a manual step also gets the full interval.
+// Restarting on every slide change means a manual step also gets the full interval. Students
+// joining or leaving must not restart it, so only the student on screen and whether there is
+// anything to rotate are watched, not the index or the count.
 watch(
-  [viewMode, slideshowPlaying, effectiveSlideshowSeconds, slideIndex, examSentinelCount],
+  [
+    viewMode,
+    slideshowPlaying,
+    effectiveSlideshowSeconds,
+    () => slideSentinel.value?.sentinelId,
+    () => examSentinelCount.value >= 2,
+  ],
   () => {
     clearSlideshowTimer()
     if (viewMode.value !== 'slideshow' || !slideshowPlaying.value) return
