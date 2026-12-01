@@ -80,7 +80,13 @@
     "no_students": "No students yet",
     "joined": "joined",
     "left": "left",
-    "toggle_panel": "Toggle side panel"
+    "toggle_panel": "Toggle side panel",
+    "grid_view": "Grid view",
+    "slideshow_view": "Slideshow",
+    "pause": "Pause slideshow",
+    "play": "Resume slideshow",
+    "view_mode": "View mode",
+    "interval": "Interval"
   },
   "not_allowed": {
     "title": "Access Denied",
