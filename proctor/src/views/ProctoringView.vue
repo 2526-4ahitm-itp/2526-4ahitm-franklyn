@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { useExam } from '@/services/exams'
 import { useExamEvents } from '@/services/examEvents'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
+import type { ProctoringViewMode } from '@/stores/WebsocketStore.ts'
 
 defineOptions({
   name: 'ProctoringView',
@@ -17,8 +18,9 @@ defineOptions({
 
 const route = useRoute()
 const store = useWebsocketStore()
-const { currentPage, totalPages, pagedSentinels, framesBySentinel } = storeToRefs(store)
-const { setProfile, setExamFilter, setPin, prevPage, nextPage } = store
+const { currentPage, totalPages, pagedSentinels, framesBySentinel, viewMode, slideSentinel } =
+  storeToRefs(store)
+const { setProfile, setExamFilter, setPin, prevPage, nextPage, setViewMode } = store
 const { t, d } = useI18n()
 const activeTab = ref('events')
 const panelOpen = ref(true)
@@ -32,6 +34,17 @@ const { students, sentinelIds, events, currentStudentCount, peakStudentCount } =
 
 const examPin = computed(() => examData.value?.pin ?? null)
 const examTitle = computed(() => examData.value?.title ?? '')
+
+const viewModeModel = computed<ProctoringViewMode>({
+  get: () => viewMode.value,
+  set: (mode) => {
+    if (mode === viewMode.value) return
+    if (mode === 'slideshow') {
+      closeSentinel()
+    }
+    setViewMode(mode)
+  },
+})
 
 const expandedSentinelId = ref<string | null>(null)
 const expandedSentinelName = ref<string>('')
@@ -110,8 +123,8 @@ onBeforeUnmount(() => {
         />
       </div>
       <div class="proctor-body">
-        <div class="proctor-main">
-          <div class="frame-grid">
+        <TabsRoot v-model="viewModeModel" class="proctor-main">
+          <div v-if="viewMode === 'grid'" class="frame-grid">
             <div
               v-for="sentinel in pagedSentinels"
               :key="sentinel.sentinelId"
@@ -127,6 +140,18 @@ onBeforeUnmount(() => {
               <p class="frame-label">{{ sentinel.name }}</p>
             </div>
           </div>
+          <div v-else class="slide-stage">
+            <div v-if="slideSentinel" class="frame-card slide-card">
+              <img
+                v-if="framesBySentinel[slideSentinel.sentinelId]"
+                :src="'data:image/jpeg;base64,' + framesBySentinel[slideSentinel.sentinelId]"
+                :alt="`Sentinel ${slideSentinel.name} frame`"
+              />
+              <div v-else class="frame-placeholder">{{ t('proctoring.waiting') }}</div>
+              <p class="frame-label">{{ slideSentinel.name }}</p>
+            </div>
+            <div v-else class="frame-placeholder">{{ t('proctoring.no_students') }}</div>
+          </div>
           <div class="pager">
             <UiButton variant="secondary" :disabled="currentPage === 0" @click="prevPage()">{{
               t('proctoring.previous')
@@ -141,7 +166,7 @@ onBeforeUnmount(() => {
               >{{ t('proctoring.next') }}</UiButton
             >
           </div>
-        </div>
+        </TabsRoot>
         <div class="event-panel" :class="{ closed: !panelOpen }" :inert="!panelOpen">
           <UiCard class="event-log">
             <p
