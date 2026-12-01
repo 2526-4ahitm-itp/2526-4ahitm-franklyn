@@ -178,6 +178,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', syncFullscreen)
   window.removeEventListener('keydown', onKeydown)
+  if (document.fullscreenElement) void document.exitFullscreen()
   clearSlideshowTimer()
   setViewMode('grid')
   setExamFilter(null)
