@@ -376,18 +376,35 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     },
   )
 
+  // Subscribed sentinels: the current page in grid mode; in slideshow mode the current slide
+  // plus its neighbours, so stepping back or forward already has a frame to show.
+  const subscribedTargets = computed<SentinelInfo[]>(() => {
+    if (viewMode.value === 'grid') return pagedSentinels.value
+    const list = examSentinels.value
+    const count = list.length
+    if (count === 0) return []
+    const indices = new Set([
+      (slideIndex.value - 1 + count) % count,
+      slideIndex.value,
+      (slideIndex.value + 1) % count,
+    ])
+    return [...indices].flatMap((i) => (list[i] ? [list[i]] : []))
+  })
+
+  function syncSubscriptions(targets: SentinelInfo[]): void {
+    const targetIds = new Set(targets.map((s) => s.sentinelId))
+    for (const id of [...subscribedSentinels]) {
+      if (!targetIds.has(id)) revokeSubscription(id)
+    }
+    for (const sentinel of targets) {
+      subscribeToSentinel(sentinel.sentinelId)
+    }
+  }
+
   watch(
-    pagedSentinels,
-    (nextSentinels, prevSentinels = []) => {
-      const nextIds = new Set(nextSentinels.map((s) => s.sentinelId))
-      for (const sentinel of nextSentinels) {
-        subscribeToSentinel(sentinel.sentinelId)
-      }
-      for (const sentinel of prevSentinels) {
-        if (!nextIds.has(sentinel.sentinelId)) {
-          revokeSubscription(sentinel.sentinelId)
-        }
-      }
+    [subscribedTargets, viewMode] as const,
+    ([targets]) => {
+      syncSubscriptions(targets)
     },
     { immediate: true },
   )
