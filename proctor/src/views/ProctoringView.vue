@@ -4,7 +4,7 @@ import UiButton from '@/components/ui/Button.vue'
 import UiCard from '@/components/ui/Card.vue'
 import ExpandedSentinelOverlay from '@/components/ExpandedSentinelOverlay.vue'
 import { storeToRefs } from 'pinia'
-import { ref, computed, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useExam } from '@/services/exams'
@@ -142,7 +142,31 @@ function closeSentinel() {
   expandedSentinelName.value = ''
 }
 
+const isFullscreen = ref(false)
+
+function syncFullscreen() {
+  isFullscreen.value = document.fullscreenElement !== null
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen()
+    } else {
+      await document.documentElement.requestFullscreen()
+    }
+  } catch (err) {
+    console.error('Failed to toggle fullscreen', err)
+  }
+}
+
+onMounted(() => {
+  syncFullscreen()
+  document.addEventListener('fullscreenchange', syncFullscreen)
+})
+
 onBeforeUnmount(() => {
+  document.removeEventListener('fullscreenchange', syncFullscreen)
   clearSlideshowTimer()
   setViewMode('grid')
   setExamFilter(null)
@@ -210,22 +234,35 @@ onBeforeUnmount(() => {
           </div>
 
           <UiCard class="control-panel">
-            <TabsList class="mode-toggle" :aria-label="t('proctoring.view_mode')">
-              <TabsTrigger value="grid" as-child>
-                <UiButton
-                  icon="bi-grid-3x3-gap"
-                  :variant="viewMode === 'grid' ? 'primary' : 'secondary'"
-                  >{{ t('proctoring.grid_view') }}</UiButton
-                >
-              </TabsTrigger>
-              <TabsTrigger value="slideshow" as-child>
-                <UiButton
-                  icon="bi-collection-play"
-                  :variant="viewMode === 'slideshow' ? 'primary' : 'secondary'"
-                  >{{ t('proctoring.slideshow_view') }}</UiButton
-                >
-              </TabsTrigger>
-            </TabsList>
+            <div class="control-start">
+              <UiButton
+                variant="secondary"
+                :icon="isFullscreen ? 'bi-fullscreen-exit' : 'bi-fullscreen'"
+                :aria-label="
+                  isFullscreen ? t('proctoring.exit_fullscreen') : t('proctoring.fullscreen')
+                "
+                :title="`${isFullscreen ? t('proctoring.exit_fullscreen') : t('proctoring.fullscreen')} (F)`"
+                :aria-pressed="isFullscreen"
+                aria-keyshortcuts="F"
+                @click="toggleFullscreen()"
+              />
+              <TabsList class="mode-toggle" :aria-label="t('proctoring.view_mode')">
+                <TabsTrigger value="grid" as-child>
+                  <UiButton
+                    icon="bi-grid-3x3-gap"
+                    :variant="viewMode === 'grid' ? 'primary' : 'secondary'"
+                    >{{ t('proctoring.grid_view') }}</UiButton
+                  >
+                </TabsTrigger>
+                <TabsTrigger value="slideshow" as-child>
+                  <UiButton
+                    icon="bi-collection-play"
+                    :variant="viewMode === 'slideshow' ? 'primary' : 'secondary'"
+                    >{{ t('proctoring.slideshow_view') }}</UiButton
+                  >
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
             <TabsContent value="grid" class="control-tab">
               <div class="control-nav">
@@ -583,8 +620,14 @@ onBeforeUnmount(() => {
   gap: var(--space-4);
 }
 
-.mode-toggle {
+.control-start {
   justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mode-toggle {
   display: inline-flex;
   gap: var(--space-1);
   padding: var(--space-1);
@@ -754,7 +797,7 @@ onBeforeUnmount(() => {
     justify-items: center;
   }
 
-  .mode-toggle,
+  .control-start,
   .control-nav,
   .control-settings {
     grid-column: 1;

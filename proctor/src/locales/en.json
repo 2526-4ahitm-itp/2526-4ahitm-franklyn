@@ -86,7 +86,9 @@
     "pause": "Pause slideshow",
     "play": "Resume slideshow",
     "view_mode": "View mode",
-    "interval": "Interval"
+    "interval": "Interval",
+    "fullscreen": "Fullscreen",
+    "exit_fullscreen": "Exit fullscreen"
   },
   "not_allowed": {
     "title": "Access Denied",
