@@ -747,6 +747,18 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 900px) {
+  .control-panel {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .mode-toggle,
+  .control-nav,
+  .control-settings {
+    grid-column: 1;
+    justify-self: center;
+  }
+
   .proctor-body {
     flex-direction: column;
     gap: 1rem;
