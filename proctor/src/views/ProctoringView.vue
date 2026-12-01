@@ -9,7 +9,16 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useExam } from '@/services/exams'
 import { useExamEvents } from '@/services/examEvents'
-import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
+import {
+  NumberFieldDecrement,
+  NumberFieldIncrement,
+  NumberFieldInput,
+  NumberFieldRoot,
+  TabsContent,
+  TabsList,
+  TabsRoot,
+  TabsTrigger,
+} from 'reka-ui'
 import type { ProctoringViewMode } from '@/stores/WebsocketStore.ts'
 
 defineOptions({
@@ -45,8 +54,18 @@ const examPin = computed(() => examData.value?.pin ?? null)
 const examTitle = computed(() => examData.value?.title ?? '')
 
 const DEFAULT_SLIDESHOW_SECONDS = 5
+const MIN_SLIDESHOW_SECONDS = 1
+const MAX_SLIDESHOW_SECONDS = 600
 
+const slideshowSeconds = ref<number | undefined>(DEFAULT_SLIDESHOW_SECONDS)
 const slideshowPlaying = ref(true)
+
+// While the field is being cleared/typed, keep the last sane value running.
+const effectiveSlideshowSeconds = computed(() => {
+  const value = slideshowSeconds.value
+  if (value === undefined || !Number.isFinite(value)) return DEFAULT_SLIDESHOW_SECONDS
+  return Math.min(MAX_SLIDESHOW_SECONDS, Math.max(MIN_SLIDESHOW_SECONDS, value))
+})
 
 let slideshowTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -59,12 +78,12 @@ function clearSlideshowTimer() {
 
 // Restarting on every slide change means a manual step also gets the full interval.
 watch(
-  [viewMode, slideshowPlaying, slideIndex, examSentinelCount],
+  [viewMode, slideshowPlaying, effectiveSlideshowSeconds, slideIndex, examSentinelCount],
   () => {
     clearSlideshowTimer()
     if (viewMode.value !== 'slideshow' || !slideshowPlaying.value) return
     if (examSentinelCount.value < 2) return
-    slideshowTimer = setTimeout(nextSlide, DEFAULT_SLIDESHOW_SECONDS * 1000)
+    slideshowTimer = setTimeout(nextSlide, effectiveSlideshowSeconds.value * 1000)
   },
   { immediate: true },
 )
@@ -262,6 +281,28 @@ onBeforeUnmount(() => {
                   >{{ examSentinelCount === 0 ? 0 : slideIndex + 1 }} /
                   {{ examSentinelCount }}</span
                 >
+                <NumberFieldRoot
+                  id="slideshow-interval"
+                  v-model="slideshowSeconds"
+                  class="interval-field"
+                  :min="MIN_SLIDESHOW_SECONDS"
+                  :max="MAX_SLIDESHOW_SECONDS"
+                  :step="1"
+                >
+                  <label for="slideshow-interval" class="interval-label">{{
+                    t('proctoring.interval')
+                  }}</label>
+                  <div class="interval-input">
+                    <NumberFieldDecrement class="interval-step">
+                      <i class="bi bi-dash" />
+                    </NumberFieldDecrement>
+                    <NumberFieldInput />
+                    <NumberFieldIncrement class="interval-step">
+                      <i class="bi bi-plus" />
+                    </NumberFieldIncrement>
+                  </div>
+                  <span class="interval-unit">s</span>
+                </NumberFieldRoot>
               </div>
             </TabsContent>
           </UiCard>
@@ -584,6 +625,69 @@ onBeforeUnmount(() => {
 .control-nav .control-status {
   min-width: 7rem;
   text-align: center;
+}
+
+.interval-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.interval-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.interval-input {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-subtle);
+}
+
+.interval-input:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.interval-input input {
+  width: 3rem;
+  padding: var(--space-2) 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  text-align: center;
+  outline: none;
+}
+
+.interval-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  align-self: stretch;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.interval-step:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.interval-step:disabled {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.interval-unit {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
 }
 
 .no-exam-selected {
