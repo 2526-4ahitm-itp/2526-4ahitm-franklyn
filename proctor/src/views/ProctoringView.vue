@@ -18,9 +18,17 @@ defineOptions({
 
 const route = useRoute()
 const store = useWebsocketStore()
-const { currentPage, totalPages, pagedSentinels, framesBySentinel, viewMode, slideSentinel } =
-  storeToRefs(store)
-const { setProfile, setExamFilter, setPin, prevPage, nextPage, setViewMode } = store
+const {
+  currentPage,
+  totalPages,
+  pagedSentinels,
+  framesBySentinel,
+  viewMode,
+  slideSentinel,
+  examSentinelCount,
+} = storeToRefs(store)
+const { setProfile, setExamFilter, setPin, prevPage, nextPage, prevSlide, nextSlide, setViewMode } =
+  store
 const { t, d } = useI18n()
 const activeTab = ref('events')
 const panelOpen = ref(true)
@@ -191,6 +199,27 @@ onBeforeUnmount(() => {
                   :title="t('proctoring.next')"
                   :disabled="currentPage >= totalPages - 1"
                   @click="nextPage()"
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="slideshow" class="control-tab">
+              <div class="control-nav">
+                <UiButton
+                  variant="secondary"
+                  icon="bi-skip-start-fill"
+                  :aria-label="t('proctoring.previous')"
+                  :title="t('proctoring.previous')"
+                  :disabled="examSentinelCount < 2"
+                  @click="prevSlide()"
+                />
+                <UiButton
+                  variant="secondary"
+                  icon="bi-skip-end-fill"
+                  :aria-label="t('proctoring.next')"
+                  :title="t('proctoring.next')"
+                  :disabled="examSentinelCount < 2"
+                  @click="nextSlide()"
                 />
               </div>
             </TabsContent>
