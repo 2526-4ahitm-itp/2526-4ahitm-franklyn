@@ -257,6 +257,12 @@ onBeforeUnmount(() => {
                   @click="nextSlide()"
                 />
               </div>
+              <div class="control-settings">
+                <span class="control-status"
+                  >{{ examSentinelCount === 0 ? 0 : slideIndex + 1 }} /
+                  {{ examSentinelCount }}</span
+                >
+              </div>
             </TabsContent>
           </UiCard>
         </TabsRoot>
@@ -557,6 +563,14 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+.control-settings {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 
 .control-status {
