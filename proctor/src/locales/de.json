@@ -80,7 +80,13 @@
     "no_students": "Noch keine Schüler",
     "joined": "beigetreten",
     "left": "verlassen",
-    "toggle_panel": "Seitenleiste ein-/ausblenden"
+    "toggle_panel": "Seitenleiste ein-/ausblenden",
+    "grid_view": "Rasteransicht",
+    "slideshow_view": "Slideshow",
+    "pause": "Diashow pausieren",
+    "play": "Diashow fortsetzen",
+    "view_mode": "Ansicht",
+    "interval": "Intervall"
   },
   "not_allowed": {
     "title": "Zugriff nicht gestattet",
