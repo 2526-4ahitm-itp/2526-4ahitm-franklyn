@@ -490,6 +490,8 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
 }
 
+/* Stage and control panel are plain flex siblings: the stage scrolls on its own and its
+   content disappears under the panel, which always sits right below it. */
 .frame-grid {
   flex: 1;
   display: grid;
