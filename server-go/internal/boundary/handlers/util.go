@@ -6,7 +6,7 @@ import (
 	"log/slog"
 
 	"connectrpc.com/connect/v2"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/rpc/middleware"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/service"
 )
 
