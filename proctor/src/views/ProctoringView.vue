@@ -477,34 +477,6 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-.pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-}
-
-.pager .button {
-  padding: 0.4rem 0.8rem;
-  border-radius: 0;
-  border: 1px solid currentColor;
-  background-color: transparent;
-  color: inherit;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s;
-  min-height: 0;
-}
-
-.pager .button:disabled,
-.pager .button.button--disabled {
-  cursor: not-allowed;
-}
-
-.pager-info {
-  font-size: 0.9rem;
-}
-
 .no-exam-selected {
   display: flex;
   flex-direction: column;
