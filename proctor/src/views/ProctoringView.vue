@@ -154,6 +154,23 @@ onBeforeUnmount(() => {
           </div>
 
           <UiCard class="control-panel">
+            <TabsList class="mode-toggle" :aria-label="t('proctoring.view_mode')">
+              <TabsTrigger value="grid" as-child>
+                <UiButton
+                  icon="bi-grid-3x3-gap"
+                  :variant="viewMode === 'grid' ? 'primary' : 'secondary'"
+                  >{{ t('proctoring.grid_view') }}</UiButton
+                >
+              </TabsTrigger>
+              <TabsTrigger value="slideshow" as-child>
+                <UiButton
+                  icon="bi-collection-play"
+                  :variant="viewMode === 'slideshow' ? 'primary' : 'secondary'"
+                  >{{ t('proctoring.slideshow_view') }}</UiButton
+                >
+              </TabsTrigger>
+            </TabsList>
+
             <TabsContent value="grid" class="control-tab">
               <div class="control-nav">
                 <UiButton
@@ -450,6 +467,20 @@ onBeforeUnmount(() => {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: var(--space-4);
+}
+
+.mode-toggle {
+  justify-self: start;
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-body);
+}
+
+.mode-toggle .button--secondary {
+  border-color: transparent;
 }
 
 /* Each tab's controls fill the centre and right columns of the panel. */
