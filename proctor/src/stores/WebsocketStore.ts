@@ -222,6 +222,18 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     }
   }
 
+  function prevSlide(): void {
+    const count = examSentinels.value.length
+    if (count === 0) return
+    slideIndex.value = (slideIndex.value - 1 + count) % count
+  }
+
+  function nextSlide(): void {
+    const count = examSentinels.value.length
+    if (count === 0) return
+    slideIndex.value = (slideIndex.value + 1) % count
+  }
+
   function setViewMode(mode: ProctoringViewMode): void {
     viewMode.value = mode
   }
@@ -390,6 +402,8 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     disconnect,
     prevPage,
     nextPage,
+    prevSlide,
+    nextSlide,
     setViewMode,
   }
 })
