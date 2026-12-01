@@ -24,6 +24,7 @@ const {
   pagedSentinels,
   framesBySentinel,
   viewMode,
+  slideIndex,
   slideSentinel,
   examSentinelCount,
 } = storeToRefs(store)
@@ -43,12 +44,38 @@ const { students, sentinelIds, events, currentStudentCount, peakStudentCount } =
 const examPin = computed(() => examData.value?.pin ?? null)
 const examTitle = computed(() => examData.value?.title ?? '')
 
+const DEFAULT_SLIDESHOW_SECONDS = 5
+
+const slideshowPlaying = ref(true)
+
+let slideshowTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearSlideshowTimer() {
+  if (slideshowTimer) {
+    clearTimeout(slideshowTimer)
+    slideshowTimer = null
+  }
+}
+
+// Restarting on every slide change means a manual step also gets the full interval.
+watch(
+  [viewMode, slideshowPlaying, slideIndex, examSentinelCount],
+  () => {
+    clearSlideshowTimer()
+    if (viewMode.value !== 'slideshow' || !slideshowPlaying.value) return
+    if (examSentinelCount.value < 2) return
+    slideshowTimer = setTimeout(nextSlide, DEFAULT_SLIDESHOW_SECONDS * 1000)
+  },
+  { immediate: true },
+)
+
 const viewModeModel = computed<ProctoringViewMode>({
   get: () => viewMode.value,
   set: (mode) => {
     if (mode === viewMode.value) return
     if (mode === 'slideshow') {
       closeSentinel()
+      slideshowPlaying.value = true
     }
     setViewMode(mode)
   },
@@ -97,6 +124,7 @@ function closeSentinel() {
 }
 
 onBeforeUnmount(() => {
+  clearSlideshowTimer()
   setExamFilter(null)
 })
 </script>
@@ -212,6 +240,13 @@ onBeforeUnmount(() => {
                   :title="t('proctoring.previous')"
                   :disabled="examSentinelCount < 2"
                   @click="prevSlide()"
+                />
+                <UiButton
+                  :icon="slideshowPlaying ? 'bi-pause-fill' : 'bi-play-fill'"
+                  :aria-label="slideshowPlaying ? t('proctoring.pause') : t('proctoring.play')"
+                  :title="slideshowPlaying ? t('proctoring.pause') : t('proctoring.play')"
+                  :disabled="examSentinelCount < 2"
+                  @click="slideshowPlaying = !slideshowPlaying"
                 />
                 <UiButton
                   variant="secondary"
