@@ -5,140 +5,53 @@ import {
   type UseMutationReturn,
   type UseQueryReturn,
 } from '@pinia/colada'
-import { executeMutation, executeQuery, type NormalizedError } from './graphql'
-import type { Notice, NoticeType } from '@/types/Notice'
+import type { MessageInitShape } from '@bufbuild/protobuf'
+import {
+  NoticeService,
+  type CreateNoticeRequestSchema,
+  type UpdateNoticeRequestSchema,
+} from '@/proto/franklyn/notice/v1/notice_pb'
+import type { Notice } from '@/proto/franklyn/common/v1/common_pb'
+import { required, rpcClient, uuid } from './rpc'
 
 const NOTICES_KEY = ['notices'] as const
 
-const NOTICES_QUERY = /* GraphQL */ `
-  query Notices {
-    notices {
-      id
-      type
-      startTime
-      endTime
-      content
-    }
-  }
-`
+const client = rpcClient(NoticeService)
 
-const CREATE_NOTICE_MUTATION = /* GraphQL */ `
-  mutation CreateNotice($notice: InsertNoticeInput!) {
-    createNotice(insertNotice: $notice) {
-      id
-      type
-      startTime
-      endTime
-      content
-    }
-  }
-`
+export type CreateNoticeInput = MessageInitShape<typeof CreateNoticeRequestSchema>
+export type UpdateNoticeInput = MessageInitShape<typeof UpdateNoticeRequestSchema>
 
-const UPDATE_NOTICE_MUTATION = /* GraphQL */ `
-  mutation UpdateNotice($id: String!, $notice: UpdateNoticeInput!) {
-    updateNotice(id: $id, updateNotice: $notice) {
-      id
-      type
-      startTime
-      endTime
-      content
-    }
-  }
-`
-
-const DELETE_NOTICE_MUTATION = /* GraphQL */ `
-  mutation DeleteNotice($id: String!) {
-    deleteNotice(id: $id)
-  }
-`
-
-export function useNotices(): UseQueryReturn<Notice[], NormalizedError> {
-  return useQuery<Notice[], NormalizedError>({
+export function useNotices(): UseQueryReturn<Notice[]> {
+  return useQuery({
     key: NOTICES_KEY,
-    query: async () => {
-      const data = await executeQuery<{ notices: Notice[] }>(NOTICES_QUERY)
-      return data.notices
-    },
+    query: async () => (await client.getNotices({})).notices,
   })
 }
 
-export interface CreateNoticeInput {
-  type: NoticeType
-  content: string
-  startTime: Date | null
-  endTime: Date | null
-}
-
-interface NoticeInputPayload {
-  type: NoticeType
-  content: string
-  startTime: string | null
-  endTime: string | null
-}
-
-interface NoticePatchPayload {
-  content: string
-  startTime: string | null
-  endTime: string | null
-}
-
-export function useCreateNotice(): UseMutationReturn<Notice, CreateNoticeInput, NormalizedError> {
+export function useCreateNotice(): UseMutationReturn<Notice, CreateNoticeInput, Error> {
   const queryCache = useQueryCache()
-  return useMutation<Notice, CreateNoticeInput, NormalizedError>({
-    mutation: async (input) => {
-      const data = await executeMutation<{ createNotice: Notice }, { notice: NoticeInputPayload }>(
-        CREATE_NOTICE_MUTATION,
-        {
-          notice: {
-            type: input.type,
-            content: input.content,
-            startTime: input.startTime?.toISOString() ?? null,
-            endTime: input.endTime?.toISOString() ?? null,
-          },
-        },
-      )
-      return data.createNotice
-    },
+  return useMutation({
+    mutation: async (input: CreateNoticeInput) =>
+      required((await client.createNotice(input)).notice, 'notice'),
     onSettled: () => queryCache.invalidateQueries({ key: NOTICES_KEY }),
   })
 }
 
-export interface UpdateNoticeInput {
-  id: string
-  content: string
-  startTime: Date | null
-  endTime: Date | null
-}
-
-export function useUpdateNotice(): UseMutationReturn<Notice, UpdateNoticeInput, NormalizedError> {
+export function useUpdateNotice(): UseMutationReturn<Notice, UpdateNoticeInput, Error> {
   const queryCache = useQueryCache()
-  return useMutation<Notice, UpdateNoticeInput, NormalizedError>({
-    mutation: async (input) => {
-      const data = await executeMutation<
-        { updateNotice: Notice },
-        { id: string; notice: NoticePatchPayload }
-      >(UPDATE_NOTICE_MUTATION, {
-        id: input.id,
-        notice: {
-          content: input.content,
-          startTime: input.startTime?.toISOString() ?? null,
-          endTime: input.endTime?.toISOString() ?? null,
-        },
-      })
-      return data.updateNotice
-    },
+  return useMutation({
+    mutation: async (input: UpdateNoticeInput) =>
+      required((await client.updateNotice(input)).notice, 'notice'),
     onSettled: () => queryCache.invalidateQueries({ key: NOTICES_KEY }),
   })
 }
 
-export function useDeleteNotice(): UseMutationReturn<null, string, NormalizedError> {
+export function useDeleteNotice(): UseMutationReturn<void, string, Error> {
   const queryCache = useQueryCache()
-  return useMutation<null, string, NormalizedError>({
-    mutation: async (id) => {
-      await executeMutation<{ deleteNotice: null }, { id: string }>(DELETE_NOTICE_MUTATION, { id })
-      return null
+  return useMutation({
+    mutation: async (id: string) => {
+      await client.deleteNotice({ id: uuid(id) })
     },
     onSettled: () => queryCache.invalidateQueries({ key: NOTICES_KEY }),
   })
 }
-

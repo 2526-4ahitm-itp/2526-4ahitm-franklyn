@@ -35,9 +35,11 @@
   },
   "exams": {
     "all": "Alle",
+    "unspecified": "Unbekannt",
+    "open": "Offen",
     "live": "Live",
     "scheduled": "Geplant",
-    "completed": "Abgeschlossen",
+    "ended": "Beendet",
     "new": "Neuen Test anlegen",
     "title": "Deine Tests",
     "untitled": "Unbenannter Test",
@@ -55,8 +57,8 @@
       "invalid_date_format": "Ungültiges Datumsformat.",
       "invalid_date_values": "Ungültige Datumswerte.",
       "end_after_start": "Die Endzeit muss nach der Startzeit liegen.",
-      "create_failed": "Erstellung des Tests fehlgeschlagen.",
-      "update_failed": "Aktualisierung des Tests fehlgeschlagen."
+      "create_failed": "Erstellung des Tests fehlgeschlagen",
+      "update_failed": "Aktualisierung des Tests fehlgeschlagen"
     }
   },
   "settings": {
@@ -111,19 +113,11 @@
   "detail": {
     "back_exams": "Zurück zu den Tests",
     "exam_details": "Test Details:",
+    "open": "Öffnen",
     "start": "Starten",
     "end": "Beenden",
-    "actual_start": "Gestartet",
-    "actual_end": "Beendet",
-    "scheduled": "Erwartet",
     "status": "Status",
-    "delete": "Löschen",
-    "edit": "Bearbeiten",
     "proctoring": "Überwachung",
-    "edit_exam": "Test Bearbeiten",
-    "save": "Speichern",
-    "delete_exam": "Test Löschen",
-    "delete_confirmation": "Sind Sie sicher, dass Sie diesen Test löschen wollen? Dies kann nicht Rückgängig gemacht werden.",
     "loading": "Lade Testdetails...",
     "actions": "Aktionen",
     "download_all": "Alle Herunterladen",
@@ -139,7 +133,8 @@
     "title": "Meldungen",
     "status": {
       "loading": "Meldungen werden geladen...",
-      "empty": "Noch keine Meldungen."
+      "empty": "Noch keine Meldungen.",
+      "load_failed": "Meldungen konnten nicht geladen werden"
     },
     "actions": {
       "create": "Meldung erstellen",
@@ -158,6 +153,7 @@
       "end_time": "Endzeit"
     },
     "types": {
+      "unspecified": "Unbekannt",
       "alert": "Alarm",
       "timed": "Zeitlich",
       "single": "Einmalig"
@@ -196,9 +192,9 @@
       "content_too_long": "Die Meldungstexte sind insgesamt zu lang (max. 4096 Zeichen).",
       "start_end_required": "Start- und Endzeit sind erforderlich.",
       "end_after_start": "Die Endzeit muss nach der Startzeit liegen.",
-      "create_failed": "Meldung konnte nicht erstellt werden.",
-      "update_failed": "Meldung konnte nicht aktualisiert werden.",
-      "delete_failed": "Meldung konnte nicht gelöscht werden."
+      "create_failed": "Meldung konnte nicht erstellt werden",
+      "update_failed": "Meldung konnte nicht aktualisiert werden",
+      "delete_failed": "Meldung konnte nicht gelöscht werden"
     },
     "meta": {
       "na": "k. A."

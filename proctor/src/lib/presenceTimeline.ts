@@ -20,8 +20,7 @@ export interface TimelineInput {
   journal: SentinelJournal
   presenceKnown: boolean
   onlineIds: ReadonlySet<string>
-  examStart: number | null
-  examEnd: number | null
+  examEnded: boolean
   fallbackTime: (key: string) => number
 }
 
@@ -101,16 +100,15 @@ export function pruneJournal(journal: SentinelJournal, cutoff: number): Sentinel
 
 export function isSessionPresent(
   sentinelId: string,
-  input: Pick<TimelineInput, 'journal' | 'presenceKnown' | 'onlineIds' | 'examEnd'>,
+  input: Pick<TimelineInput, 'journal' | 'presenceKnown' | 'onlineIds' | 'examEnded'>,
 ): boolean {
   if (input.presenceKnown) return input.onlineIds.has(sentinelId)
-  return !input.journal[sentinelId]?.left && input.examEnd === null
+  return !input.journal[sentinelId]?.left && !input.examEnded
 }
 
 function resolveJoin(session: TimelineSession, input: TimelineInput): PresenceMark {
   const recorded = input.journal[session.sentinelId]?.joined
   if (recorded) return recorded
-  if (input.examStart !== null) return { at: input.examStart, exact: false }
   return { at: input.fallbackTime(`${session.sentinelId}:join`), exact: false }
 }
 
@@ -121,9 +119,7 @@ function resolveLeave(
   input: TimelineInput,
 ): PresenceMark {
   const recorded = input.journal[session.sentinelId]?.left
-  const candidates = [recorded?.at, nextJoin, input.examEnd].filter(
-    (at): at is number => typeof at === 'number',
-  )
+  const candidates = [recorded?.at, nextJoin].filter((at): at is number => typeof at === 'number')
   const estimate =
     candidates.length > 0
       ? Math.min(...candidates)

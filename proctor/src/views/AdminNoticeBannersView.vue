@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCreateNotice, useDeleteNotice, useNotices, useUpdateNotice } from '@/services/notices'
-import { isNormalizedError } from '@/services/graphql'
+import { describeError, formError, uuid, type FieldErrors } from '@/services/rpc'
 import UiButton from '@/components/ui/Button.vue'
 import UiDialog from '@/components/ui/Dialog.vue'
 import UiBadge from '@/components/ui/Badge.vue'
@@ -13,10 +13,10 @@ import {
   parseNoticeContent,
   resolveNoticeContent,
   serializeNoticeContent,
-  type Notice,
   type NoticeTranslations,
-  type NoticeType,
 } from '@/types/Notice'
+import { NoticeType, type Notice } from '@/proto/franklyn/common/v1/common_pb'
+import { timestampFromDate, type Timestamp } from '@bufbuild/protobuf/wkt'
 import { toDate } from '@/lib/datetime'
 import { renderNoticeMarkdown } from '@/utils/noticeMarkdown'
 
@@ -31,19 +31,17 @@ const updateNoticeMutation = useUpdateNotice()
 const deleteNoticeMutation = useDeleteNotice()
 
 const notices = computed<Notice[]>(() => noticesData.value ?? [])
-const error = computed(() => {
-  const err = queryError.value
-  if (!err) return null
-  if (isNormalizedError(err) && err.code === 'FORBIDDEN') return err.message
-  return err.message
-})
+const error = computed(() =>
+  queryError.value ? describeError(queryError.value, t('notices.status.load_failed')) : null,
+)
 
 const showCreateModal = ref(false)
-const noticeType = ref<NoticeType>('ALERT')
+const noticeType = ref<NoticeType>(NoticeType.ALERT)
 const noticeContents = ref<Record<string, string>>(emptyContents())
 const noticeStart = ref('')
 const noticeEnd = ref('')
 const createError = ref('')
+const createFieldErrors = ref<FieldErrors>({})
 
 const showEditModal = ref(false)
 const editNoticeId = ref<string | null>(null)
@@ -51,6 +49,7 @@ const editContents = ref<Record<string, string>>({})
 const editStart = ref('')
 const editEnd = ref('')
 const editError = ref('')
+const editFieldErrors = ref<FieldErrors>({})
 
 const showDeleteModal = ref(false)
 const deleteNoticeId = ref<string | null>(null)
@@ -58,21 +57,28 @@ const deleteError = ref('')
 
 const editNoticeType = computed(() => {
   if (!editNoticeId.value) return null
-  return notices.value.find((notice) => notice.id === editNoticeId.value)?.type ?? null
+  return notices.value.find((notice) => notice.id?.id === editNoticeId.value)?.type ?? null
 })
+
+const NOTICE_FORM_FIELDS = ['content', 'start_time', 'end_time']
+
+function isLast(language: string, contents: Record<string, string>): boolean {
+  const languages = Object.keys(contents)
+  return languages[languages.length - 1] === language
+}
 
 const hasNotices = computed(() => notices.value.length > 0)
 const sortedNotices = computed(() => {
   return [...notices.value].sort((a, b) => {
-    const aStart = a.startTime ? new Date(a.startTime).getTime() : 0
-    const bStart = b.startTime ? new Date(b.startTime).getTime() : 0
+    const aStart = toDate(a.startTime)?.getTime() ?? 0
+    const bStart = toDate(b.startTime)?.getTime() ?? 0
     return bStart - aStart
   })
 })
 
 const canSubmit = computed(() => {
   if (Object.keys(toTranslations(noticeContents.value)).length === 0) return false
-  if (noticeType.value === 'TIMED') return Boolean(noticeStart.value && noticeEnd.value)
+  if (noticeType.value === NoticeType.TIMED) return Boolean(noticeStart.value && noticeEnd.value)
   return true
 })
 
@@ -94,7 +100,8 @@ function validateTranslations(translations: NoticeTranslations): string | null {
   const texts = Object.values(translations)
   if (texts.length === 0) return t('notices.errors.content_required')
   if (texts.some((text) => text.length < 3)) return t('notices.errors.content_too_short')
-  if (serializeNoticeContent(translations).length > 4096) return t('notices.errors.content_too_long')
+  if (serializeNoticeContent(translations).length > 4096)
+    return t('notices.errors.content_too_long')
   return null
 }
 
@@ -114,30 +121,39 @@ function formatLanguages(notice: Notice): string {
     .join(' · ')
 }
 
-function formatDate(value: Date | string | null) {
+function formatDate(value: Timestamp | undefined) {
   const date = toDate(value)
   if (!date) return t('notices.meta.na')
   return d(date, 'datetime')
 }
 
-function noticeTypeToVariant(type: NoticeType): 'live' | 'scheduled' | 'completed' {
-  if (type === 'ALERT') return 'live'
-  if (type === 'TIMED') return 'scheduled'
-  return 'completed'
+const NOTICE_TYPE_COLORS: Record<NoticeType, string> = {
+  [NoticeType.UNSPECIFIED]: 'var(--text-tertiary)',
+  [NoticeType.ALERT]: 'var(--status-live)',
+  [NoticeType.TIMED]: 'var(--status-scheduled)',
+  [NoticeType.SINGLE]: 'var(--status-completed)',
 }
 
+const NOTICE_TYPE_LABEL_KEYS: Record<NoticeType, string> = {
+  [NoticeType.UNSPECIFIED]: 'notices.types.unspecified',
+  [NoticeType.ALERT]: 'notices.types.alert',
+  [NoticeType.TIMED]: 'notices.types.timed',
+  [NoticeType.SINGLE]: 'notices.types.single',
+}
+
+const CREATABLE_NOTICE_TYPES = [NoticeType.ALERT, NoticeType.TIMED, NoticeType.SINGLE]
+
 function formatTypeLabel(type: NoticeType) {
-  if (type === 'SINGLE') return t('notices.types.single')
-  if (type === 'TIMED') return t('notices.types.timed')
-  return t('notices.types.alert')
+  return t(NOTICE_TYPE_LABEL_KEYS[type])
 }
 
 function resetForm() {
-  noticeType.value = 'ALERT'
+  noticeType.value = NoticeType.ALERT
   noticeContents.value = emptyContents()
   noticeStart.value = ''
   noticeEnd.value = ''
   createError.value = ''
+  createFieldErrors.value = {}
 }
 
 function closeModal() {
@@ -151,6 +167,7 @@ function resetEditForm() {
   editStart.value = ''
   editEnd.value = ''
   editError.value = ''
+  editFieldErrors.value = {}
 }
 
 function closeEditModal() {
@@ -176,7 +193,7 @@ function parseDateTime(value: string): Date | null {
   return isNaN(date.getTime()) ? null : date
 }
 
-function formatDateTimeInput(value: Date | string | null): string {
+function formatDateTimeInput(value: Timestamp | undefined): string {
   const date = toDate(value)
   if (!date) return ''
   const year = date.getFullYear()
@@ -189,6 +206,7 @@ function formatDateTimeInput(value: Date | string | null): string {
 
 async function submitNotice() {
   createError.value = ''
+  createFieldErrors.value = {}
   const translations = toTranslations(noticeContents.value)
   const contentError = validateTranslations(translations)
   if (contentError) {
@@ -196,10 +214,10 @@ async function submitNotice() {
     return
   }
 
-  const startTime = noticeType.value === 'TIMED' ? parseDateTime(noticeStart.value) : null
-  const endTime = noticeType.value === 'TIMED' ? parseDateTime(noticeEnd.value) : null
+  const startTime = noticeType.value === NoticeType.TIMED ? parseDateTime(noticeStart.value) : null
+  const endTime = noticeType.value === NoticeType.TIMED ? parseDateTime(noticeEnd.value) : null
 
-  if (noticeType.value === 'TIMED') {
+  if (noticeType.value === NoticeType.TIMED) {
     if (!startTime || !endTime) {
       createError.value = t('notices.errors.start_end_required')
       return
@@ -214,18 +232,24 @@ async function submitNotice() {
     await createNoticeMutation.mutateAsync({
       type: noticeType.value,
       content: serializeNoticeContent(translations),
-      startTime,
-      endTime,
+      startTime: startTime ? timestampFromDate(startTime) : undefined,
+      endTime: endTime ? timestampFromDate(endTime) : undefined,
     })
     closeModal()
   } catch (err) {
     console.error(err)
-    createError.value = t('notices.errors.create_failed')
+    const { message, fields } = formError(
+      err,
+      t('notices.errors.create_failed'),
+      NOTICE_FORM_FIELDS,
+    )
+    createError.value = message
+    createFieldErrors.value = fields
   }
 }
 
 function openEditModal(notice: Notice) {
-  editNoticeId.value = notice.id
+  editNoticeId.value = notice.id?.id ?? null
   editContents.value = {
     ...emptyContents(),
     // plain-text notices from before translations are placed in the current language
@@ -234,12 +258,14 @@ function openEditModal(notice: Notice) {
   editStart.value = formatDateTimeInput(notice.startTime)
   editEnd.value = formatDateTimeInput(notice.endTime)
   editError.value = ''
+  editFieldErrors.value = {}
   showEditModal.value = true
 }
 
 async function submitEdit() {
   editError.value = ''
-  if (!editNoticeId.value) return
+  editFieldErrors.value = {}
+  if (!editNoticeId.value || !editNoticeType.value) return
   const translations = toTranslations(editContents.value)
   const contentError = validateTranslations(translations)
   if (contentError) {
@@ -247,10 +273,11 @@ async function submitEdit() {
     return
   }
 
-  const startTime = editNoticeType.value === 'TIMED' ? parseDateTime(editStart.value) : null
-  const endTime = editNoticeType.value === 'TIMED' ? parseDateTime(editEnd.value) : null
+  const startTime =
+    editNoticeType.value === NoticeType.TIMED ? parseDateTime(editStart.value) : null
+  const endTime = editNoticeType.value === NoticeType.TIMED ? parseDateTime(editEnd.value) : null
 
-  if (editNoticeType.value === 'TIMED') {
+  if (editNoticeType.value === NoticeType.TIMED) {
     if (!startTime || !endTime) {
       editError.value = t('notices.errors.start_end_required')
       return
@@ -263,15 +290,22 @@ async function submitEdit() {
 
   try {
     await updateNoticeMutation.mutateAsync({
-      id: editNoticeId.value,
+      id: uuid(editNoticeId.value),
+      type: editNoticeType.value,
       content: serializeNoticeContent(translations),
-      startTime,
-      endTime,
+      startTime: startTime ? timestampFromDate(startTime) : undefined,
+      endTime: endTime ? timestampFromDate(endTime) : undefined,
     })
     closeEditModal()
   } catch (err) {
     console.error(err)
-    editError.value = t('notices.errors.update_failed')
+    const { message, fields } = formError(
+      err,
+      t('notices.errors.update_failed'),
+      NOTICE_FORM_FIELDS,
+    )
+    editError.value = message
+    editFieldErrors.value = fields
   }
 }
 
@@ -283,7 +317,7 @@ async function confirmDelete() {
     closeDeleteModal()
   } catch (err) {
     console.error(err)
-    deleteError.value = t('notices.errors.delete_failed')
+    deleteError.value = describeError(err, t('notices.errors.delete_failed'))
   }
 }
 </script>
@@ -305,7 +339,7 @@ async function confirmDelete() {
       <p v-if="error" class="status-message status-error">{{ error }}</p>
 
       <div v-if="hasNotices" class="notice-list">
-        <div v-for="notice in sortedNotices" :key="notice.id" class="notice-row">
+        <div v-for="notice in sortedNotices" :key="notice.id?.id" class="notice-row">
           <div class="notice-row-content">
             <div class="notice-details">
               <div class="notice-title-row">
@@ -317,20 +351,20 @@ async function confirmDelete() {
               <div v-if="formatLanguages(notice)" class="notice-meta-row">
                 <span class="notice-meta">{{ formatLanguages(notice) }}</span>
               </div>
-              <div v-if="notice.type === 'TIMED'" class="notice-meta-row">
+              <div v-if="notice.type === NoticeType.TIMED" class="notice-meta-row">
                 <span class="notice-meta">{{ formatDate(notice.startTime) }}</span>
                 <span class="notice-meta-separator">·</span>
                 <span class="notice-meta">{{ formatDate(notice.endTime) }}</span>
               </div>
             </div>
             <div class="notice-actions">
-              <UiBadge :variant="noticeTypeToVariant(notice.type)">
+              <UiBadge :color="NOTICE_TYPE_COLORS[notice.type]">
                 {{ formatTypeLabel(notice.type) }}
               </UiBadge>
               <UiButton variant="secondary" @click="openEditModal(notice)">
                 {{ t('common.edit') }}
               </UiButton>
-              <UiButton variant="danger" @click="openDeleteModal(notice.id)">
+              <UiButton variant="danger" @click="openDeleteModal(notice.id?.id ?? '')">
                 {{ t('common.delete') }}
               </UiButton>
             </div>
@@ -345,9 +379,9 @@ async function confirmDelete() {
         <div class="form-group">
           <label for="noticeType">{{ t('notices.fields.type') }}</label>
           <select id="noticeType" v-model="noticeType" class="form-control" required>
-            <option value="ALERT">{{ t('notices.types.alert') }}</option>
-            <option value="TIMED">{{ t('notices.types.timed') }}</option>
-            <option value="SINGLE">{{ t('notices.types.single') }}</option>
+            <option v-for="type in CREATABLE_NOTICE_TYPES" :key="type" :value="type">
+              {{ formatTypeLabel(type) }}
+            </option>
           </select>
         </div>
         <UiTextField
@@ -355,6 +389,7 @@ async function confirmDelete() {
           :id="`noticeContent-${language}`"
           :key="language"
           v-model="noticeContents[language]"
+          :error="isLast(language, noticeContents) ? createFieldErrors.content : ''"
           multiline
           :label="t('notices.fields.content_in', { language: languageLabel(language) })"
           rows="3"
@@ -370,15 +405,21 @@ async function confirmDelete() {
             </div>
             <div class="markdown-legend-row">
               <span class="markdown-legend-label">{{ t('notices.markdown.italic') }}</span>
-              <span class="markdown-legend-example">{{ t('notices.markdown.examples.italic') }}</span>
+              <span class="markdown-legend-example">{{
+                t('notices.markdown.examples.italic')
+              }}</span>
             </div>
             <div class="markdown-legend-row">
               <span class="markdown-legend-label">{{ t('notices.markdown.strikethrough') }}</span>
-              <span class="markdown-legend-example">{{ t('notices.markdown.examples.strikethrough') }}</span>
+              <span class="markdown-legend-example">{{
+                t('notices.markdown.examples.strikethrough')
+              }}</span>
             </div>
             <div class="markdown-legend-row">
               <span class="markdown-legend-label">{{ t('notices.markdown.inline_code') }}</span>
-              <span class="markdown-legend-example">{{ t('notices.markdown.examples.inline_code') }}</span>
+              <span class="markdown-legend-example">{{
+                t('notices.markdown.examples.inline_code')
+              }}</span>
             </div>
             <div class="markdown-legend-row">
               <span class="markdown-legend-label">{{ t('notices.markdown.link') }}</span>
@@ -397,12 +438,13 @@ async function confirmDelete() {
             :dismissible="false"
           />
         </div>
-        <div v-if="noticeType === 'TIMED'" class="form-row">
+        <div v-if="noticeType === NoticeType.TIMED" class="form-row">
           <UiTextField
             id="noticeStart"
             v-model="noticeStart"
             type="datetime-local"
             :label="t('notices.fields.start_time')"
+            :error="createFieldErrors.start_time"
             required
           />
           <UiTextField
@@ -410,6 +452,7 @@ async function confirmDelete() {
             v-model="noticeEnd"
             type="datetime-local"
             :label="t('notices.fields.end_time')"
+            :error="createFieldErrors.end_time"
             required
           />
         </div>
@@ -439,6 +482,7 @@ async function confirmDelete() {
           :id="`editNoticeContent-${language}`"
           :key="language"
           v-model="editContents[language]"
+          :error="isLast(language, editContents) ? editFieldErrors.content : ''"
           multiline
           :label="t('notices.fields.content_in', { language: languageLabel(language) })"
           rows="3"
@@ -454,15 +498,21 @@ async function confirmDelete() {
             </div>
             <div class="markdown-legend-row">
               <span class="markdown-legend-label">{{ t('notices.markdown.italic') }}</span>
-              <span class="markdown-legend-example">{{ t('notices.markdown.examples.italic') }}</span>
+              <span class="markdown-legend-example">{{
+                t('notices.markdown.examples.italic')
+              }}</span>
             </div>
             <div class="markdown-legend-row">
               <span class="markdown-legend-label">{{ t('notices.markdown.strikethrough') }}</span>
-              <span class="markdown-legend-example">{{ t('notices.markdown.examples.strikethrough') }}</span>
+              <span class="markdown-legend-example">{{
+                t('notices.markdown.examples.strikethrough')
+              }}</span>
             </div>
             <div class="markdown-legend-row">
               <span class="markdown-legend-label">{{ t('notices.markdown.inline_code') }}</span>
-              <span class="markdown-legend-example">{{ t('notices.markdown.examples.inline_code') }}</span>
+              <span class="markdown-legend-example">{{
+                t('notices.markdown.examples.inline_code')
+              }}</span>
             </div>
             <div class="markdown-legend-row">
               <span class="markdown-legend-label">{{ t('notices.markdown.link') }}</span>
@@ -474,19 +524,20 @@ async function confirmDelete() {
           <label>{{ t('notices.fields.preview_in', { language: languageLabel(language) }) }}</label>
           <NoticeBanner
             class="notice-preview-banner"
-            :type="editNoticeType ?? 'ALERT'"
+            :type="editNoticeType ?? NoticeType.ALERT"
             :content-html="
               content.trim() ? renderNoticeMarkdown(content) : t('notices.preview.placeholder')
             "
             :dismissible="false"
           />
         </div>
-        <div v-if="editNoticeType === 'TIMED'" class="form-row">
+        <div v-if="editNoticeType === NoticeType.TIMED" class="form-row">
           <UiTextField
             id="editNoticeStart"
             v-model="editStart"
             type="datetime-local"
             :label="t('notices.fields.start_time')"
+            :error="editFieldErrors.start_time"
             required
           />
           <UiTextField
@@ -494,6 +545,7 @@ async function confirmDelete() {
             v-model="editEnd"
             type="datetime-local"
             :label="t('notices.fields.end_time')"
+            :error="editFieldErrors.end_time"
             required
           />
         </div>
@@ -557,6 +609,7 @@ async function confirmDelete() {
 }
 
 .status-error {
+  white-space: pre-line;
   color: var(--error);
 }
 
@@ -732,6 +785,7 @@ async function confirmDelete() {
 
 .form-error {
   margin: 0;
+  white-space: pre-line;
   font-size: 0.85rem;
   color: var(--error);
 }

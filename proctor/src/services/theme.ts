@@ -1,84 +1,52 @@
 import { computed, watch, onMounted, onUnmounted, type ComputedRef } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useThemeStore, type Theme } from '@/stores/ThemeStore'
-import { useCurrentUser } from '@/services/user'
+import { useThemeStore } from '@/stores/ThemeStore'
+import { useSettings } from '@/services/user'
+import { SettingsTheme } from '@/proto/franklyn/common/v1/common_pb'
 
-/**
- * Initialize theme from localStorage / prefers-color-scheme on boot
- * to avoid flashing light theme before store/app hydration.
- */
+function applyTheme(theme: SettingsTheme): void {
+  const isDark =
+    theme === SettingsTheme.DARK ||
+    (theme === SettingsTheme.SYSTEM_UNSPECIFIED &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
+}
+
+function isSettingsTheme(value: unknown): value is SettingsTheme {
+  return typeof value === 'number' && value in SettingsTheme
+}
+
 export function initTheme(): void {
   try {
     const persisted = localStorage.getItem('theme')
-    let themeVal: Theme = 'SYSTEM'
-    if (persisted) {
-      const parsed = JSON.parse(persisted)
-      if (parsed && typeof parsed.theme === 'string') {
-        themeVal = parsed.theme as Theme
-      }
-    }
-    const isDark =
-      themeVal.toLowerCase() === 'dark' ||
-      (themeVal === 'SYSTEM' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-
-    const root = document.documentElement
-    if (isDark) {
-      root.setAttribute('data-theme', 'dark')
-    } else {
-      root.setAttribute('data-theme', 'light')
-    }
+    const parsed: unknown = persisted ? JSON.parse(persisted) : null
+    const theme =
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      'theme' in parsed &&
+      isSettingsTheme(parsed.theme)
+        ? parsed.theme
+        : SettingsTheme.SYSTEM_UNSPECIFIED
+    applyTheme(theme)
   } catch (e) {
     console.error('Failed to initialize theme from localStorage:', e)
   }
 }
 
-/**
- * Centralized theme resolution composable.
- * Resolves theme in order:
- * 1. Logged in user backend theme setting
- * 2. Local persisted theme store value
- * 3. 'SYSTEM' fallback
- */
-export function useResolvedTheme(): ComputedRef<Theme> {
+export function useResolvedTheme(): ComputedRef<SettingsTheme> {
   const themeStore = useThemeStore()
   const { theme: localTheme } = storeToRefs(themeStore)
-  const { data: user } = useCurrentUser()
+  const { data: settings } = useSettings()
 
-  const resolvedTheme = computed<Theme>(() => {
-    if (user.value?.settings?.theme) {
-      return user.value.settings.theme
-    }
-    return localTheme.value || 'SYSTEM'
-  })
+  const resolvedTheme = computed(() => settings.value?.theme ?? localTheme.value)
 
-  function applyTheme(themeVal: Theme): void {
-    const root = document.documentElement
-    const isDark =
-      themeVal.toLowerCase() === 'dark' ||
-      (themeVal === 'SYSTEM' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+  watch(resolvedTheme, applyTheme, { immediate: true })
 
-    if (isDark) {
-      root.setAttribute('data-theme', 'dark')
-    } else {
-      root.setAttribute('data-theme', 'light')
-    }
-  }
-
-  // Watch resolvedTheme and update the root DOM element attribute
-  watch(
-    resolvedTheme,
-    (newVal) => {
-      applyTheme(newVal)
-    },
-    { immediate: true },
-  )
-
-  // Listen to prefers-color-scheme media changes
   onMounted(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const listener = () => {
-      if (resolvedTheme.value === 'SYSTEM') {
-        applyTheme('SYSTEM')
+      if (resolvedTheme.value === SettingsTheme.SYSTEM_UNSPECIFIED) {
+        applyTheme(SettingsTheme.SYSTEM_UNSPECIFIED)
       }
     }
     media.addEventListener('change', listener)
