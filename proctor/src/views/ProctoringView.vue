@@ -160,13 +160,24 @@ async function toggleFullscreen() {
   }
 }
 
+function onKeydown(event: KeyboardEvent) {
+  if (event.key !== 'f' && event.key !== 'F') return
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+  const target = event.target as HTMLElement | null
+  if (target?.closest('input, textarea, select, [contenteditable="true"]')) return
+  event.preventDefault()
+  void toggleFullscreen()
+}
+
 onMounted(() => {
   syncFullscreen()
   document.addEventListener('fullscreenchange', syncFullscreen)
+  window.addEventListener('keydown', onKeydown)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', syncFullscreen)
+  window.removeEventListener('keydown', onKeydown)
   clearSlideshowTimer()
   setViewMode('grid')
   setExamFilter(null)
