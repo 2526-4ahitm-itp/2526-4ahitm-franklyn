@@ -576,7 +576,7 @@ onBeforeUnmount(() => {
 .control-panel {
   flex-shrink: 0;
   margin-top: var(--space-2);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-3);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
