@@ -142,7 +142,19 @@ fi
 
 # say MESSAGE — informational progress line on stderr.
 say() {
+    [ -n "${FRANKLYN_SENTINEL_VERBOSE:-}" ] || return 0
     printf '%s%s:%s %s\n' "$TTY_BLUE" "$APP_NAME" "$TTY_RESET" "$1" >&2
+}
+
+info() {
+    printf '%s\n' "$1" >&2
+}
+
+banner() {
+    local rule="============================================================"
+    printf '\n%s%s%s\n' "$TTY_BOLD" "$TTY_RED" "$rule" >&2
+    printf '  %s\n' "$@" >&2
+    printf '%s%s\n\n' "$rule" "$TTY_RESET" >&2
 }
 
 # warn MESSAGE — non-fatal warning on stderr.
@@ -177,7 +189,7 @@ ensure() {
 
 # ignore CMD... — run a command, swallowing any failure.
 ignore() {
-    "$@" || true
+    "$@" >/dev/null 2>&1 || true
 }
 
 # ----------------------------------------------------------------------------
@@ -247,11 +259,11 @@ acquire_lock() {
     LOCK_FD=9
     if [ "$locker" = "flock" ]; then
         if ! flock -n 9; then
-            say "another $APP_NAME install/update is in progress; waiting for it to finish..."
+            info "another $APP_NAME install/update is in progress; waiting for it to finish..."
             flock 9 || err "failed to acquire the install lock '$LOCK_FILE'"
         fi
     elif ! perl_flock -n; then
-        say "another $APP_NAME install/update is in progress; waiting for it to finish..."
+        info "another $APP_NAME install/update is in progress; waiting for it to finish..."
         perl_flock || err "failed to acquire the install lock '$LOCK_FILE'"
     fi
 }
@@ -289,6 +301,7 @@ OPTIONS:
 ENVIRONMENT:
     FRANKLYN_SENTINEL_VERSION    Same as --version.
     FRANKLYN_SENTINEL_SKIP_CHECKS  Same as --skip-checks (any non-empty value).
+    FRANKLYN_SENTINEL_VERBOSE    Show every install step (any non-empty value).
     XDG_BIN_HOME / XDG_DATA_HOME / XDG_CONFIG_HOME    Standard XDG overrides.
     NO_COLOR                     Disable colored output.
 
@@ -1191,7 +1204,7 @@ do_uninstall() {
             || warn "could not fully remove the data dir '$INSTALL_DATA_DIR'"
     fi
 
-    say "uninstall complete"
+    info "uninstall complete"
 }
 
 # ----------------------------------------------------------------------------
@@ -1238,7 +1251,9 @@ main() {
     fi
 
     if [ "$ACTION" = "update" ]; then
-        say "updating $BIN_NAME (the running install is replaced only after the new version is staged, verified, and smoke-tested)"
+        info "Updating Franklyn Sentinel..."
+    else
+        info "Installing Franklyn Sentinel..."
     fi
 
     resolve_version
@@ -1264,19 +1279,18 @@ main() {
     local bin_dir="${OPT_INSTALL_DIR:-$XDG_BIN_HOME}"
     case ":${PATH}:" in
         *:"$bin_dir":*)
-            say "done. installed $BIN_NAME $VERSION"
-            say "run '$BIN_NAME' to start (it is already on your PATH)"
+            info "${TTY_BOLD}Installed $BIN_NAME $VERSION. Run '$BIN_NAME' to start.${TTY_RESET}"
             ;;
         *)
             if [ -n "$PATH_SETUP_FAILED" ]; then
-                say "installed $BIN_NAME $VERSION, but the last step failed: adding '$bin_dir' to your PATH"
-                say "add this line yourself to $PATH_SETUP_FAILED (or wherever your shell setup lives), then open a new terminal:"
-                say "  . \"$ENV_FILE\""
+                banner "INSTALL NOT FINISHED: '$BIN_NAME' IS NOT ON YOUR PATH" "" \
+                    "Add this line to $PATH_SETUP_FAILED:" "    . \"$ENV_FILE\"" "" \
+                    "THEN OPEN A NEW TERMINAL."
                 err "the installation could not be completed automatically; finish it with the step above"
             fi
-            say "done. installed $BIN_NAME $VERSION"
-            say "run '$BIN_NAME' after restarting your shell, or source it now:"
-            say "  . \"$ENV_FILE\""
+            info "${TTY_BOLD}Installed $BIN_NAME $VERSION.${TTY_RESET}"
+            banner "IMPORTANT: OPEN A NEW TERMINAL BEFORE RUNNING '$BIN_NAME'" "" \
+                "Or run this to use it in this terminal:" "    . \"$ENV_FILE\""
             ;;
     esac
 }
