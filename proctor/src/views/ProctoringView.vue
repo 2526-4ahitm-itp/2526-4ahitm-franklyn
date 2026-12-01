@@ -408,6 +408,28 @@ onBeforeUnmount(() => {
   font-family: var(--font-mono);
 }
 
+.slide-stage {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+}
+
+.slide-card {
+  width: auto;
+  max-width: 100%;
+  min-height: 0;
+  cursor: default;
+}
+
+.slide-card img {
+  flex: 1;
+  min-height: 0;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
 .pager {
   display: flex;
   align-items: center;
