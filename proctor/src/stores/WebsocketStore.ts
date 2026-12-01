@@ -16,6 +16,7 @@ export const MAX_RECONNECT_ATTEMPTS = 5
 export const RECONNECT_DELAY_MS = 3000
 
 export type SentinelProfile = 'HIGH' | 'MEDIUM' | 'LOW'
+export type ProctoringViewMode = 'grid' | 'slideshow'
 
 const JOURNAL_STORAGE_KEY = 'franklyn.sentinel.journal'
 const ONLINE_STORAGE_KEY = 'franklyn.sentinel.online'
@@ -83,6 +84,7 @@ function persistPresence(journal: SentinelJournal, onlineIds: Set<string>): Sent
 export const useWebsocketStore = defineStore('websocketStore', () => {
   const sentinelList = ref<SentinelInfo[]>([])
   const currentPage = ref(0)
+  const viewMode = ref<ProctoringViewMode>('grid')
   const framesBySentinel = reactive<Record<string, string>>({})
   const subscribedSentinels = reactive(new Set<string>())
   const socket = shallowRef<WebSocket | null>(null)
@@ -217,6 +219,10 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     if (currentPage.value < totalPages.value - 1) {
       currentPage.value++
     }
+  }
+
+  function setViewMode(mode: ProctoringViewMode): void {
+    viewMode.value = mode
   }
 
   function updateLocalSentinels(newSentinels: SentinelInfo[]): void {
@@ -365,6 +371,7 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     totalPages,
     pagedSentinels,
     pageSize: PAGE_SIZE,
+    viewMode,
     framesBySentinel,
     onlineSentinelIds,
     sentinelJournal,
@@ -376,5 +383,6 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     disconnect,
     prevPage,
     nextPage,
+    setViewMode,
   }
 })
