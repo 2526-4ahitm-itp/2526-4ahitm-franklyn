@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CI script for running in MSYS2 UCRT64
+# CI script for running in MSYS2 UCRT64 (x86_64) or CLANGARM64 (aarch64)
 
 set -eu
 
@@ -9,13 +9,14 @@ VERSION="$(cat VERSION)"
 
 echo "Installing MSYS2 dependencies..."
 pacman -S --needed --noconfirm \
-    mingw-w64-ucrt-x86_64-gstreamer \
-    mingw-w64-ucrt-x86_64-gst-plugins-base \
-    mingw-w64-ucrt-x86_64-gst-plugins-good \
-    mingw-w64-ucrt-x86_64-gst-plugins-bad \
-    mingw-w64-ucrt-x86_64-pkgconf \
-    mingw-w64-ucrt-x86_64-gcc \
-    mingw-w64-ucrt-x86_64-openssl \
+    "$MINGW_PACKAGE_PREFIX-gstreamer" \
+    "$MINGW_PACKAGE_PREFIX-gst-plugins-base" \
+    "$MINGW_PACKAGE_PREFIX-gst-plugins-good" \
+    "$MINGW_PACKAGE_PREFIX-gst-plugins-bad" \
+    "$MINGW_PACKAGE_PREFIX-pkgconf" \
+    "$MINGW_PACKAGE_PREFIX-cc" \
+    "$MINGW_PACKAGE_PREFIX-cmake" \
+    "$MINGW_PACKAGE_PREFIX-openssl" \
     zip
 
 echo "Installing cargo-bundle-licenses..."
@@ -37,19 +38,19 @@ mkdir -p "$OUT/lib/gstreamer-1.0"
 cp ./sentinel/target/release/franklyn-sentinel.exe "$OUT/franklyn.exe"
 
 echo "Resolving core dependencies..."
-ldd "$OUT/franklyn.exe" | grep -i -o '/ucrt64/bin/.*\.dll' | xargs -I {} cp -n "{}" "$OUT/" || true
+ldd "$OUT/franklyn.exe" | grep -i -o "$MINGW_PREFIX/bin/.*\\.dll" | xargs -I {} cp -n "{}" "$OUT/" || true
 
 echo "Copying plugins..."
-cp /ucrt64/lib/gstreamer-1.0/libgstcoreelements.dll "$OUT/lib/gstreamer-1.0/"
-cp /ucrt64/lib/gstreamer-1.0/libgstvideoconvertscale.dll "$OUT/lib/gstreamer-1.0/"
-cp /ucrt64/lib/gstreamer-1.0/libgstvideorate.dll "$OUT/lib/gstreamer-1.0/"
-cp /ucrt64/lib/gstreamer-1.0/libgstjpeg.dll "$OUT/lib/gstreamer-1.0/"
-cp /ucrt64/lib/gstreamer-1.0/libgstapp.dll "$OUT/lib/gstreamer-1.0/"
-cp /ucrt64/lib/gstreamer-1.0/libgstd3d11.dll "$OUT/lib/gstreamer-1.0/"
+cp "$MINGW_PREFIX"/lib/gstreamer-1.0/libgstcoreelements.dll "$OUT/lib/gstreamer-1.0/"
+cp "$MINGW_PREFIX"/lib/gstreamer-1.0/libgstvideoconvertscale.dll "$OUT/lib/gstreamer-1.0/"
+cp "$MINGW_PREFIX"/lib/gstreamer-1.0/libgstvideorate.dll "$OUT/lib/gstreamer-1.0/"
+cp "$MINGW_PREFIX"/lib/gstreamer-1.0/libgstjpeg.dll "$OUT/lib/gstreamer-1.0/"
+cp "$MINGW_PREFIX"/lib/gstreamer-1.0/libgstapp.dll "$OUT/lib/gstreamer-1.0/"
+cp "$MINGW_PREFIX"/lib/gstreamer-1.0/libgstd3d11.dll "$OUT/lib/gstreamer-1.0/"
 
 echo "Resolving plugin dependencies..."
 for plugin in "$OUT/lib/gstreamer-1.0/"*.dll; do
-    ldd "$plugin" | grep -i -o '/ucrt64/bin/.*\.dll' | xargs -I {} cp -n "{}" "$OUT/" 2>/dev/null || true
+    ldd "$plugin" | grep -i -o "$MINGW_PREFIX/bin/.*\\.dll" | xargs -I {} cp -n "{}" "$OUT/" 2>/dev/null || true
 done
 
 curl https://gitlab.freedesktop.org/gstreamer/gstreamer/-/raw/main/LICENSE -o "$OUT/GSTREAMER_LICENSE"
@@ -60,4 +61,4 @@ cp sentinel/packaging/windows/README.portable.txt "$OUT/README.txt"
 echo "Deployment packaged in $OUT/"
 
 cd dist/
-zip -r ../franklyn-sentinel-$VERSION-x86_64-windows-portable.zip .
+zip -r ../franklyn-sentinel-$VERSION-$MSYSTEM_CARCH-windows-portable.zip .

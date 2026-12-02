@@ -180,9 +180,22 @@ jobs:
           path: franklyn-sentinel-*.tar.gz
 
   build-sentinel-windows:
-    name: 🏗️ Build Sentinel on Windows
-    runs-on: windows-2025
+    name: 🏗️ Build Sentinel on Windows (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     needs: tag
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: windows-2025
+            msystem: UCRT64
+            toolchain: 1.91.1-x86_64-pc-windows-gnu
+          - arch: aarch64
+            runner: windows-11-arm
+            msystem: CLANGARM64
+            toolchain: 1.91.1-aarch64-pc-windows-gnullvm
+    env:
+      CARGO_TARGET_AARCH64_PC_WINDOWS_GNULLVM_LINKER: clang
     defaults:
       run:
         shell: msys2 {0}
@@ -194,7 +207,7 @@ jobs:
           
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
-          toolchain: 1.91.1-x86_64-pc-windows-gnu
+          toolchain: ${{ matrix.toolchain }}
           cache-directories: ./sentinel/
           cache-all-crates: false
           rust-src-dir: ./sentinel/
@@ -206,7 +219,7 @@ jobs:
 
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: UCRT64
+          msystem: ${{ matrix.msystem }}
           update: true
           path-type: inherit
 
@@ -217,7 +230,7 @@ jobs:
       - name: 📦 Upload Sentinel Portable
         uses: actions/upload-artifact@v5
         with:
-          name: franklyn-sentinel-portable
+          name: franklyn-sentinel-windows-portable-${{ matrix.arch }}
           path: franklyn-sentinel-*.zip
 
       - name: 🧰 Install Inno Setup
@@ -227,12 +240,12 @@ jobs:
       - name: 🏗️ Build Sentinel Installer
         shell: pwsh
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" sentinel\packaging\windows\franklyn.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DArch=${{ matrix.arch }} sentinel\packaging\windows\franklyn.iss
 
       - name: 📦 Upload Sentinel Installer
         uses: actions/upload-artifact@v5
         with:
-          name: franklyn-sentinel-windows-installer
+          name: franklyn-sentinel-windows-installer-${{ matrix.arch }}
           path: franklyn-sentinel-*-windows-setup.exe
 
   build-server:
@@ -479,8 +492,11 @@ jobs:
           cd artifacts
           sha256sum * > SHA256SUMS
 
-      - name: 🔗 Add version-less Windows installer
-        run: cp artifacts/franklyn-sentinel-*-x86_64-windows-setup.exe artifacts/franklyn-sentinel-x86_64-windows-setup.exe
+      - name: 🔗 Add version-less Windows installers
+        run: |
+          for arch in x86_64 aarch64; do
+            cp artifacts/franklyn-sentinel-*-$arch-windows-setup.exe artifacts/franklyn-sentinel-$arch-windows-setup.exe
+          done
 
       - name: 📝 Draft Release
         uses: softprops/action-gh-release@v2

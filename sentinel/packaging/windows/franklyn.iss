@@ -2,6 +2,9 @@
 #define VersionFile FileOpen(RepoRoot + "\VERSION")
 #define AppVersion Trim(FileRead(VersionFile))
 #expr FileClose(VersionFile)
+#ifndef Arch
+  #define Arch "x86_64"
+#endif
 
 [Setup]
 AppId={{73249FFA-D391-4F0D-B42B-C6447453E1AC}
@@ -11,7 +14,11 @@ AppPublisher=Franklyn
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\Franklyn
 DisableProgramGroupPage=yes
+#if Arch == "aarch64"
+ArchitecturesAllowed=arm64
+#else
 ArchitecturesAllowed=x64compatible
+#endif
 ChangesEnvironment=yes
 SetupIconFile=franklyn.ico
 WizardImageFile=wizard-large-100.bmp,wizard-large-200.bmp
@@ -19,7 +26,7 @@ WizardSmallImageFile=wizard-small-100.bmp,wizard-small-200.bmp
 UninstallDisplayIcon={app}\franklyn.exe
 UninstallDisplayName=Franklyn
 OutputDir={#RepoRoot}
-OutputBaseFilename=franklyn-sentinel-{#AppVersion}-x86_64-windows-setup
+OutputBaseFilename=franklyn-sentinel-{#AppVersion}-{#Arch}-windows-setup
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
