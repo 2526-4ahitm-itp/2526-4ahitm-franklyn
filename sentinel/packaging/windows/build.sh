@@ -17,6 +17,7 @@ pacman -S --needed --noconfirm \
     "$MINGW_PACKAGE_PREFIX-cc" \
     "$MINGW_PACKAGE_PREFIX-cmake" \
     "$MINGW_PACKAGE_PREFIX-openssl" \
+    "$MINGW_PACKAGE_PREFIX-ntldd" \
     zip
 
 echo "Installing cargo-bundle-licenses..."
@@ -38,7 +39,11 @@ mkdir -p "$OUT/lib/gstreamer-1.0"
 cp ./sentinel/target/release/franklyn-sentinel.exe "$OUT/franklyn.exe"
 
 echo "Resolving core dependencies..."
-ldd "$OUT/franklyn.exe" | grep -i -o "$MINGW_PREFIX/bin/.*\\.dll" | xargs -I {} cp -n "{}" "$OUT/" || true
+deps() {
+    ntldd -R "$1" | awk '/=>/ {print $3}' | cygpath -u -f - | grep -i "^$MINGW_PREFIX/bin/.*\\.dll$" || true
+}
+
+deps "$OUT/franklyn.exe" | xargs -I {} cp -n "{}" "$OUT/"
 
 echo "Copying plugins..."
 cp "$MINGW_PREFIX"/lib/gstreamer-1.0/libgstcoreelements.dll "$OUT/lib/gstreamer-1.0/"
@@ -50,7 +55,7 @@ cp "$MINGW_PREFIX"/lib/gstreamer-1.0/libgstd3d11.dll "$OUT/lib/gstreamer-1.0/"
 
 echo "Resolving plugin dependencies..."
 for plugin in "$OUT/lib/gstreamer-1.0/"*.dll; do
-    ldd "$plugin" | grep -i -o "$MINGW_PREFIX/bin/.*\\.dll" | xargs -I {} cp -n "{}" "$OUT/" 2>/dev/null || true
+    deps "$plugin" | xargs -I {} cp -n "{}" "$OUT/"
 done
 
 curl https://gitlab.freedesktop.org/gstreamer/gstreamer/-/raw/main/LICENSE -o "$OUT/GSTREAMER_LICENSE"
