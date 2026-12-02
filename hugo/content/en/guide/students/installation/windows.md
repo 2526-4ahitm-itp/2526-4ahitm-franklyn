@@ -9,6 +9,7 @@ weight: 1
 Download the installer, double-click it and follow the installation wizard.
 
 <div class="download-button">{{< hextra/hero-button text="Download for Windows" link="https://github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/releases/latest/download/franklyn-sentinel-x86_64-windows-setup.exe" >}}</div>
+<div class="download-button">{{< hextra/hero-button text="Download for Windows on ARM" link="https://github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/releases/latest/download/franklyn-sentinel-aarch64-windows-setup.exe" >}}</div>
 
 {{< callout type="warning" >}}
 If a Windows Security Alert appears, press "More info" and "Run anyway".
