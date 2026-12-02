@@ -133,7 +133,7 @@ run_target() {
 
   distrobox rm -f "$name" >/dev/null 2>&1 || true
   distrobox create --yes --no-entry --name "$name" --image "$img" --home "$home" || return 1
-  distrobox enter --name "$name" -- bash -euxo pipefail -c "$(install_cmds "$t"; verify_cmds "$t")"
+  distrobox enter --clean-path --name "$name" -- bash -euxo pipefail -c "$(install_cmds "$t"; verify_cmds "$t")"
 }
 
 for t in "${targets[@]}"; do
