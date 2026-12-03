@@ -17,7 +17,18 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: release-${{ github.event.pull_request.number || github.ref }}
+  group: >-
+    ${{
+      (github.event_name == 'push'
+        || (github.event.action == 'closed' && github.event.pull_request.merged == true
+            && github.event.pull_request.base.ref == 'main')
+        || (github.event.action == 'labeled' && github.event.label.name == 'ci:release')
+        || (contains(fromJSON('["opened","reopened","synchronize"]'), github.event.action)
+            && contains(github.event.pull_request.labels.*.name, 'ci:release')))
+      && (github.event.action == 'closed' && 'release-main'
+          || format('release-{0}', github.event.pull_request.number || github.ref))
+      || format('release-skip-{0}', github.run_id)
+    }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -25,7 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     name: 🏷️ Tag & 🔨 Build
     if: github.event_name == 'push'
-      || (github.event.action == 'closed' && github.event.pull_request.merged == true)
+      || (github.event.action == 'closed' && github.event.pull_request.merged == true
+          && github.event.pull_request.base.ref == 'main')
       || (github.event.action == 'labeled' && github.event.label.name == 'ci:release')
       || (contains(fromJSON('["opened","reopened","synchronize"]'), github.event.action)
           && contains(github.event.pull_request.labels.*.name, 'ci:release'))
@@ -61,8 +73,13 @@ jobs:
           [[ "$TAG" == *"+"* || "$TAG" == *"-"* ]] && IS_DEV=true
           [[ "$TAG_MESSAGE" == *"[lts]"* ]] && IS_LTS=true
 
-          if [[ "$IS_DEV" == "false" && "$VERSION" != "$(tr -d '\n' < VERSION)" ]]; then
-            echo "Tag '$TAG' is not the same as ./VERSION: '$(tr -d '\n' < VERSION)'"
+          if [[ "${{ github.event_name }}" != "push" && "$VERSION" != *"-dev"* ]]; then
+            echo "::error::Non-tag release requires a -dev VERSION, got '$VERSION'"
+            exit 1
+          fi
+
+          if [[ "$VERSION" != *"-dev"* && "$GITHUB_REF_NAME" != "$TAG" ]]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' does not match ./VERSION ('$TAG')"
             exit 1
           fi
 
@@ -520,6 +537,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: true
+          target_commitish: ${{ github.sha }}
           tag_name: ${{ needs.tag.outputs.tag }}
           body: ${{ steps.notes_generation.outputs.notes }}
           generate_release_notes: ${{ needs.tag.outputs.is_dev == 'true' }}
