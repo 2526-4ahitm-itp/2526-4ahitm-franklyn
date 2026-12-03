@@ -3,7 +3,7 @@
 
 pkgname=franklyn-bin
 _pkgname=franklyn-sentinel
-pkgver=0.9.6
+pkgver=0.0.0
 pkgrel=1
 pkgdesc='Franklyn Sentinel - streams student screen activity to the teacher during exams'
 arch=('x86_64' 'aarch64')
