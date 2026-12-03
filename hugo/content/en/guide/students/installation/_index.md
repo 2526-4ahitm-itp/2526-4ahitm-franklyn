@@ -15,8 +15,6 @@ Pick your system.
 
 ### Linux and macOS
 
-No `sudo` required.
-
 ```shell
 curl -fsSL https://franklyn.htl-leonding.ac.at/scripts/sentinel-install.sh | bash
 ```
