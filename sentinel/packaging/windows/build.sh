@@ -5,7 +5,7 @@ set -eu
 
 RUST_VERSION="1.91.1"
 CARGO_CMD="cargo build --release"
-VERSION="$(cat VERSION)"
+VERSION="$(./scripts/franver3.sh)"
 
 echo "Installing MSYS2 dependencies..."
 pacman -S --needed --noconfirm \
