@@ -246,7 +246,7 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: franklyn-sentinel-windows-installer-${{ matrix.arch }}
-          path: franklyn-sentinel-*-windows-setup.exe
+          path: franklyn-sentinel-${{ matrix.arch }}-windows-setup.exe
 
   build-server:
     name: 🏗️ Build Server
@@ -492,10 +492,10 @@ jobs:
           cd artifacts
           sha256sum * > SHA256SUMS
 
-      - name: 🔗 Add version-less Windows installers
+      - name: 🔗 Add version-less Windows portables
         run: |
           for arch in x86_64 aarch64; do
-            cp artifacts/franklyn-sentinel-*-$arch-windows-setup.exe artifacts/franklyn-sentinel-$arch-windows-setup.exe
+            cp artifacts/franklyn-sentinel-*-$arch-windows-portable.zip artifacts/franklyn-sentinel-$arch-windows-portable.zip
           done
 
       - name: 📝 Draft Release
