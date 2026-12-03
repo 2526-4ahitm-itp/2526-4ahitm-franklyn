@@ -36,6 +36,8 @@ const {
   slideIndex,
   slideSentinel,
   examSentinelCount,
+  onlineSentinelIds,
+  presenceKnown,
 } = storeToRefs(store)
 const { setProfile, setExamFilter, setPin, prevPage, nextPage, prevSlide, nextSlide, setViewMode } =
   store
@@ -149,6 +151,13 @@ function closeSentinel() {
   expandedSentinelId.value = null
   expandedSentinelName.value = ''
 }
+
+watch(onlineSentinelIds, (ids) => {
+  if (!presenceKnown.value || !expandedSentinelId.value) return
+  if (ids.has(expandedSentinelId.value)) return
+  expandedSentinelId.value = null
+  expandedSentinelName.value = ''
+})
 
 // Fullscreen targets the proctoring view itself, so the app's nav bar is left out too.
 const proctorViewEl = ref<HTMLElement | null>(null)
