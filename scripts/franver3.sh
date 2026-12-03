@@ -28,7 +28,7 @@ head=$(git rev-parse --verify -q HEAD) || die "repository has no HEAD commit"
 
 case $project_version in
   *-dev*) ;;
-  *)      printf '%s\n' "$project_version"; exit 0 ;;
+  *)      printf '%s' "$project_version"; exit 0 ;;
 esac
 
 short=$(printf %s "$head" | cut -c1-7)

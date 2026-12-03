@@ -4,15 +4,31 @@ on:
   push:
     tags:
       - v*
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - closed
+      - labeled
+      - synchronize
 
 permissions:
   contents: write
   pull-requests: read
 
+concurrency:
+  group: release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   tag:
     runs-on: ubuntu-latest
     name: 🏷️ Tag & 🔨 Build
+    if: github.event_name == 'push'
+      || (github.event.action == 'closed' && github.event.pull_request.merged == true)
+      || (github.event.action == 'labeled' && github.event.label.name == 'ci:release')
+      || (contains(fromJSON('["opened","reopened","synchronize"]'), github.event.action)
+          && contains(github.event.pull_request.labels.*.name, 'ci:release'))
 
     outputs:
       is_dev: ${{ steps.check.outputs.is_dev }}
@@ -22,7 +38,7 @@ jobs:
       version: ${{ steps.check.outputs.version }}
 
       # version with a prefixed 'v' and the github tag
-      tag: ${{ github.ref_name }}
+      tag: ${{ steps.check.outputs.tag }}
 
     steps:
       - uses: actions/checkout@v6
@@ -30,14 +46,14 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: 🔍 Analyze Git Tag
+      - name: ⚙️ Process Version
         id: check
         run: |
           newer() { printf '%s\n' "${1}" "${2}" | sort -V | tail -n1; }
 
           TAG_MESSAGE="$(git tag -l --format='%(contents)' "${{ github.ref_name }}")"
-          TAG="${{ github.ref_name }}"
-          VERSION="${GITHUB_REF_NAME#v}"
+          TAG="v$(./scripts/franver3.sh)"
+          VERSION="${TAG#v}"
 
           IS_DEV=false
           IS_LTS=false
@@ -45,7 +61,7 @@ jobs:
           [[ "$TAG" == *"+"* || "$TAG" == *"-"* ]] && IS_DEV=true
           [[ "$TAG_MESSAGE" == *"[lts]"* ]] && IS_LTS=true
 
-          if [[ "$VERSION" != "$(tr -d '\n' < VERSION)" ]]; then
+          if [[ "$IS_DEV" == "false" && "$VERSION" != "$(tr -d '\n' < VERSION)" ]]; then
             echo "Tag '$TAG' is not the same as ./VERSION: '$(tr -d '\n' < VERSION)'"
             exit 1
           fi
@@ -83,12 +99,14 @@ jobs:
 
           echo "is lts: '$IS_LTS'"
           echo "is dev: '$IS_DEV'"
+          echo "tag: '$TAG'"
           echo "version: '$VERSION'"
           echo "tag message: '$TAG_MESSAGE'"
 
           echo "is_dev=$IS_DEV" >> "$GITHUB_OUTPUT"
           echo "is_lts=$IS_LTS" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   build-sentinel:
     name: 🏗️ Build Sentinel (${{ matrix.runner }})
@@ -103,7 +121,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - name: ❄️ Setup Nix
         uses: ./.github/actions/setup-nix
@@ -149,7 +167,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
@@ -190,7 +208,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
           
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
@@ -243,7 +261,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - name: ❄️ Setup Nix
         uses: ./.github/actions/setup-nix
@@ -269,7 +287,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - name: ❄️ Setup Nix
         uses: ./.github/actions/setup-nix
@@ -308,7 +326,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - name: ⚙️ Compute Docker Tags
         id: docker-tags
@@ -431,7 +449,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - uses: actions/download-artifact@v4
         name: 📦 Download All Artifacts
@@ -504,7 +522,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - uses: actions/download-artifact@v4
         name: 📦 Download All Artifacts
