@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "propertyNames": { "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+  "additionalProperties": {
+    "type": "object",
+    "properties": { "lts": { "type": "boolean" } },
+    "propertyNames": { "enum": ["lts", "proctor", "sentinel", "server"] },
+    "additionalProperties": {
+      "type": "object",
+      "properties": { 
+        "summary": { "type": "string" }
+      },
+      "propertyNames": { "enum": ["summary", "features", "changes", "fixes", "removed", "security", "performance"] },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "oneOf": [
+            { "type": "string" },
+            {
+              "type": "object",
+              "required": ["description"],
+              "properties": { "description": { "type": "string" }, "pr": { "type": "integer" } },
+              "additionalProperties": false
+            }
+          ]
+        }
+      }
+    }
+  }
+}

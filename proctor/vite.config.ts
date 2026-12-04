@@ -1,5 +1,6 @@
 import { fileURLToPath, URL } from 'node:url'
 
+import { load } from "js-yaml"
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
@@ -19,10 +20,10 @@ const bufGenerate = () => ({
     const genTsPath = process.env.PROTOBUF_GEN_PATH
       ? path.join(process.env.PROTOBUF_GEN_PATH, 'ts')
       : (() => {
-          const protobufRoot = process.env.PROTOBUF_PATH ?? path.resolve(__dirname, '../protobuf')
-          execSync('buf generate .', { cwd: protobufRoot, stdio: 'inherit' })
-          return path.join(protobufRoot, 'gen/ts')
-        })()
+        const protobufRoot = process.env.PROTOBUF_PATH ?? path.resolve(__dirname, '../protobuf')
+        execSync('buf generate .', { cwd: protobufRoot, stdio: 'inherit' })
+        return path.join(protobufRoot, 'gen/ts')
+      })()
 
     const dest = path.resolve(__dirname, 'src/proto')
     cpSync(genTsPath, dest, { recursive: true })
@@ -33,7 +34,10 @@ const bufGenerate = () => ({
 // https://vite.dev/config/
 export default defineConfig({
   define: {
-    __APP_VERSION__: JSON.stringify(version)
+    __APP_VERSION__: JSON.stringify(version),
+    __APP_CHANGELOG__: (() => {
+      return load(readFileSync('../changelog.yaml', 'utf-8'))
+    })(),
   },
   server: {
     proxy: {

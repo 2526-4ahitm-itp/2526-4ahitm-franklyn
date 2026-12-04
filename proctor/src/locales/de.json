@@ -13,12 +13,25 @@
     "none": "—",
     "dismiss_notice": "Benachrichtigung schließen"
   },
+  "changelog": {
+    "title": "Über",
+    "empty": "Noch keine Änderungen.",
+    "version": "Version",
+    "build": "Build",
+    "development": "Entwicklung",
+    "production": "Produktion",
+    "lts": "LTS",
+    "yes": "Ja",
+    "no": "Nein",
+    "read_more": "Mehr lesen"
+  },
   "nav": {
     "open_settings": "Einstellungen",
     "open_admin": "Admin-Benachrichtigungen öffnen",
     "admin": "Admin",
     "logo_alt": "Franklyn Logo",
-    "homepage": "Startseite"
+    "homepage": "Startseite",
+    "about": "Über"
   },
   "exams": {
     "all": "Alle",

@@ -1,0 +1,226 @@
+"0.11.0":
+  proctor:
+    summary: >
+      Proctoring view gets a slideshow mode and fullscreen support.
+    features:
+      - description: "Grid/slideshow toggle in the proctoring view"
+        pr: 465
+      - "Auto-advance slideshow with play/pause and configurable interval"
+      - "Fullscreen toggle in the control panel, also via the F key"
+    changes:
+      - "More compact control panel that stacks on narrow screens"
+    fixes:
+      - description: "Close the expanded sentinel when it leaves the exam"
+        pr: 474
+      - "Keep the slideshow on the same student when the roster changes"
+      - "Exit fullscreen when leaving the proctoring view"
+  sentinel:
+    summary: >
+      Smaller release with packaging fixes.
+    fixes:
+      - "Fall back to the portable tar.gz when zstd is missing"
+  server:
+    summary: >
+      Stability fixes for live exams.
+    fixes:
+      - "Sentinel counter is now accurate"
+      - "Fix stale cache issues and unstable sending"
+
+"0.10.1":
+  proctor:
+    summary: >
+      Better overview of sessions and students during an exam.
+    features:
+      - "Collapsible event panel with session join times"
+      - "Sort students in exam details and the proctoring view"
+    changes:
+      - "Sessions are ordered by number instead of timestamp"
+    fixes:
+      - "The exam pin is sent from proctor again"
+      - "Large grids and the event list scroll on their own instead of the page"
+  sentinel:
+    summary: >
+      Error reports now carry the exam pin.
+    features:
+      - "Attach the exam pin to error reports"
+    fixes:
+      - "Websocket pings are handled and unknown messages only logged at debug level"
+  server:
+    summary: >
+      Error monitoring and connection cleanup.
+    features:
+      - "Send logs and issues to the error monitoring instance"
+    fixes:
+      - "Drop dead websocket connections"
+
+"0.10.0":
+  proctor:
+    summary: >
+      Notices can now be translated.
+    features:
+      - "Edit notice translations"
+      - "Show notices in the user's language"
+  sentinel:
+    summary: >
+      New recorder with Wayland support and better error reporting.
+    features:
+      - "Recorder v3 with full Wayland support"
+      - "Errors are monitored and reported centrally"
+    fixes:
+      - "Telemetry is now sent reliably on shutdown"
+  server:
+    summary: >
+      Notices are stored per language and recording retention is fixed.
+    features:
+      - "Store notices per language"
+    security:
+      - "GraphQL queries run with a read-only database user"
+    fixes:
+      - "Delete videos no session points to after retention"
+      - "Keep recordings of running exams with a past scheduled end"
+
+"0.9.0":
+  proctor:
+    summary: >
+      Redesigned navigation and accessibility fixes.
+    features:
+      - "Navigation redesign with account dropdown"
+    fixes:
+      - "Scheduled status uses a visible amber instead of gray"
+      - "Keyboard handling for exam rows"
+      - "Language selection in settings no longer goes stale"
+  sentinel:
+    summary: >
+      Configuration moved to TOML files with a config subcommand.
+    features:
+      - description: "Configuration via TOML files and environment variables"
+        pr: 348
+      - description: "System-level configuration defaults for all platforms"
+        pr: 354
+      - "config edit and config unset subcommands"
+    fixes:
+      - "Backend port is 5050 again"
+      - "Fix malformed URL in the default config"
+
+"0.8.0":
+  proctor:
+    summary: >
+      Admins can write notice banners with markdown.
+    features:
+      - "Markdown preview for notice banners"
+      - "Translations for the admin notice panel"
+    changes:
+      - "Translations are loaded lazily"
+  server:
+    summary: >
+      Student screens are now recorded and stored as videos.
+    features:
+      - "Record sessions as videos and split them per student"
+      - "Students are provisioned automatically on registration"
+      - "Sessions are persisted on registration"
+    changes:
+      - "Students were renamed to users, teachers can be recorded too"
+    removed:
+      - "Unused migrations and dead code"
+
+"0.7.0":
+  proctor:
+    summary: >
+      Settings page and notice banners.
+    features:
+      - "Settings page with appearance and language choice"
+      - "Admin panel to create and delete notice banners"
+      - "Show the logged-in user's details"
+    removed:
+      - "Standalone theme switcher, replaced by the settings page"
+  sentinel:
+    summary: >
+      Sentinels authenticate before sending frames.
+    features:
+      - "Send authentication payloads on registration"
+    security:
+      - "Only authenticated sentinels can send frames"
+  server:
+    summary: >
+      JWT authentication for all clients.
+    security:
+      - "Authenticate proctors and sentinels with JWTs instead of bearer tokens"
+    fixes:
+      - "Clearer error when registration fails"
+
+"0.6.0":
+  lts: true
+  proctor:
+    summary: >
+      Keycloak login and an exams dashboard.
+    features:
+      - "Exams dashboard with exam details"
+      - "Start and end exams"
+      - "Connect proctoring to exams with a pin"
+      - "Keep the Keycloak session for fast reloads"
+    fixes:
+      - "Creating an exam works again"
+      - "More reliable websocket lifecycle"
+  sentinel:
+    summary: >
+      Sentinels join exams with a pin.
+    features:
+      - "Register with an exam pin"
+      - "Configurable recording quality"
+    changes:
+      - "Shipped as a tarball instead of a patched binary"
+    removed:
+      - "Old screen capture implementation"
+  server:
+    summary: >
+      Exam lifecycle and pin handling.
+    features:
+      - "Exam lifecycle with start and end mutations"
+      - "Teachers only see their own exams"
+    performance:
+      - "Thread-safe and slightly faster frame cache"
+
+"0.5.0":
+  proctor:
+    summary: >
+      Bigger previews and student names.
+    features:
+      - "Keycloak login and a new navigation bar"
+      - "Big screen view with resolution switching"
+      - "Show the student's name behind each sentinel"
+  sentinel:
+    summary: >
+      Lower bandwidth usage.
+    performance:
+      - "Send JPEGs instead of PNGs to reduce bandwidth"
+  server:
+    summary: >
+      Rewritten websocket server.
+    features:
+      - "Websocket server rewritten on ws-next"
+      - "Resolution protocol for switching frame sizes"
+    security:
+      - "Secure the websocket server"
+      - "Students can no longer connect as proctors"
+
+"0.4.0":
+  proctor:
+    summary: >
+      Paginated sentinel grid.
+    features:
+      - "3x2 grid of live frames with previous and next buttons"
+      - "Subscribe to sentinels based on the current page"
+    fixes:
+      - "Page title shows Proctor"
+  sentinel:
+    summary: >
+      Faster frame drawing and more stable connections.
+    performance:
+      - "Faster fake frame drawing"
+    fixes:
+      - "Websocket recovers when capture sends no frame"
+  server:
+    summary: >
+      Larger websocket messages.
+    fixes:
+      - "Accept websocket messages up to 10 MB"

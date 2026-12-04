@@ -7,6 +7,7 @@
     mkEnvHook,
     project-version,
     project-license-text,
+    changelog-file,
     package-meta,
     maintainers,
     self',
@@ -73,6 +74,8 @@
       ++ (with rtPkgs; [
         openssl_3
 
+        gnused
+
         gst_all_1.gstreamer
         gst_all_1.gst-plugins-base
         gst_all_1.gst-plugins-good
@@ -127,6 +130,7 @@
       LIBCLANG_PATH = "${buildPkgs.llvmPackages.libclang.lib}/lib";
       LICENSE_PATH = "${licenseFile}";
       VERSION_PATH = "${versionFile}";
+      CHANGELOG_PATH = "${changelog-file}";
       PROTOBUF_GEN_PATH = self'.packages.protobuf-gen;
 
       meta = package-meta;

@@ -13,12 +13,25 @@
     "none": "—",
     "dismiss_notice": "Dismiss notice"
   },
+  "changelog": {
+    "title": "About",
+    "empty": "No changes yet.",
+    "version": "Version",
+    "build": "Build",
+    "development": "Development",
+    "production": "Production",
+    "lts": "LTS",
+    "yes": "Yes",
+    "no": "No",
+    "read_more": "Read more"
+  },
   "nav": {
     "open_settings": "Settings",
     "open_admin": "Open admin notice banners",
     "admin": "Admin",
     "logo_alt": "Franklyn Logo",
-    "homepage": "Homepage"
+    "homepage": "Homepage",
+    "about": "About"
   },
   "exams": {
     "all": "All",

@@ -58,6 +58,21 @@ jobs:
             protobuf:
               - 'protobuf/**'
 
+  broom-checks:
+    name: 🧹 Broom Checks
+    runs-on: ubuntu-latest
+   steps:
+      - uses: actions/checkout@v5
+
+      - name: ❄️ Setup Nix
+        uses: ./.github/actions/setup-nix
+        with:
+          cachix_auth_token: ${{ secrets.CACHIX_AUTH_TOKEN_V2 }}
+
+      - name: 📝 Check Changelog Schema
+        run: |
+          nix build .#changelog-check
+
   build-proctor:
     name: 🏗️ Build Proctor
     needs: changes
