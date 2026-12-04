@@ -4,9 +4,11 @@
     pkgs,
     pkgs-compat,
     pkgs-build,
+    pkgs-unstable,
     mkEnvHook,
     project-version,
     project-license-text,
+    changelog-file,
     package-meta,
     maintainers,
     self',
@@ -31,10 +33,23 @@
       (pkgs.writeScriptBin "fr-sentinel-pr-check" ''
         set -eu
 
+        echo "=== PROTOBUF CHECKS"
+        (cd ../protobuf && buf lint && buf format -d --exit-code && \
+          buf generate --template buf.gen.rust.yaml)
+        drift=$(git status --porcelain -- src/proto/)
+        test -z "$drift" || { echo "$drift"; git diff -- src/proto/; exit 1; }
+
+        echo "=== RUST FORMAT CHECK"
         cargo fmt --check
+
+        echo "=== RUST LICENSE CHECK"
         cargo deny check license
+
+        echo "=== RUST CARGO CLIPPY"
         cargo clippy --all-targets --all-features \
           --message-format=short
+
+        echo "=== RUST COVERAGE"
         fr-sentinel-coverage
       '')
       (pkgs.writeScriptBin "fr-sentinel-build" ''
@@ -61,11 +76,6 @@
       clang
       patchelf
       cargo-bundle-licenses
-
-      protoc-gen-prost
-      protoc-gen-prost-crate
-      buf
-      protobuf
     ];
 
     commonBuildInputs =
@@ -101,6 +111,9 @@
       cargo-expand
 
       patchelf
+
+      pkgs-unstable.protoc-gen-prost
+      pkgs-unstable.protoc-gen-prost-crate
     ];
 
     gstLicense = rtPkgs.stdenv.mkDerivation {
@@ -127,7 +140,7 @@
       LIBCLANG_PATH = "${buildPkgs.llvmPackages.libclang.lib}/lib";
       LICENSE_PATH = "${licenseFile}";
       VERSION_PATH = "${versionFile}";
-      PROTOBUF_GEN_PATH = self'.packages.protobuf-gen;
+      CHANGELOG_PATH = "${changelog-file}";
 
       meta = package-meta;
     };
@@ -179,6 +192,11 @@
   in {
     devShells.sentinel = pkgs.mkShell {
       name = "Franklyn Sentinel DevShell";
+
+      inputsFrom = [
+        self'.devShells.ci
+      ];
+
       packages =
         commonNativeBuildInputs ++ commonBuildInputs ++ platformBuildInputs ++ commonDevInputs ++ scripts;
 
@@ -191,6 +209,63 @@
         ]}
       '';
     };
+
+    packages.franklyn-sentinel-proto-check = let
+      # IMPORTANT: When updating this hash also update the outputHash of
+      # bufDeps !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+      bufLockHash = "64c1d1a061dcacc65bfdabe83ea48d472b2b837366cc6355e7142a3387c4ba68";
+      bufDeps = assert pkgs.lib.assertMsg
+      (builtins.hashFile "sha256" ../protobuf/buf.lock == bufLockHash)
+      "protobuf/buf.lock changed: update bufLockHash AND bufDeps.outputHash in sentinel/default.nix";
+        pkgs.stdenvNoCC.mkDerivation {
+          name = "franklyn-buf-deps";
+          src = ../protobuf;
+          nativeBuildInputs = [
+            pkgs-unstable.buf
+            pkgs.cacert
+          ];
+          buildPhase = ''
+            export HOME=$TMPDIR
+            export BUF_CACHE_DIR=$out
+            buf dep graph > /dev/null
+          '';
+          dontInstall = true;
+          dontFixup = true;
+          outputHashMode = "recursive";
+          outputHashAlgo = "sha256";
+          outputHash = "sha256-FHWO4jScAnsb5BjWZbbEXGlfWMh3MKR4f9xPwzfJc0I=";
+        };
+    in
+      pkgs.stdenv.mkDerivation {
+        pname = "franklyn-sentinel-proto-check";
+        version = project-version;
+
+        src = pkgs.lib.fileset.toSource {
+          root = ../.;
+          fileset = pkgs.lib.fileset.unions [../protobuf ../sentinel/src/proto];
+        };
+
+        nativeBuildInputs = [
+          pkgs-unstable.buf
+
+          pkgs-unstable.protoc-gen-prost
+          pkgs-unstable.protoc-gen-prost-crate
+        ];
+
+        buildPhase = ''
+          export HOME=$TMPDIR
+          export BUF_CACHE_DIR=$TMPDIR/buf-cache
+          cp -r ${bufDeps} $BUF_CACHE_DIR && chmod -R u+w $BUF_CACHE_DIR
+          cp -r sentinel/src/proto $TMPDIR/prev
+          cd protobuf
+          buf lint
+          buf format -d --exit-code
+          buf generate --template buf.gen.rust.yaml
+          diff -r $TMPDIR/prev ../sentinel/src/proto
+        '';
+
+        installPhase = "mkdir -p $out";
+      };
 
     packages.franklyn-sentinel-coverage = craneLib.cargoTarpaulin (commonSrc
       // {
@@ -222,10 +297,12 @@
         mkdir $out/fmt
         mkdir $out/clippy
         mkdir $out/coverage
+        mkdir $out/proto-check
         cp -r ${self'.packages.franklyn-sentinel-deny}/. $out/deny
         cp -r ${self'.packages.franklyn-sentinel-fmt}/. $out/fmt
         cp -r ${self'.packages.franklyn-sentinel-clippy}/. $out/clippy
         cp -r ${self'.packages.franklyn-sentinel-coverage}/. $out/coverage
+        cp -r ${self'.packages.franklyn-sentinel-proto-check}/. $out/proto-check
       '';
     };
 

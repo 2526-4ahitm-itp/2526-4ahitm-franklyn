@@ -6,6 +6,8 @@
     "edit": "Edit",
     "create": "Create",
     "close": "Close",
+    "yes": "Yes",
+    "no": "No",
     "email": "Email",
     "loading": "Loading...",
     "unavailable": "Unavailable",
@@ -13,18 +15,31 @@
     "none": "—",
     "dismiss_notice": "Dismiss notice"
   },
+  "changelog": {
+    "title": "About",
+    "empty": "No changes yet.",
+    "version": "Version",
+    "build": "Build",
+    "development": "Development",
+    "production": "Production",
+    "lts": "LTS",
+    "read_more": "Read more"
+  },
   "nav": {
     "open_settings": "Settings",
     "open_admin": "Open admin notice banners",
     "admin": "Admin",
     "logo_alt": "Franklyn Logo",
-    "homepage": "Homepage"
+    "homepage": "Homepage",
+    "about": "About"
   },
   "exams": {
     "all": "All",
+    "unspecified": "Unknown",
+    "open": "Open",
     "live": "Live",
     "scheduled": "Scheduled",
-    "completed": "Completed",
+    "ended": "Ended",
     "new": "Create new Exam",
     "title": "Your Exams",
     "untitled": "Untitled Exam",
@@ -42,8 +57,8 @@
       "invalid_date_format": "Invalid date format.",
       "invalid_date_values": "Invalid date values.",
       "end_after_start": "End time must be after start time.",
-      "create_failed": "Failed to create exam.",
-      "update_failed": "Failed to update exam."
+      "create_failed": "Failed to create exam",
+      "update_failed": "Failed to update exam"
     }
   },
   "settings": {
@@ -98,19 +113,11 @@
   "detail": {
     "back_exams": "Back to exams",
     "exam_details": "Exam Details:",
+    "open": "Open",
     "start": "Start",
     "end": "End",
-    "actual_start": "Actual",
-    "actual_end": "Actual",
-    "scheduled": "Scheduled",
     "status": "Status",
-    "delete": "Delete",
-    "edit": "Edit",
     "proctoring": "Proctoring",
-    "edit_exam": "Edit Exam",
-    "save": "Save",
-    "delete_exam": "Delete Exam",
-    "delete_confirmation": "Are you sure you want to delete this exam? This action cannot be undone.",
     "loading": "Loading exam details...",
     "actions": "Actions",
     "download_all": "Download all",
@@ -126,7 +133,8 @@
     "title": "Notices",
     "status": {
       "loading": "Loading notices...",
-      "empty": "No notices yet."
+      "empty": "No notices yet.",
+      "load_failed": "Failed to load notices"
     },
     "actions": {
       "create": "Create notice",
@@ -145,6 +153,7 @@
       "end_time": "End time"
     },
     "types": {
+      "unspecified": "Unknown",
       "alert": "Alert",
       "timed": "Timed",
       "single": "One Time"
@@ -183,9 +192,9 @@
       "content_too_long": "Notice texts are too long in total (max. 4096 characters).",
       "start_end_required": "Start and end time are required.",
       "end_after_start": "End time must be after start time.",
-      "create_failed": "Failed to create notice.",
-      "update_failed": "Failed to update notice.",
-      "delete_failed": "Failed to delete notice."
+      "create_failed": "Failed to create notice",
+      "update_failed": "Failed to update notice",
+      "delete_failed": "Failed to delete notice"
     },
     "meta": {
       "na": "N/A"

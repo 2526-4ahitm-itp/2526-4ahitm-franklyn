@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useKeycloakStore } from '@/stores/KeycloakStore'
 import { useI18n } from 'vue-i18n'
@@ -14,6 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from 'reka-ui'
+import ChangelogDialog from '@/components/ChangelogDialog.vue'
 
 defineOptions({
   name: 'NavComponent',
@@ -24,6 +25,7 @@ const router = useRouter()
 const kc = useKeycloakStore()
 const { isAdmin } = useRoles()
 const { data: user } = useCurrentUser()
+const changelogOpen = ref(false)
 
 const userInitials = computed(() => {
   const first = user.value?.givenName?.[0] ?? ''
@@ -74,6 +76,10 @@ async function logout() {
                 {{ t('nav.homepage') }}
               </a>
             </DropdownMenuItem>
+            <DropdownMenuItem class="nav-account-item" @click="changelogOpen = true">
+              <i class="bi bi-info-circle"></i>
+              {{ t('nav.about') }}
+            </DropdownMenuItem>
             <DropdownMenuItem class="nav-account-item" @click="router.push('/settings')">
               <i class="bi bi-gear"></i>
               {{ t('nav.open_settings') }}
@@ -86,6 +92,7 @@ async function logout() {
           </DropdownMenuContent>
         </DropdownMenuPortal>
       </DropdownMenuRoot>
+      <ChangelogDialog v-model:open="changelogOpen" />
     </div>
   </nav>
 </template>

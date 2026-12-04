@@ -1,0 +1,27 @@
+version: v2
+clean: true
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto
+
+  disable:
+    - file_option: go_package
+      module: buf.build/bufbuild/protovalidate
+
+plugins:
+  - local: protoc-gen-go
+    out: ../server-go/internal/proto
+    opt:
+      - paths=source_relative
+
+  - local: protoc-gen-go-grpc
+    out: ../server-go/internal/proto
+    opt:
+      - paths=source_relative
+
+  - local: ["go", "-C", "../server-go", "tool", "protoc-gen-connect-go"]
+    out: ../server-go/internal/proto
+    opt:
+      - paths=source_relative
