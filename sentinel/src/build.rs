@@ -216,11 +216,15 @@ fn build_changelog() {
     let out_dir = env::var("OUT_DIR").expect("NO OUT_DIR VARIABLE");
     let out = std::path::Path::new(&out_dir);
 
-    println!("cargo:rerun-if-changed=../changelog.yaml");
-
     let changelog_src = env::var("CHANGELOG_PATH").map_or_else(
         |_| Path::new(&manifest_dir).join("../changelog.yaml"),
         PathBuf::from,
+    );
+
+    println!("cargo:rerun-if-changed=../changelog.yaml");
+    println!(
+        "cargo:rerun-if-env-changed={}",
+        changelog_src.to_str().unwrap()
     );
 
     let content = read_to_string(changelog_src).expect("failed to read changelog");

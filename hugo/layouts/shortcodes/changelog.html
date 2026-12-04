@@ -16,20 +16,20 @@
     {{- $icon := partial "utils/icon.html" (dict "name" (index $icons $component) "attributes" "class=\"changelog-component-icon\" aria-hidden=\"true\"") | replaceRE "\\s*\\n\\s*" " " -}}
     {{- printf "\n%s %s%s {.changelog-component}\n\n" $h1 $icon (title $component) | safeHTML -}}
     {{- with .summary -}}
-      {{- printf "%s\n\n" (trim . "\n ") -}}
+      {{- printf "%s\n\n" (trim . "\n ") | safeHTML -}}
     {{- end -}}
     {{- range $section := $sections -}}
       {{- with index $changes $section -}}
-        {{- printf "%s %s {.changelog-section .changelog-section--%s}\n\n" $h2 (title $section) $section -}}
+        {{- printf "%s %s {.changelog-section .changelog-section--%s}\n\n" $h2 (title $section) $section | safeHTML -}}
         {{- range . -}}
           {{- if reflect.IsMap . -}}
-            {{- printf "- %s" .description -}}
+            {{- printf "- %s" .description | safeHTML -}}
             {{- with .pr -}}
-              {{- printf " ([gh-%v](%s/%v))" . $prUrl . -}}
+              {{- printf " ([gh-%v](%s/%v))" . $prUrl . | safeHTML -}}
             {{- end -}}
             {{- "\n" -}}
           {{- else -}}
-            {{- printf "- %s\n" . -}}
+            {{- printf "- %s\n" . | safeHTML -}}
           {{- end -}}
         {{- end -}}
         {{- "\n" -}}

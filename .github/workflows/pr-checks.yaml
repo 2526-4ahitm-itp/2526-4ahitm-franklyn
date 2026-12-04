@@ -61,7 +61,7 @@ jobs:
   broom-checks:
     name: 🧹 Broom Checks
     runs-on: ubuntu-latest
-   steps:
+    steps:
       - uses: actions/checkout@v5
 
       - name: ❄️ Setup Nix
@@ -189,6 +189,7 @@ jobs:
     name: ☑️ Combined PR Check
     needs:
       - changes
+      - broom-checks
       - build-proctor
       - build-server
       - build-sentinel
