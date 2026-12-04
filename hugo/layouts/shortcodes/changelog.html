@@ -1,0 +1,39 @@
+{{- $version := cond .IsNamedParams (.Get "version") (.Get 0) | strings.TrimPrefix "v" -}}
+{{- $level := int (cond .IsNamedParams (.Get "level") (.Get 1) | default 2) -}}
+{{- $h1 := strings.Repeat $level "#" -}}
+{{- $h2 := strings.Repeat (add $level 1) "#" -}}
+{{- $release := index site.Data.changelog $version -}}
+{{- if not $release -}}
+  {{- errorf "changelog: version %q not found in changelog.yaml (%s)" $version .Position -}}
+{{- end -}}
+{{- $prUrl := printf "%s/pull" (getenv "HUGO_GITHUB_PROJECT_URL") -}}
+{{- $components := slice "proctor" "sentinel" "server" -}}
+{{- $icons := dict "proctor" "eye" "sentinel" "video-camera" "server" "server" -}}
+{{- $sections := slice "features" "changes" "fixes" "performance" "security" "removed" -}}
+{{- range $component := $components -}}
+  {{- with index $release $component -}}
+    {{- $changes := . -}}
+    {{- $icon := partial "utils/icon.html" (dict "name" (index $icons $component) "attributes" "class=\"changelog-component-icon\" aria-hidden=\"true\"") | replaceRE "\\s*\\n\\s*" " " -}}
+    {{- printf "\n%s %s%s {.changelog-component}\n\n" $h1 $icon (title $component) | safeHTML -}}
+    {{- with .summary -}}
+      {{- printf "%s\n\n" (trim . "\n ") | safeHTML -}}
+    {{- end -}}
+    {{- range $section := $sections -}}
+      {{- with index $changes $section -}}
+        {{- printf "%s %s {.changelog-section .changelog-section--%s}\n\n" $h2 (title $section) $section | safeHTML -}}
+        {{- range . -}}
+          {{- if reflect.IsMap . -}}
+            {{- printf "- %s" .description | safeHTML -}}
+            {{- with .pr -}}
+              {{- printf " ([gh-%v](%s/%v))" . $prUrl . | safeHTML -}}
+            {{- end -}}
+            {{- "\n" -}}
+          {{- else -}}
+            {{- printf "- %s\n" . | safeHTML -}}
+          {{- end -}}
+        {{- end -}}
+        {{- "\n" -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

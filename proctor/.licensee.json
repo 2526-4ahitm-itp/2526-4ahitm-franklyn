@@ -12,7 +12,8 @@
       "CC0-1.0",
       "Python-2.0",
       "BlueOak-1.0.0",
-      "0BSD"
+      "0BSD",
+      "PSF-2.0"
     ]
   },
   "ignore": [

@@ -29,6 +29,8 @@ const PROJECT_LICENSE: &str = include_str!(concat!(env!("OUT_DIR"), "/PROJECT_LI
 const THIRDPARTY_SHORT: &str = include_str!(concat!(env!("OUT_DIR"), "/THIRDPARTY_SHORT.txt"));
 const THIRDPARTY_FULL: &str = include_str!(concat!(env!("OUT_DIR"), "/THIRDPARTY_FULL.txt"));
 
+const CHANGELOG: &str = include_str!(concat!(env!("OUT_DIR"), "/changelog.yaml"));
+
 #[tokio::main]
 async fn main() -> Result<()> {
     let args = Args::parse();
@@ -47,6 +49,11 @@ async fn main() -> Result<()> {
         println!("Franklyn Sentinel v{VERSION}");
         process::exit(0);
     };
+
+    if args.changelog {
+        print_changelog();
+        process::exit(0);
+    }
 
     #[cfg(not(debug_assertions))]
     let _sentry = config::CONFIG
@@ -201,6 +208,10 @@ fn print_licenses() {
 fn print_licenses_full() {
     let content = format!("{}\n{THIRDPARTY_FULL}", format_header());
     page(&content);
+}
+
+fn print_changelog() {
+    page(&CHANGELOG)
 }
 
 fn page(content: &str) {

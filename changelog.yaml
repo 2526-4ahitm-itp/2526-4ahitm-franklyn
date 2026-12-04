@@ -1,0 +1,373 @@
+"0.10.2":
+  proctor:
+    features:
+      - description: "You can now see the changelogs under your Profile dropdown."
+        pr: 477
+  sentinel:
+    features:
+      - description: "You can now see the changelogs using the `--changelog` flag."
+        pr: 477
+
+"0.10.1":
+  proctor:
+    summary: >
+      See who joined and left during an exam.
+    features:
+      - description: "The proctoring view shows a log of join and leave events and highlights students who left."
+        pr: 455
+      - description: "Students are sorted in the exam details and the proctoring view."
+        pr: 462
+    fixes:
+      - description: "The events list now scrolls on its own instead of the whole page."
+        pr: 461
+  sentinel:
+    summary: >
+      More stable connection to the server.
+    fixes:
+      - description: "Pings from the server are handled and unknown messages no longer cause errors."
+        pr: 454
+  server:
+    summary: >
+      Sentinels are only visible in their own exam.
+    fixes:
+      - description: "Sentinels from other exams are no longer visible."
+        pr: 453
+      - description: "Dead websocket connections are now dropped."
+        pr: 458
+
+"0.10.0":
+  article: true
+  sentinel:
+    summary: >
+      Windows graphical installer and more stable screen recording.
+    features:
+      - description: "Sentinel can now be installed with a graphical installer on Windows."
+        pr: 438
+    changes:
+      - description: "Screen recording is more stable on all platforms and errors are reported more clearly."
+        pr: 439
+    fixes:
+      - description: "The installer falls back to a tar.gz on systems without zstd, such as Rocky and Alma Linux."
+        pr: 447
+  server:
+    summary: >
+      Lower memory usage during long exams.
+    fixes:
+      - description: "Memory no longer builds up and slow proctors are no longer flooded with frames."
+        pr: 442
+
+"0.9.7":
+  proctor:
+    summary: >
+      Notice banners in multiple languages.
+    features:
+      - description: "Notice banners can be written in English and German and are shown in your language."
+        pr: 423
+  sentinel:
+    summary: >
+      Sentinel is now available for macOS, Fedora and the AUR.
+    features:
+      - description: "Sentinel is now available for macOS."
+        pr: 418
+      - description: "Sentinel can be installed from the Fedora repository."
+        pr: 389
+      - description: "Sentinel can be installed from the AUR."
+        pr: 393
+      - description: "The login URL is printed when the browser can't be opened."
+        pr: 401
+  server:
+    summary: >
+      Notice banners are stored per language.
+    features:
+      - description: "Notice banners are stored per language."
+        pr: 423
+
+"0.9.6":
+  proctor:
+    summary: >
+      Quicker way back to the homepage.
+    changes:
+      - description: "The logo in the navigation bar now links to the Franklyn homepage."
+        pr: 386
+  sentinel:
+    summary: >
+      Login fix.
+    fixes:
+      - description: "Logging in no longer fails because of a wrong token audience."
+        pr: 390
+  server:
+    summary: >
+      Old recordings are cleaned up automatically.
+    features:
+      - description: "Frames and videos are deleted 30 days after an exam has ended."
+        pr: 385
+
+"0.9.4":
+  proctor:
+    summary: >
+      Notice when error reporting is blocked.
+    features:
+      - description: "Proctor shows a prompt when an ad blocker blocks error reporting."
+        pr: 373
+
+"0.9.2":
+  server:
+    summary: >
+      Simpler self-hosting.
+    changes:
+      - description: "Self-hosting only needs Docker Compose after the initial setup."
+        pr: 370
+
+"0.9.1":
+  sentinel:
+    summary: >
+      Install Sentinel on almost any Linux distribution.
+    features:
+      - description: "Portable Linux build that only needs glibc 2.34 or newer."
+        pr: 364
+      - description: "Install Sentinel without root using a single curl command."
+        pr: 365
+      - description: "The installer checks if your system can run Sentinel before downloading."
+        pr: 366
+
+"0.9.0":
+  article: true
+  sentinel:
+    summary: >
+      Intuitive Sentinel CLI and layered configuration system.
+    features:
+      - "New command-line interface, join an exam with `franklyn join <pin>`."
+      - description: "Configuration via config files and environment variables."
+        pr: 348
+      - description: "System-wide configuration defaults for all users on a machine."
+        pr: 354
+
+"0.8.0":
+  article: true
+  proctor:
+    summary: >
+      Video downloads, German translation and markdown in notice banners.
+    features:
+      - description: "Proctor is now available in German and English."
+        pr: 332
+      - description: "Notice banners support bold, italic, strikethrough, inline code and links."
+        pr: 338
+      - description: "Teachers can download the video of each student after an exam."
+        pr: 340
+  server:
+    summary: >
+      Exams are now recorded.
+    features:
+      - description: "Every student gets one video of the whole exam."
+        pr: 333
+      - description: "Students are saved when they join an exam."
+        pr: 326
+
+"0.7.0":
+  article: true
+  proctor:
+    summary: >
+      Notice banners and a settings page.
+    features:
+      - description: "Admins can create, edit and delete notice banners that are shown to all proctor users."
+        pr: 297
+      - description: "Settings page with language and theme selection."
+        pr: 296
+
+"0.6.4":
+  lts: true
+  sentinel:
+    summary: >
+      LTS maintenance update.
+    fixes:
+      - description: "Logging in no longer fails because of a wrong token audience."
+        pr: 391
+
+"0.6.3":
+  article: true
+  lts: true
+
+"0.6.2":
+  proctor:
+    summary: >
+      Tests are now called exams.
+    changes:
+      - description: "Tests are now called exams everywhere."
+        pr: 251
+  sentinel:
+    summary: >
+      Sentinel for Windows.
+    features:
+      - description: "Sentinel is now available for Windows as a portable zip."
+        pr: 265
+
+"0.6.1":
+  sentinel:
+    summary: >
+      Recording fix for high resolution screens.
+    fixes:
+      - description: "Recording no longer crashes on 4K screens with fractional scaling on Wayland."
+        pr: 248
+
+"0.6.0":
+  article: true
+  proctor:
+    summary: >
+      Exams dashboard and PIN logins.
+    features:
+      - description: "Exams dashboard to manage exams and start proctoring sessions."
+        pr: 236
+      - description: "Proctoring is connected to exams, sentinels join with the exam PIN."
+        pr: 239
+  sentinel:
+    summary: >
+      GStreamer rewrite with Wayland support.
+    features:
+      - description: "Join an exam with the `--pin` flag."
+        pr: 234
+      - description: "Screen recording was rewritten with GStreamer, is more robust and now supports Wayland."
+        pr: 228
+    changes:
+      - description: "Sentinel is distributed as a tarball with icons and a desktop entry."
+        pr: 231
+    fixes:
+      - description: "Runtime flags can no longer be combined with flags like `--version`."
+        pr: 241
+  server:
+    summary: >
+      Exam PINs and faster frame handling.
+    features:
+      - description: "Exams generate a PIN that sentinels use to join."
+        pr: 225
+      - description: "Teachers only see their own exams."
+        pr: 236
+    performance:
+      - description: "Frame handling is faster and thread safe."
+        pr: 202
+
+"0.5.0":
+  article: true
+  proctor:
+    summary: >
+      Login with your school account and a big screen view.
+    features:
+      - description: "Teachers log in with their school account."
+        pr: 179
+      - description: "Clicking a screen shows it enlarged in high quality."
+        pr: 180
+      - "Student names are shown under their screen."
+  sentinel:
+    summary: >
+      Students log in with their school account.
+    features:
+      - description: "Students log in with their school account."
+        pr: 160
+      - description: "Show project and third-party licenses with `--licenses`."
+        pr: 161
+      - description: "Sentinel is available for ARM."
+        pr: 148
+      - description: "Sentinel can be installed from the AUR."
+        pr: 185
+    performance:
+      - description: "Screens are sent as JPEG instead of PNG, which uses much less bandwidth."
+        pr: 172
+  server:
+    summary: >
+      Users are now managed.
+    features:
+      - description: "Teachers and students are authenticated with their school account."
+        pr: 167
+    security:
+      - description: "Students can no longer connect as proctors."
+        pr: 174
+
+"0.4.0":
+  article: true
+  proctor:
+    summary: >
+      Watch 6 sentinels at the same time.
+    features:
+      - description: "The proctor shows a grid of 3x2 sentinels with pagination."
+        pr: 138
+    fixes:
+      - description: "Switching sentinels no longer keeps receiving frames from the previous one."
+        pr: 132
+  sentinel:
+    summary: >
+      Faster screen capture and an apt repository.
+    features:
+      - description: "Sentinel can be installed from the Franklyn apt repository."
+        pr: 133
+    changes:
+      - description: "Screen capture is now much faster and uses the screen recording API."
+        pr: 116
+      - description: "Docker images and the apt repository now have two channels: stable and dev."
+        pr: 126
+    fixes:
+      - "Sentinel no longer deadlocks on the first frame."
+      - description: "Connections to secure websockets now use TLS."
+        pr: 125
+  server:
+    summary: >
+      Larger frames are accepted.
+    fixes:
+      - description: "Server no longer complains about the max frame size for websockets."
+        pr: 140
+
+"0.2.0":
+  article: true
+  proctor:
+    summary: >
+      Watch a student's screen live.
+    features:
+      - description: "Select a connected sentinel and watch its screen live."
+        pr: 108
+  sentinel:
+    summary: >
+      Sentinel sends its screen to the server.
+    features:
+      - description: "Sentinel connects to the server and sends a new screenshot every second."
+        pr: 105
+    fixes:
+      - description: "The server no longer closes the connection because of corrupted websocket frames."
+        pr: 107
+  server:
+    summary: >
+      Server connects sentinels and proctors.
+    features:
+      - description: "Screens are relayed from sentinels to proctors over websockets."
+        pr: 103
+    changes:
+      - description: "Server was rewritten from Kotlin to Java."
+        pr: 90
+    fixes:
+      - description: "Server creates its database schema on a fresh database."
+        pr: 78
+
+"0.1.0":
+  article: true
+  proctor:
+    summary: >
+      First version of the proctor.
+    features:
+      - description: "Teachers can create and list tests."
+        pr: 64
+      - description: "Proctor is shipped as a Docker image."
+        pr: 48
+  sentinel:
+    summary: >
+      First version of the sentinel.
+    features:
+      - description: "Sentinel is available as a .deb for Linux in every GitHub release."
+        pr: 53
+  server:
+    summary: >
+      First version of the server.
+    features:
+      - description: "Tests are stored per teacher."
+        pr: 60
+      - description: "Server is shipped as a Docker image."
+        pr: 45
+    fixes:
+      - description: "Test data is returned without internal database fields."
+        pr: 63

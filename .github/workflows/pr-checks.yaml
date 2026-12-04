@@ -58,6 +58,21 @@ jobs:
             protobuf:
               - 'protobuf/**'
 
+  broom-checks:
+    name: 🧹 Broom Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: ❄️ Setup Nix
+        uses: ./.github/actions/setup-nix
+        with:
+          cachix_auth_token: ${{ secrets.CACHIX_AUTH_TOKEN_V2 }}
+
+      - name: 📝 Check Changelog Schema
+        run: |
+          nix build .#changelog-check
+
   build-proctor:
     name: 🏗️ Build Proctor
     needs: changes
@@ -174,6 +189,7 @@ jobs:
     name: ☑️ Combined PR Check
     needs:
       - changes
+      - broom-checks
       - build-proctor
       - build-server
       - build-sentinel
@@ -186,6 +202,7 @@ jobs:
             [build-proctor]="${{ needs.build-proctor.result }}"
             [build-server]="${{ needs.build-server.result }}"
             [build-sentinel]="${{ needs.build-sentinel.result }}"
+            [broom-checks]="${{ needs.broom-checks.result }}"
           )
 
           echo "| Job | Result |" >> "$GITHUB_STEP_SUMMARY"
