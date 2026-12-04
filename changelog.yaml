@@ -1,3 +1,13 @@
+"0.10.2":
+  proctor:
+    features:
+      - description: "You can now see the changelogs under your Profile dropdown."
+        pr: 477
+  sentinel:
+    features:
+      - description: "You can now see the changelogs using the `--changelog` flag."
+        pr: 477
+
 "0.10.1":
   proctor:
     summary: >
