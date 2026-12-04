@@ -202,6 +202,7 @@ jobs:
             [build-proctor]="${{ needs.build-proctor.result }}"
             [build-server]="${{ needs.build-server.result }}"
             [build-sentinel]="${{ needs.build-sentinel.result }}"
+            [broom-checks]="${{ needs.broom-checks.result }}"
           )
 
           echo "| Job | Result |" >> "$GITHUB_STEP_SUMMARY"
