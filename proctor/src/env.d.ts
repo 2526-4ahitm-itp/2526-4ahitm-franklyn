@@ -17,7 +17,7 @@ type ChangelogEntry = string | { description: string; pr?: number }
 type ChangelogSection = {
   summary?: string,
 } & Record<string, ChangelogEntry[] | string | undefined>
-type Changelog = Record<string, { lts?: boolean } & Partial<Record<ChangelogComponent, ChangelogSection>>>
+type Changelog = Record<string, { lts?: boolean; article?: boolean } & Partial<Record<ChangelogComponent, ChangelogSection>>>
 
 // Injected at build time by Vite's `define` (see vite.config.ts).
 // eslint-disable-next-line @typescript-eslint/naming-convention

@@ -24,6 +24,8 @@ const releases = Object.entries(__APP_CHANGELOG__).flatMap(([version, release]) 
     {
       version,
       summary,
+      article: release.article === true,
+      lts: release.lts === true,
       sections: Object.entries(sections).filter(
         (entry): entry is [string, ChangelogEntry[]] =>
           Array.isArray(entry[1]) && entry[1].length > 0,
@@ -72,9 +74,13 @@ function releaseUrl(version: string) {
       <p v-if="releases.length === 0" class="changelog-empty">{{ t('changelog.empty') }}</p>
 
       <article v-for="release in releases" :key="release.version" class="changelog-release">
-        <h3 class="changelog-version">{{ release.version }}</h3>
+        <h3 class="changelog-version">
+          {{ release.version }}
+          <span v-if="release.lts" class="changelog-lts">{{ t('changelog.lts') }}</span>
+        </h3>
         <p v-if="release.summary" class="changelog-summary">{{ release.summary }}</p>
         <a
+          v-if="release.article"
           :href="releaseUrl(release.version)"
           class="changelog-read-more"
           target="_blank"
@@ -198,10 +204,25 @@ function releaseUrl(version: string) {
 }
 
 .changelog-version {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   font-size: 1.15rem;
   font-weight: 600;
   color: var(--text-primary);
+}
+
+.changelog-lts {
+  padding: 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: color-mix(in srgb, var(--primary) 85%, var(--text-primary));
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.6;
 }
 
 .changelog-summary {
@@ -267,6 +288,7 @@ function releaseUrl(version: string) {
 .changelog-pr {
   margin-left: var(--space-1);
   color: var(--text-tertiary);
+  white-space: nowrap;
 }
 
 .changelog-pr a {

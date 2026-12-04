@@ -4,8 +4,8 @@
   "propertyNames": { "pattern": "^\\d+\\.\\d+\\.\\d+$" },
   "additionalProperties": {
     "type": "object",
-    "properties": { "lts": { "type": "boolean" } },
-    "propertyNames": { "enum": ["lts", "proctor", "sentinel", "server"] },
+    "properties": { "lts": { "type": "boolean" }, "article": { "type": "boolean" } },
+    "propertyNames": { "enum": ["lts", "article", "proctor", "sentinel", "server"] },
     "additionalProperties": {
       "type": "object",
       "properties": { 

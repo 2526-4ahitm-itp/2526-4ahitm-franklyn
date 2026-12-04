@@ -36,6 +36,7 @@
         pr: 458
 
 "0.10.0":
+  article: true
   sentinel:
     summary: >
       Windows graphical installer and more stable screen recording.
@@ -130,6 +131,7 @@
         pr: 366
 
 "0.9.0":
+  article: true
   sentinel:
     summary: >
       Intuitive Sentinel CLI and layered configuration system.
@@ -141,6 +143,7 @@
         pr: 354
 
 "0.8.0":
+  article: true
   proctor:
     summary: >
       Video downloads, German translation and markdown in notice banners.
@@ -161,6 +164,7 @@
         pr: 326
 
 "0.7.0":
+  article: true
   proctor:
     summary: >
       Notice banners and a settings page.
@@ -180,6 +184,7 @@
         pr: 391
 
 "0.6.3":
+  article: true
   lts: true
 
 "0.6.2":
@@ -205,6 +210,7 @@
         pr: 248
 
 "0.6.0":
+  article: true
   proctor:
     summary: >
       Exams dashboard and PIN logins.
@@ -240,6 +246,7 @@
         pr: 202
 
 "0.5.0":
+  article: true
   proctor:
     summary: >
       Login with your school account and a big screen view.
@@ -275,6 +282,7 @@
         pr: 174
 
 "0.4.0":
+  article: true
   proctor:
     summary: >
       Watch 6 sentinels at the same time.
@@ -307,6 +315,7 @@
         pr: 140
 
 "0.2.0":
+  article: true
   proctor:
     summary: >
       Watch a student's screen live.
@@ -336,6 +345,7 @@
         pr: 78
 
 "0.1.0":
+  article: true
   proctor:
     summary: >
       First version of the proctor.
