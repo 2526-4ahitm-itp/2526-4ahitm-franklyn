@@ -64,7 +64,7 @@ function releaseUrl(version: string) {
       </div>
       <div class="changelog-info-item">
         <dt>{{ t('changelog.lts') }}</dt>
-        <dd>{{ isLts ? t('changelog.yes') : t('changelog.no') }}</dd>
+        <dd>{{ isLts ? t('common.yes') : t('common.no') }}</dd>
       </div>
     </dl>
 

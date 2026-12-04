@@ -6,6 +6,8 @@
     "edit": "Edit",
     "create": "Create",
     "close": "Close",
+    "yes": "Yes",
+    "no": "No",
     "email": "Email",
     "loading": "Loading...",
     "unavailable": "Unavailable",
@@ -21,8 +23,6 @@
     "development": "Development",
     "production": "Production",
     "lts": "LTS",
-    "yes": "Yes",
-    "no": "No",
     "read_more": "Read more"
   },
   "nav": {

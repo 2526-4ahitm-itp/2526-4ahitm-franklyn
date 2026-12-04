@@ -6,6 +6,8 @@
     "edit": "Bearbeiten",
     "create": "Erstellen",
     "close": "Schließen",
+    "yes": "Ja",
+    "no": "Nein",
     "email": "Email",
     "loading": "Lade...",
     "unavailable": "Nicht verfügbar",
@@ -14,16 +16,14 @@
     "dismiss_notice": "Benachrichtigung schließen"
   },
   "changelog": {
-    "title": "Über",
+    "title": "Info",
     "empty": "Noch keine Änderungen.",
     "version": "Version",
     "build": "Build",
     "development": "Entwicklung",
     "production": "Produktion",
     "lts": "LTS",
-    "yes": "Ja",
-    "no": "Nein",
-    "read_more": "Mehr lesen"
+    "read_more": "Weiterlesen"
   },
   "nav": {
     "open_settings": "Einstellungen",
@@ -31,7 +31,7 @@
     "admin": "Admin",
     "logo_alt": "Franklyn Logo",
     "homepage": "Startseite",
-    "about": "Über"
+    "about": "Info"
   },
   "exams": {
     "all": "Alle",
