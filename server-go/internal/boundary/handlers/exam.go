@@ -9,12 +9,12 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/util"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
 	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/common/v1"
 	examv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/exam/v1"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/util"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/service"
 	"github.com/google/uuid"
 	"github.com/jackc/pgerrcode"
@@ -25,13 +25,12 @@ import (
 
 type ExamService struct {
 	logger *slog.Logger
-	q      *db.Queries
 	pool   *pgxpool.Pool
 	cfg    *config.Config
 }
 
-func NewExamService(logger *slog.Logger, q *db.Queries, pool *pgxpool.Pool, cfg *config.Config) *ExamService {
-	return &ExamService{logger, q, pool, cfg}
+func NewExamService(logger *slog.Logger, pool *pgxpool.Pool, cfg *config.Config) *ExamService {
+	return &ExamService{logger, pool, cfg}
 }
 
 func mapDbExamToProtoExam(dbExam *db.FrExam) (*commonv1.Exam, error) {

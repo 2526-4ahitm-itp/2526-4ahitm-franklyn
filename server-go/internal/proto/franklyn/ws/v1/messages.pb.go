@@ -28,6 +28,7 @@ type ServerToSentinel struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to PayloadOneof:
 	//
+	//	*ServerToSentinel_Error
 	//	*ServerToSentinel_RegisterApprove
 	//	*ServerToSentinel_RegisterReject
 	PayloadOneof  isServerToSentinel_PayloadOneof `protobuf_oneof:"payload_oneof"`
@@ -72,6 +73,15 @@ func (x *ServerToSentinel) GetPayloadOneof() isServerToSentinel_PayloadOneof {
 	return nil
 }
 
+func (x *ServerToSentinel) GetError() *Error {
+	if x != nil {
+		if x, ok := x.PayloadOneof.(*ServerToSentinel_Error); ok {
+			return x.Error
+		}
+	}
+	return nil
+}
+
 func (x *ServerToSentinel) GetRegisterApprove() *RegisterApprove {
 	if x != nil {
 		if x, ok := x.PayloadOneof.(*ServerToSentinel_RegisterApprove); ok {
@@ -94,13 +104,19 @@ type isServerToSentinel_PayloadOneof interface {
 	isServerToSentinel_PayloadOneof()
 }
 
+type ServerToSentinel_Error struct {
+	Error *Error `protobuf:"bytes,1,opt,name=error,proto3,oneof"`
+}
+
 type ServerToSentinel_RegisterApprove struct {
-	RegisterApprove *RegisterApprove `protobuf:"bytes,1,opt,name=register_approve,json=registerApprove,proto3,oneof"`
+	RegisterApprove *RegisterApprove `protobuf:"bytes,2,opt,name=register_approve,json=registerApprove,proto3,oneof"`
 }
 
 type ServerToSentinel_RegisterReject struct {
-	RegisterReject *RegisterReject `protobuf:"bytes,2,opt,name=register_reject,json=registerReject,proto3,oneof"`
+	RegisterReject *RegisterReject `protobuf:"bytes,3,opt,name=register_reject,json=registerReject,proto3,oneof"`
 }
+
+func (*ServerToSentinel_Error) isServerToSentinel_PayloadOneof() {}
 
 func (*ServerToSentinel_RegisterApprove) isServerToSentinel_PayloadOneof() {}
 
@@ -111,6 +127,7 @@ type ServerToProctor struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to PayloadOneof:
 	//
+	//	*ServerToProctor_Error
 	//	*ServerToProctor_RegisterApprove
 	//	*ServerToProctor_RegisterReject
 	PayloadOneof  isServerToProctor_PayloadOneof `protobuf_oneof:"payload_oneof"`
@@ -155,6 +172,15 @@ func (x *ServerToProctor) GetPayloadOneof() isServerToProctor_PayloadOneof {
 	return nil
 }
 
+func (x *ServerToProctor) GetError() *Error {
+	if x != nil {
+		if x, ok := x.PayloadOneof.(*ServerToProctor_Error); ok {
+			return x.Error
+		}
+	}
+	return nil
+}
+
 func (x *ServerToProctor) GetRegisterApprove() *RegisterApprove {
 	if x != nil {
 		if x, ok := x.PayloadOneof.(*ServerToProctor_RegisterApprove); ok {
@@ -177,13 +203,19 @@ type isServerToProctor_PayloadOneof interface {
 	isServerToProctor_PayloadOneof()
 }
 
+type ServerToProctor_Error struct {
+	Error *Error `protobuf:"bytes,1,opt,name=error,proto3,oneof"`
+}
+
 type ServerToProctor_RegisterApprove struct {
-	RegisterApprove *RegisterApprove `protobuf:"bytes,1,opt,name=register_approve,json=registerApprove,proto3,oneof"`
+	RegisterApprove *RegisterApprove `protobuf:"bytes,2,opt,name=register_approve,json=registerApprove,proto3,oneof"`
 }
 
 type ServerToProctor_RegisterReject struct {
-	RegisterReject *RegisterReject `protobuf:"bytes,2,opt,name=register_reject,json=registerReject,proto3,oneof"`
+	RegisterReject *RegisterReject `protobuf:"bytes,3,opt,name=register_reject,json=registerReject,proto3,oneof"`
 }
+
+func (*ServerToProctor_Error) isServerToProctor_PayloadOneof() {}
 
 func (*ServerToProctor_RegisterApprove) isServerToProctor_PayloadOneof() {}
 
@@ -194,6 +226,7 @@ type SentinelToServer struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to PayloadOneof:
 	//
+	//	*SentinelToServer_Error
 	//	*SentinelToServer_Register
 	PayloadOneof  isSentinelToServer_PayloadOneof `protobuf_oneof:"payload_oneof"`
 	unknownFields protoimpl.UnknownFields
@@ -237,6 +270,15 @@ func (x *SentinelToServer) GetPayloadOneof() isSentinelToServer_PayloadOneof {
 	return nil
 }
 
+func (x *SentinelToServer) GetError() *Error {
+	if x != nil {
+		if x, ok := x.PayloadOneof.(*SentinelToServer_Error); ok {
+			return x.Error
+		}
+	}
+	return nil
+}
+
 func (x *SentinelToServer) GetRegister() *Register {
 	if x != nil {
 		if x, ok := x.PayloadOneof.(*SentinelToServer_Register); ok {
@@ -250,9 +292,15 @@ type isSentinelToServer_PayloadOneof interface {
 	isSentinelToServer_PayloadOneof()
 }
 
-type SentinelToServer_Register struct {
-	Register *Register `protobuf:"bytes,1,opt,name=register,proto3,oneof"`
+type SentinelToServer_Error struct {
+	Error *Error `protobuf:"bytes,1,opt,name=error,proto3,oneof"`
 }
+
+type SentinelToServer_Register struct {
+	Register *Register `protobuf:"bytes,2,opt,name=register,proto3,oneof"`
+}
+
+func (*SentinelToServer_Error) isSentinelToServer_PayloadOneof() {}
 
 func (*SentinelToServer_Register) isSentinelToServer_PayloadOneof() {}
 
@@ -261,6 +309,7 @@ type ProctorToServer struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to PayloadOneof:
 	//
+	//	*ProctorToServer_Error
 	//	*ProctorToServer_Register
 	PayloadOneof  isProctorToServer_PayloadOneof `protobuf_oneof:"payload_oneof"`
 	unknownFields protoimpl.UnknownFields
@@ -304,6 +353,15 @@ func (x *ProctorToServer) GetPayloadOneof() isProctorToServer_PayloadOneof {
 	return nil
 }
 
+func (x *ProctorToServer) GetError() *Error {
+	if x != nil {
+		if x, ok := x.PayloadOneof.(*ProctorToServer_Error); ok {
+			return x.Error
+		}
+	}
+	return nil
+}
+
 func (x *ProctorToServer) GetRegister() *Register {
 	if x != nil {
 		if x, ok := x.PayloadOneof.(*ProctorToServer_Register); ok {
@@ -317,9 +375,15 @@ type isProctorToServer_PayloadOneof interface {
 	isProctorToServer_PayloadOneof()
 }
 
-type ProctorToServer_Register struct {
-	Register *Register `protobuf:"bytes,1,opt,name=register,proto3,oneof"`
+type ProctorToServer_Error struct {
+	Error *Error `protobuf:"bytes,1,opt,name=error,proto3,oneof"`
 }
+
+type ProctorToServer_Register struct {
+	Register *Register `protobuf:"bytes,2,opt,name=register,proto3,oneof"`
+}
+
+func (*ProctorToServer_Error) isProctorToServer_PayloadOneof() {}
 
 func (*ProctorToServer_Register) isProctorToServer_PayloadOneof() {}
 
@@ -628,24 +692,80 @@ func (x *Session) GetLastSeen() *timestamppb.Timestamp {
 	return nil
 }
 
+type Error struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          int32                  `protobuf:"varint,1,opt,name=code,proto3" json:"code,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Error) Reset() {
+	*x = Error{}
+	mi := &file_franklyn_ws_v1_messages_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Error) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Error) ProtoMessage() {}
+
+func (x *Error) ProtoReflect() protoreflect.Message {
+	mi := &file_franklyn_ws_v1_messages_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Error.ProtoReflect.Descriptor instead.
+func (*Error) Descriptor() ([]byte, []int) {
+	return file_franklyn_ws_v1_messages_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *Error) GetCode() int32 {
+	if x != nil {
+		return x.Code
+	}
+	return 0
+}
+
+func (x *Error) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 var File_franklyn_ws_v1_messages_proto protoreflect.FileDescriptor
 
 const file_franklyn_ws_v1_messages_proto_rawDesc = "" +
 	"\n" +
-	"\x1dfranklyn/ws/v1/messages.proto\x12\x0efranklyn.ws.v1\x1a\x1ffranklyn/common/v1/common.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbc\x01\n" +
-	"\x10ServerToSentinel\x12L\n" +
-	"\x10register_approve\x18\x01 \x01(\v2\x1f.franklyn.ws.v1.RegisterApproveH\x00R\x0fregisterApprove\x12I\n" +
-	"\x0fregister_reject\x18\x02 \x01(\v2\x1e.franklyn.ws.v1.RegisterRejectH\x00R\x0eregisterRejectB\x0f\n" +
-	"\rpayload_oneof\"\xbb\x01\n" +
-	"\x0fServerToProctor\x12L\n" +
-	"\x10register_approve\x18\x01 \x01(\v2\x1f.franklyn.ws.v1.RegisterApproveH\x00R\x0fregisterApprove\x12I\n" +
-	"\x0fregister_reject\x18\x02 \x01(\v2\x1e.franklyn.ws.v1.RegisterRejectH\x00R\x0eregisterRejectB\x0f\n" +
-	"\rpayload_oneof\"[\n" +
-	"\x10SentinelToServer\x126\n" +
-	"\bregister\x18\x01 \x01(\v2\x18.franklyn.ws.v1.RegisterH\x00R\bregisterB\x0f\n" +
-	"\rpayload_oneof\"Z\n" +
-	"\x0fProctorToServer\x126\n" +
-	"\bregister\x18\x01 \x01(\v2\x18.franklyn.ws.v1.RegisterH\x00R\bregisterB\x0f\n" +
+	"\x1dfranklyn/ws/v1/messages.proto\x12\x0efranklyn.ws.v1\x1a\x1ffranklyn/common/v1/common.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xeb\x01\n" +
+	"\x10ServerToSentinel\x12-\n" +
+	"\x05error\x18\x01 \x01(\v2\x15.franklyn.ws.v1.ErrorH\x00R\x05error\x12L\n" +
+	"\x10register_approve\x18\x02 \x01(\v2\x1f.franklyn.ws.v1.RegisterApproveH\x00R\x0fregisterApprove\x12I\n" +
+	"\x0fregister_reject\x18\x03 \x01(\v2\x1e.franklyn.ws.v1.RegisterRejectH\x00R\x0eregisterRejectB\x0f\n" +
+	"\rpayload_oneof\"\xea\x01\n" +
+	"\x0fServerToProctor\x12-\n" +
+	"\x05error\x18\x01 \x01(\v2\x15.franklyn.ws.v1.ErrorH\x00R\x05error\x12L\n" +
+	"\x10register_approve\x18\x02 \x01(\v2\x1f.franklyn.ws.v1.RegisterApproveH\x00R\x0fregisterApprove\x12I\n" +
+	"\x0fregister_reject\x18\x03 \x01(\v2\x1e.franklyn.ws.v1.RegisterRejectH\x00R\x0eregisterRejectB\x0f\n" +
+	"\rpayload_oneof\"\x8a\x01\n" +
+	"\x10SentinelToServer\x12-\n" +
+	"\x05error\x18\x01 \x01(\v2\x15.franklyn.ws.v1.ErrorH\x00R\x05error\x126\n" +
+	"\bregister\x18\x02 \x01(\v2\x18.franklyn.ws.v1.RegisterH\x00R\bregisterB\x0f\n" +
+	"\rpayload_oneof\"\x89\x01\n" +
+	"\x0fProctorToServer\x12-\n" +
+	"\x05error\x18\x01 \x01(\v2\x15.franklyn.ws.v1.ErrorH\x00R\x05error\x126\n" +
+	"\bregister\x18\x02 \x01(\v2\x18.franklyn.ws.v1.RegisterH\x00R\bregisterB\x0f\n" +
 	"\rpayload_oneof\".\n" +
 	"\bRegister\x12\x10\n" +
 	"\x03jwt\x18\x01 \x01(\tR\x03jwt\x12\x10\n" +
@@ -666,7 +786,10 @@ const file_franklyn_ws_v1_messages_proto_rawDesc = "" +
 	"\n" +
 	"session_id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\tsessionId\x127\n" +
 	"\tjoined_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bjoinedAt\x127\n" +
-	"\tlast_seen\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\blastSeenB\xd8\x01\n" +
+	"\tlast_seen\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\blastSeen\"5\n" +
+	"\x05Error\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\x05R\x04code\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessageB\xd8\x01\n" +
 	"\x12com.franklyn.ws.v1B\rMessagesProtoP\x01ZYgithub.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/ws/v1;wsv1\xa2\x02\x03FWX\xaa\x02\x0eFranklyn.Ws.V1\xca\x02\x0eFranklyn\\Ws\\V1\xe2\x02\x1aFranklyn\\Ws\\V1\\GPBMetadata\xea\x02\x10Franklyn::Ws::V1b\x06proto3"
 
 var (
@@ -681,7 +804,7 @@ func file_franklyn_ws_v1_messages_proto_rawDescGZIP() []byte {
 	return file_franklyn_ws_v1_messages_proto_rawDescData
 }
 
-var file_franklyn_ws_v1_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_franklyn_ws_v1_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_franklyn_ws_v1_messages_proto_goTypes = []any{
 	(*ServerToSentinel)(nil),      // 0: franklyn.ws.v1.ServerToSentinel
 	(*ServerToProctor)(nil),       // 1: franklyn.ws.v1.ServerToProctor
@@ -693,26 +816,31 @@ var file_franklyn_ws_v1_messages_proto_goTypes = []any{
 	(*Thumbnail)(nil),             // 7: franklyn.ws.v1.Thumbnail
 	(*UpdateSessions)(nil),        // 8: franklyn.ws.v1.UpdateSessions
 	(*Session)(nil),               // 9: franklyn.ws.v1.Session
-	(*v1.UUID)(nil),               // 10: franklyn.common.v1.UUID
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
+	(*Error)(nil),                 // 10: franklyn.ws.v1.Error
+	(*v1.UUID)(nil),               // 11: franklyn.common.v1.UUID
+	(*timestamppb.Timestamp)(nil), // 12: google.protobuf.Timestamp
 }
 var file_franklyn_ws_v1_messages_proto_depIdxs = []int32{
-	5,  // 0: franklyn.ws.v1.ServerToSentinel.register_approve:type_name -> franklyn.ws.v1.RegisterApprove
-	6,  // 1: franklyn.ws.v1.ServerToSentinel.register_reject:type_name -> franklyn.ws.v1.RegisterReject
-	5,  // 2: franklyn.ws.v1.ServerToProctor.register_approve:type_name -> franklyn.ws.v1.RegisterApprove
-	6,  // 3: franklyn.ws.v1.ServerToProctor.register_reject:type_name -> franklyn.ws.v1.RegisterReject
-	4,  // 4: franklyn.ws.v1.SentinelToServer.register:type_name -> franklyn.ws.v1.Register
-	4,  // 5: franklyn.ws.v1.ProctorToServer.register:type_name -> franklyn.ws.v1.Register
-	10, // 6: franklyn.ws.v1.Thumbnail.session_id:type_name -> franklyn.common.v1.UUID
-	9,  // 7: franklyn.ws.v1.UpdateSessions.sessions:type_name -> franklyn.ws.v1.Session
-	10, // 8: franklyn.ws.v1.Session.session_id:type_name -> franklyn.common.v1.UUID
-	11, // 9: franklyn.ws.v1.Session.joined_at:type_name -> google.protobuf.Timestamp
-	11, // 10: franklyn.ws.v1.Session.last_seen:type_name -> google.protobuf.Timestamp
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	10, // 0: franklyn.ws.v1.ServerToSentinel.error:type_name -> franklyn.ws.v1.Error
+	5,  // 1: franklyn.ws.v1.ServerToSentinel.register_approve:type_name -> franklyn.ws.v1.RegisterApprove
+	6,  // 2: franklyn.ws.v1.ServerToSentinel.register_reject:type_name -> franklyn.ws.v1.RegisterReject
+	10, // 3: franklyn.ws.v1.ServerToProctor.error:type_name -> franklyn.ws.v1.Error
+	5,  // 4: franklyn.ws.v1.ServerToProctor.register_approve:type_name -> franklyn.ws.v1.RegisterApprove
+	6,  // 5: franklyn.ws.v1.ServerToProctor.register_reject:type_name -> franklyn.ws.v1.RegisterReject
+	10, // 6: franklyn.ws.v1.SentinelToServer.error:type_name -> franklyn.ws.v1.Error
+	4,  // 7: franklyn.ws.v1.SentinelToServer.register:type_name -> franklyn.ws.v1.Register
+	10, // 8: franklyn.ws.v1.ProctorToServer.error:type_name -> franklyn.ws.v1.Error
+	4,  // 9: franklyn.ws.v1.ProctorToServer.register:type_name -> franklyn.ws.v1.Register
+	11, // 10: franklyn.ws.v1.Thumbnail.session_id:type_name -> franklyn.common.v1.UUID
+	9,  // 11: franklyn.ws.v1.UpdateSessions.sessions:type_name -> franklyn.ws.v1.Session
+	11, // 12: franklyn.ws.v1.Session.session_id:type_name -> franklyn.common.v1.UUID
+	12, // 13: franklyn.ws.v1.Session.joined_at:type_name -> google.protobuf.Timestamp
+	12, // 14: franklyn.ws.v1.Session.last_seen:type_name -> google.protobuf.Timestamp
+	15, // [15:15] is the sub-list for method output_type
+	15, // [15:15] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_franklyn_ws_v1_messages_proto_init() }
@@ -721,17 +849,21 @@ func file_franklyn_ws_v1_messages_proto_init() {
 		return
 	}
 	file_franklyn_ws_v1_messages_proto_msgTypes[0].OneofWrappers = []any{
+		(*ServerToSentinel_Error)(nil),
 		(*ServerToSentinel_RegisterApprove)(nil),
 		(*ServerToSentinel_RegisterReject)(nil),
 	}
 	file_franklyn_ws_v1_messages_proto_msgTypes[1].OneofWrappers = []any{
+		(*ServerToProctor_Error)(nil),
 		(*ServerToProctor_RegisterApprove)(nil),
 		(*ServerToProctor_RegisterReject)(nil),
 	}
 	file_franklyn_ws_v1_messages_proto_msgTypes[2].OneofWrappers = []any{
+		(*SentinelToServer_Error)(nil),
 		(*SentinelToServer_Register)(nil),
 	}
 	file_franklyn_ws_v1_messages_proto_msgTypes[3].OneofWrappers = []any{
+		(*ProctorToServer_Error)(nil),
 		(*ProctorToServer_Register)(nil),
 	}
 	type x struct{}
@@ -740,7 +872,7 @@ func file_franklyn_ws_v1_messages_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_franklyn_ws_v1_messages_proto_rawDesc), len(file_franklyn_ws_v1_messages_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

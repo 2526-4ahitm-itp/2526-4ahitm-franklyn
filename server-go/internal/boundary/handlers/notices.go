@@ -8,12 +8,12 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/util"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
 	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/common/v1"
 	noticev1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/notice/v1"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/util"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -21,13 +21,12 @@ import (
 
 type NoticeService struct {
 	logger *slog.Logger
-	q      *db.Queries
 	pool   *pgxpool.Pool
 	cfg    *config.Config
 }
 
-func NewNoticeService(logger *slog.Logger, q *db.Queries, pool *pgxpool.Pool, cfg *config.Config) *NoticeService {
-	return &NoticeService{logger, q, pool, cfg}
+func NewNoticeService(logger *slog.Logger, pool *pgxpool.Pool, cfg *config.Config) *NoticeService {
+	return &NoticeService{logger, pool, cfg}
 }
 
 // The id is not mapped, only the fields: content, type, start_time and end_time

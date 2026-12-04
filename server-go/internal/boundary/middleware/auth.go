@@ -51,7 +51,7 @@ func User(ctx context.Context) (*db.FrUser, error) {
 	return token, nil
 }
 
-func NewAuthInterceptor(cfg *config.Config, q *db.Queries, logger *slog.Logger, oidc *service.OIDC) connect.ServerInterceptor {
+func NewAuthInterceptor(cfg *config.Config, logger *slog.Logger, oidc *service.OIDC) connect.ServerInterceptor {
 	return func(next connect.ServerFunc) connect.ServerFunc {
 		return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
 			info, ok := connect.CallInfoForServerContext(ctx)

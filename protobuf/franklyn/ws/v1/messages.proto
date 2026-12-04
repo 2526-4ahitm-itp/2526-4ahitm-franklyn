@@ -8,30 +8,34 @@ import "google/protobuf/timestamp.proto";
 // message being sent from the server to the sentinel
 message ServerToSentinel {
   oneof payload_oneof {
-    RegisterApprove register_approve = 1;
-    RegisterReject register_reject = 2;
+    Error error = 1;
+    RegisterApprove register_approve = 2;
+    RegisterReject register_reject = 3;
   }
 }
 
 // message being sent from the server to the proctor
 message ServerToProctor {
   oneof payload_oneof {
-    RegisterApprove register_approve = 1;
-    RegisterReject register_reject = 2;
+    Error error = 1;
+    RegisterApprove register_approve = 2;
+    RegisterReject register_reject = 3;
   }
 }
 
 // message being sent from the sentinel to the server
 message SentinelToServer {
   oneof payload_oneof {
-    Register register = 1;
+    Error error = 1;
+    Register register = 2;
   }
 }
 
 // message being sent from the proctor to the server
 message ProctorToServer {
   oneof payload_oneof {
-    Register register = 1;
+    Error error = 1;
+    Register register = 2;
   }
 }
 
@@ -63,4 +67,9 @@ message Session {
   franklyn.common.v1.UUID session_id = 1;
   google.protobuf.Timestamp joined_at = 2;
   google.protobuf.Timestamp last_seen = 3;
+}
+
+message Error {
+  int32 code = 1;
+  string message = 2;
 }

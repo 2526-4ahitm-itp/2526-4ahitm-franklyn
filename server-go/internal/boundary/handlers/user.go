@@ -5,24 +5,23 @@ import (
 	"log/slog"
 
 	"connectrpc.com/connect/v2"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
 	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/common/v1"
 	userv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/user/v1"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/service"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type UserService struct {
 	logger *slog.Logger
-	q      *db.Queries
 	pool   *pgxpool.Pool
 	cfg    *config.Config
 }
 
-func NewUserService(logger *slog.Logger, q *db.Queries, pool *pgxpool.Pool, cfg *config.Config) *UserService {
-	return &UserService{logger, q, pool, cfg}
+func NewUserService(logger *slog.Logger, pool *pgxpool.Pool, cfg *config.Config) *UserService {
+	return &UserService{logger, pool, cfg}
 }
 
 func mapDbUserToProtoUser(dbUser *db.FrUser) (*commonv1.User, error) {

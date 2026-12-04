@@ -18,9 +18,9 @@ import (
 	"time"
 
 	"charm.land/log/v2"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/service"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/errgroup"

@@ -9,14 +9,14 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"connectrpc.com/grpcreflect/v2"
 	"connectrpc.com/validate"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/handlers"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/exam/v1/examv1connect"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/notice/v1/noticev1connect"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/settings/v1/settingsv1connect"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/user/v1/userv1connect"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/handlers"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/service"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -38,20 +38,25 @@ func NewServer(
 
 	server := connect.NewServer(
 		validate.NewServerInterceptor(),
-		middleware.NewAuthInterceptor(cfg, q, logger, oidc),
+		middleware.NewAuthInterceptor(cfg, logger, oidc),
 	)
 
-	examv1connect.RegisterExamServiceHandler(server, handlers.NewExamService(logger, q, pool, cfg))
-	settingsv1connect.RegisterSettingsServiceHandler(server, handlers.NewSettingsService(logger, q, pool, cfg))
-	userv1connect.RegisterUserServiceHandler(server, handlers.NewUserService(logger, q, pool, cfg))
-	noticev1connect.RegisterNoticeServiceHandler(server, handlers.NewNoticeService(logger, q, pool, cfg))
+	examv1connect.RegisterExamServiceHandler(server, handlers.NewExamService(logger, pool, cfg))
+	settingsv1connect.RegisterSettingsServiceHandler(server, handlers.NewSettingsService(logger, pool, cfg))
+	userv1connect.RegisterUserServiceHandler(server, handlers.NewUserService(logger, pool, cfg))
+	noticev1connect.RegisterNoticeServiceHandler(server, handlers.NewNoticeService(logger, pool, cfg))
 
 	if cfg.Dev {
 		grpcreflect.Register(server)
 	}
 
 	mux := http.NewServeMux()
+
 	connecthttp.Mount(mux, server)
+
+	mux.HandleFunc("/api/ws/sentinel", handlers.HandleWebsocket(cfg, logger, pool))
+	mux.HandleFunc("/api/ws/proctor", handlers.HandleWebsocket(cfg, logger, pool))
+
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		err := pool.Ping(r.Context())
 

@@ -48,11 +48,10 @@
         echo "=== GO BUILD"
         go build ./...
         echo "=== GO TEST AND COVERAGE"
-        ${frServerGoCoverage}/bin/fr-server-go-coverage
+        fr-server-go-coverage
 
         echo "=== GO LICENSE CHECK"
-        nix-store --realise ${builtins.unsafeDiscardOutputDependency
-          self'.packages.franklyn-server-go-licenses.drvPath}
+        nix build .#franklyn-server-go-licenses --no-link
 
         echo "=== GO VOLUNERABILITY CHECK"
         govulncheck ./...
@@ -64,6 +63,7 @@
 
     licenseFile = pkgs.writeText "LICENSE" project-license-text;
     allowedLicenses = [
+      "ISC"
       "MIT"
       "Apache-2.0"
       "BSD-3-Clause"
