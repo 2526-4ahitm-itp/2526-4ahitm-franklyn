@@ -1,0 +1,54 @@
+# ws_client: maintenance
+
+Interactive dev/test TUI for the server websocket (`/api/ws/sentinel`, `/api/ws/proctor`).
+Pick a role, connect, then build client->server messages field by field and send them.
+Server messages are decoded with protojson and printed above the prompt.
+It sends one binary protobuf per frame.
+
+- Run: `cd server-go/cmd/ws_client && go run . -url ws://localhost:8080 -kc http://localhost:7070/realms/franklyn`
+- `Register as` gets the jwt from the dev realm (`server-go/docker/keycloak/franklyn-realm.json`)
+  via the password grant, with the role's client id (`sentinel`, `proctor`).
+  Its user list (`devUsers`) must match the realm's users and passwords.
+- Nested Go module (own `go.mod`), so its UI deps stay out of the server module.
+  It imports the generated types from `server-go/proto` via `replace => ../..`.
+- Libraries: `charm.land/huh/v2` forms embedded in `charm.land/bubbletea/v2`
+  (pattern: huh `examples/bubbletea`), `charm.land/lipgloss/v2` (colors), `github.com/coder/websocket`, `protojson`.
+
+## How to maintain
+
+1. `git diff <synced-at> -- protobuf/franklyn/ws/v1/messages.proto`
+2. For each changed client->server oneof case: add/fix its `builder` in `main.go`
+   and its row below. Server->client messages need no code, because they are decoded generically.
+3. Update `synced-at` to the commit you synced against.
+
+## Rules for this file
+
+- It is maintenance state, not a journal. Do not log decisions, history, or reasoning.
+- Hard limit: 100 lines of written prose. The state tables below do not count towards it.
+- If something does not help the next person sync the client with the proto, leave it out.
+- UI text: this is a dev tool. Use short, direct labels, with no explanations in brackets.
+  If a label needs an explanation it is a bad label, use a better one.
+
+## State
+
+synced-at: `0bb3c4a` + uncommitted `messages.proto` changes (approve split per role, reject removed)
+
+Client -> server (each case needs a builder):
+
+| envelope         | case     | builder | fields          |
+|------------------|----------|---------|-----------------|
+| SentinelToServer | register | done    | jwt, pin        |
+| SentinelToServer | register | done    | user, pin (Register as) |
+| SentinelToServer | error    | done    | code, message   |
+| ProctorToServer  | register | done    | jwt, pin        |
+| ProctorToServer  | register | done    | user, pin (Register as) |
+| ProctorToServer  | error    | done    | code, message   |
+
+Server -> client (generic decode, no code needed):
+
+| envelope         | cases                                    |
+|------------------|------------------------------------------|
+| ServerToSentinel | error, register_approve_sentinel           |
+| ServerToProctor  | error, register_approve_proctor            |
+
+Defined but not in any envelope (nothing to do until they are): `Thumbnail`, `UpdateSessions`, `Session`.

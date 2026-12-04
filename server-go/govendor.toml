@@ -132,6 +132,11 @@ schema = 4
     hash = "sha256-GO3az7WiGcwU0OvmocwdfR5ohGRL8NbjscIaMyhAdxE="
     go = "1.18"
     packages = ["github.com/clipperhouse/uax29/v2/graphemes"]
+  [mod."github.com/coder/websocket"]
+    version = "v1.8.15"
+    hash = "sha256-6QnIQMMUSzrDXaUfO+9cl4uDh0SHizFUf4GpHmJedtk="
+    go = "1.23"
+    packages = ["github.com/coder/websocket", "github.com/coder/websocket/internal/bpool", "github.com/coder/websocket/internal/errd", "github.com/coder/websocket/internal/util", "github.com/coder/websocket/internal/wsjs"]
   [mod."github.com/containerd/errdefs"]
     version = "v1.0.0"
     hash = "sha256-wMZGoeqvRhuovYCJx0Js4P3qFCNTZ/6Atea/kNYoPMI="

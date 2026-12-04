@@ -42,6 +42,15 @@ enum ExamState {
   EXAM_STATE_ENDED = 4;
 }
 
+message ExamSession {
+  UUID id = 1;
+  UUID student_id = 2;
+  UUID exam_id = 3;
+
+  google.protobuf.Timestamp joined_at = 4;
+  google.protobuf.Timestamp last_seen = 5;
+}
+
 message UUID {
   string id = 1 [(buf.validate.field).string.uuid = true];
 }

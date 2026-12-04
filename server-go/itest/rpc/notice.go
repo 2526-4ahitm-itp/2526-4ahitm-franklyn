@@ -8,10 +8,10 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
-	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/common/v1"
-	noticev1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/notice/v1"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/notice/v1/noticev1connect"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/itest/util"
+	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/common/v1"
+	noticev1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/notice/v1"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/notice/v1/noticev1connect"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"

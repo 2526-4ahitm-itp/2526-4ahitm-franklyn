@@ -1,0 +1,18 @@
+info:
+  name: get_exam_session_by_id
+  type: grpc
+  seq: 2
+
+grpc:
+  url: grpc://{{BASE_DOMAIN}}
+  method: /franklyn.exam_session.v1.ExamSessionService/FindExamSessionById
+  methodType: unary
+  message:
+    - title: message 1
+      message: |-
+        {
+          "id": {
+            "id": "bfafa7e0-7deb-4c33-8212-6ff98ab203ee"
+          }
+        }
+  auth: inherit

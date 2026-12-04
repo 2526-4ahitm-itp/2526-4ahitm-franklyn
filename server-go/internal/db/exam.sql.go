@@ -51,38 +51,36 @@ func (q *Queries) CreateExam(ctx context.Context, arg CreateExamParams) (*FrExam
 	return &i, err
 }
 
-const findExamByTeacherId = `-- name: FindExamByTeacherId :many
-select id, teacher_id, title, pin, start_time, end_time, state, preopen_time_minutes from fr_exam
-where teacher_id = $1
+const examExists = `-- name: ExamExists :one
+select exists(select 1 from fr_exam where id = $1)
 `
 
-func (q *Queries) FindExamByTeacherId(ctx context.Context, teacherID *uuid.UUID) ([]*FrExam, error) {
-	rows, err := q.db.Query(ctx, findExamByTeacherId, teacherID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []*FrExam{}
-	for rows.Next() {
-		var i FrExam
-		if err := rows.Scan(
-			&i.ID,
-			&i.TeacherID,
-			&i.Title,
-			&i.Pin,
-			&i.StartTime,
-			&i.EndTime,
-			&i.State,
-			&i.PreopenTimeMinutes,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, &i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+func (q *Queries) ExamExists(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, examExists, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const findExamByPin = `-- name: FindExamByPin :one
+select id, teacher_id, title, pin, start_time, end_time, state, preopen_time_minutes from fr_exam
+where pin = $1
+`
+
+func (q *Queries) FindExamByPin(ctx context.Context, pin int16) (*FrExam, error) {
+	row := q.db.QueryRow(ctx, findExamByPin, pin)
+	var i FrExam
+	err := row.Scan(
+		&i.ID,
+		&i.TeacherID,
+		&i.Title,
+		&i.Pin,
+		&i.StartTime,
+		&i.EndTime,
+		&i.State,
+		&i.PreopenTimeMinutes,
+	)
+	return &i, err
 }
 
 const findExamByTeacherIdAndId = `-- name: FindExamByTeacherIdAndId :one
@@ -109,6 +107,40 @@ func (q *Queries) FindExamByTeacherIdAndId(ctx context.Context, arg FindExamByTe
 		&i.PreopenTimeMinutes,
 	)
 	return &i, err
+}
+
+const findExamsByTeacherId = `-- name: FindExamsByTeacherId :many
+select id, teacher_id, title, pin, start_time, end_time, state, preopen_time_minutes from fr_exam
+where teacher_id = $1
+`
+
+func (q *Queries) FindExamsByTeacherId(ctx context.Context, teacherID *uuid.UUID) ([]*FrExam, error) {
+	rows, err := q.db.Query(ctx, findExamsByTeacherId, teacherID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []*FrExam{}
+	for rows.Next() {
+		var i FrExam
+		if err := rows.Scan(
+			&i.ID,
+			&i.TeacherID,
+			&i.Title,
+			&i.Pin,
+			&i.StartTime,
+			&i.EndTime,
+			&i.State,
+			&i.PreopenTimeMinutes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateExam = `-- name: UpdateExam :one

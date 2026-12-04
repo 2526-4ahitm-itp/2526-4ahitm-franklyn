@@ -22,6 +22,10 @@
       go tool cover -func=coverage.txt
     '';
     scripts = [
+      (pkgs.writeShellScriptBin "fr-server-go-ws-client" ''
+        cd cmd/ws_client
+        go run .
+      '')
       (pkgs.writeShellScriptBin "fr-server-go-pr-check" ''
         set -euo pipefail
         echo "=== SQLC CHECKS"
@@ -31,8 +35,8 @@
         echo "=== PROTOBUF CHECKS"
         (cd ../protobuf && buf lint && buf format -d --exit-code && \
           buf generate --template buf.gen.go.yaml)
-        drift=$(git status --porcelain -- internal/)
-        test -z "$drift" || { echo "$drift"; git diff -- internal/; exit 1; }
+        drift=$(git status --porcelain -- proto/)
+        test -z "$drift" || { echo "$drift"; git diff -- proto/; exit 1; }
 
         echo "=== GO MOD TIDY AND GOVENDOR CHECK"
         go mod tidy -diff
@@ -48,11 +52,10 @@
         echo "=== GO BUILD"
         go build ./...
         echo "=== GO TEST AND COVERAGE"
-        ${frServerGoCoverage}/bin/fr-server-go-coverage
+        fr-server-go-coverage
 
         echo "=== GO LICENSE CHECK"
-        nix-store --realise ${builtins.unsafeDiscardOutputDependency
-          self'.packages.franklyn-server-go-licenses.drvPath}
+        nix build .#franklyn-server-go-licenses --no-link
 
         echo "=== GO VOLUNERABILITY CHECK"
         govulncheck ./...
@@ -64,6 +67,7 @@
 
     licenseFile = pkgs.writeText "LICENSE" project-license-text;
     allowedLicenses = [
+      "ISC"
       "MIT"
       "Apache-2.0"
       "BSD-3-Clause"

@@ -1,7 +1,7 @@
 info:
   name: notice
   type: folder
-  seq: 4
+  seq: 5
 
 request:
   auth: inherit

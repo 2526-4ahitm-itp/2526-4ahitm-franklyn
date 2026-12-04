@@ -13,10 +13,10 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/common/v1"
-	examv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/exam/v1"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/exam/v1/examv1connect"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/itest/util"
+	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/common/v1"
+	examv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/exam/v1"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/exam/v1/examv1connect"
 )
 
 const (

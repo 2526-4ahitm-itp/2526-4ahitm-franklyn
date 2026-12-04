@@ -51,7 +51,15 @@ func User(ctx context.Context) (*db.FrUser, error) {
 	return token, nil
 }
 
-func NewAuthInterceptor(cfg *config.Config, q *db.Queries, logger *slog.Logger, oidc *service.OIDC) connect.ServerInterceptor {
+func CtxWithJwtUser(ctx context.Context, idToken *oidc.IDToken) context.Context {
+	return context.WithValue(ctx, requestJwtUser, idToken)
+}
+
+func CtxWithUser(ctx context.Context, user *db.FrUser) context.Context {
+	return context.WithValue(ctx, requestUser, user)
+}
+
+func NewAuthInterceptor(cfg *config.Config, logger *slog.Logger, oidc *service.OIDC) connect.ServerInterceptor {
 	return func(next connect.ServerFunc) connect.ServerFunc {
 		return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
 			info, ok := connect.CallInfoForServerContext(ctx)
@@ -81,7 +89,7 @@ func NewAuthInterceptor(cfg *config.Config, q *db.Queries, logger *slog.Logger, 
 				)
 			}
 
-			nctx := context.WithValue(ctx, requestJwtUser, idToken)
+			nctx := CtxWithJwtUser(ctx, idToken)
 
 			user, err := service.JwtUser(idToken, cfg)
 
@@ -96,7 +104,7 @@ func NewAuthInterceptor(cfg *config.Config, q *db.Queries, logger *slog.Logger, 
 				)
 			}
 
-			nctx = context.WithValue(nctx, requestUser, user)
+			nctx = CtxWithUser(nctx, user)
 
 			return next(nctx, spec, stream)
 		}

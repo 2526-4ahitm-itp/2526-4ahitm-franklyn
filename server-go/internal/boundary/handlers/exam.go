@@ -9,13 +9,13 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
-	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/common/v1"
-	examv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/exam/v1"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/util"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/service"
+	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/common/v1"
+	examv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/exam/v1"
 	"github.com/google/uuid"
 	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -25,16 +25,15 @@ import (
 
 type ExamService struct {
 	logger *slog.Logger
-	q      *db.Queries
 	pool   *pgxpool.Pool
 	cfg    *config.Config
 }
 
-func NewExamService(logger *slog.Logger, q *db.Queries, pool *pgxpool.Pool, cfg *config.Config) *ExamService {
-	return &ExamService{logger, q, pool, cfg}
+func NewExamService(logger *slog.Logger, pool *pgxpool.Pool, cfg *config.Config) *ExamService {
+	return &ExamService{logger, pool, cfg}
 }
 
-func mapDbExamToProtoExam(dbExam *db.FrExam) (*commonv1.Exam, error) {
+func mapDbExamToProtoExam(dbExam *db.FrExam) *commonv1.Exam {
 	var state commonv1.ExamState
 	switch dbExam.State {
 	case db.FrExamStateTypeOpen:
@@ -63,8 +62,7 @@ func mapDbExamToProtoExam(dbExam *db.FrExam) (*commonv1.Exam, error) {
 
 		StartTime: timestamppb.New(dbExam.StartTime),
 		EndTime:   timestamppb.New(dbExam.EndTime),
-	}, nil
-
+	}
 }
 
 func wrapExamErr(e error, log *slog.Logger) error {
@@ -192,14 +190,8 @@ func (s *ExamService) CreateExam(ctx context.Context, req *examv1.CreateExamRequ
 		return nil, wrapExamErr(err, s.logger)
 	}
 
-	protoExam, err := mapDbExamToProtoExam(exam)
-
-	if err != nil {
-		return nil, wrapExamErr(err, s.logger)
-	}
-
 	return &examv1.CreateExamResponse{
-		Exam: protoExam,
+		Exam: mapDbExamToProtoExam(exam),
 	}, nil
 }
 
@@ -215,7 +207,7 @@ func (s *ExamService) FindMyExams(ctx context.Context, _ *examv1.FindMyExamsRequ
 	}
 
 	exams, err := db.InTxV(ctx, s.pool, func(q *db.Queries) ([]*db.FrExam, error) {
-		return q.FindExamByTeacherId(ctx, &user.ID)
+		return q.FindExamsByTeacherId(ctx, &user.ID)
 	})
 
 	if err != nil {
@@ -225,11 +217,7 @@ func (s *ExamService) FindMyExams(ctx context.Context, _ *examv1.FindMyExamsRequ
 	protoExams := []*commonv1.Exam{}
 
 	for _, exam := range exams {
-		pe, err := mapDbExamToProtoExam(exam)
-		if err != nil {
-			return nil, wrapExamErr(err, s.logger)
-		}
-		protoExams = append(protoExams, pe)
+		protoExams = append(protoExams, mapDbExamToProtoExam(exam))
 	}
 
 	return &examv1.FindMyExamsResponse{
@@ -265,14 +253,8 @@ func (s *ExamService) FindExamById(ctx context.Context, req *examv1.FindExamById
 		return nil, wrapExamErr(err, s.logger)
 	}
 
-	protoExam, err := mapDbExamToProtoExam(exam)
-
-	if err != nil {
-		return nil, wrapExamErr(err, s.logger)
-	}
-
 	return &examv1.FindExamByIdResponse{
-		Exam: protoExam,
+		Exam: mapDbExamToProtoExam(exam),
 	}, nil
 }
 
@@ -299,14 +281,8 @@ func (s *ExamService) OpenExam(ctx context.Context, req *examv1.OpenExamRequest)
 		return nil, wrapExamErr(err, s.logger)
 	}
 
-	protoExam, err := mapDbExamToProtoExam(updatedExam)
-
-	if err != nil {
-		return nil, wrapExamErr(err, s.logger)
-	}
-
 	return &examv1.OpenExamResponse{
-		Exam: protoExam,
+		Exam: mapDbExamToProtoExam(updatedExam),
 	}, nil
 }
 
@@ -333,14 +309,8 @@ func (s *ExamService) StartExam(ctx context.Context, req *examv1.StartExamReques
 		return nil, wrapExamErr(err, s.logger)
 	}
 
-	protoExam, err := mapDbExamToProtoExam(updatedExam)
-
-	if err != nil {
-		return nil, wrapExamErr(err, s.logger)
-	}
-
 	return &examv1.StartExamResponse{
-		Exam: protoExam,
+		Exam: mapDbExamToProtoExam(updatedExam),
 	}, nil
 }
 
@@ -367,14 +337,8 @@ func (s *ExamService) EndExam(ctx context.Context, req *examv1.EndExamRequest) (
 		return nil, wrapExamErr(err, s.logger)
 	}
 
-	protoExam, err := mapDbExamToProtoExam(updatedExam)
-
-	if err != nil {
-		return nil, wrapExamErr(err, s.logger)
-	}
-
 	return &examv1.EndExamResponse{
-		Exam: protoExam,
+		Exam: mapDbExamToProtoExam(updatedExam),
 	}, nil
 
 }

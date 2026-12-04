@@ -7,21 +7,24 @@ import (
 	"log/slog"
 
 	"connectrpc.com/connect/v2"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
-	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/common/v1"
-	settingsv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto/franklyn/settings/v1"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/util"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/service"
+	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/common/v1"
+	settingsv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/settings/v1"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type SettingsService struct {
 	logger *slog.Logger
-	q      *db.Queries
 	pool   *pgxpool.Pool
 	cfg    *config.Config
+}
+
+func NewSettingsService(logger *slog.Logger, pool *pgxpool.Pool, cfg *config.Config) *SettingsService {
+	return &SettingsService{logger, pool, cfg}
 }
 
 func wrapSettingsErr(e error, log *slog.Logger) error {
@@ -66,10 +69,6 @@ func validateSetSettingsRequest(req *settingsv1.SetSettingsRequest) (bool, *conn
 	details, err := p.ToBadRequestViolations()
 
 	return len(p) == 0, details, err
-}
-
-func NewSettingsService(logger *slog.Logger, q *db.Queries, pool *pgxpool.Pool, cfg *config.Config) *SettingsService {
-	return &SettingsService{logger, q, pool, cfg}
 }
 
 func (s *SettingsService) GetSettings(ctx context.Context, req *settingsv1.GetSettingsRequest) (*settingsv1.GetSettingsResponse, error) {

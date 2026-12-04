@@ -4,7 +4,7 @@ managed:
   enabled: true
   override:
     - file_option: go_package_prefix
-      value: github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/proto
+      value: github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto
 
   disable:
     - file_option: go_package
@@ -12,16 +12,19 @@ managed:
 
 plugins:
   - local: protoc-gen-go
-    out: ../server-go/internal/proto
+    out: ../server-go/proto
     opt:
       - paths=source_relative
+      - default_api_level=API_HYBRID
 
   - local: protoc-gen-go-grpc
-    out: ../server-go/internal/proto
+    out: ../server-go/proto
     opt:
       - paths=source_relative
+      - default_api_level=API_HYBRID
 
   - local: ["go", "-C", "../server-go", "tool", "protoc-gen-connect-go"]
-    out: ../server-go/internal/proto
+    out: ../server-go/proto
     opt:
       - paths=source_relative
+      - default_api_level=API_HYBRID

@@ -8,9 +8,13 @@ insert into fr_exam (id, teacher_id, title, pin,
 values (uuidv7(), $1, $2, $3, $4, $5, $6)
 returning *;
 
--- name: FindExamByTeacherId :many
+-- name: FindExamsByTeacherId :many
 select * from fr_exam
 where teacher_id = $1;
+
+-- name: FindExamByPin :one
+select * from fr_exam
+where pin = $1;
 
 -- name: UpdateExam :one
 update fr_exam set
@@ -21,3 +25,6 @@ update fr_exam set
     state = $6
 where id = $1
 returning *;
+
+-- name: ExamExists :one
+select exists(select 1 from fr_exam where id = $1);

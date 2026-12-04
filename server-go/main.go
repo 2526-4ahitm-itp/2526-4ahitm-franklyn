@@ -14,13 +14,14 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	"charm.land/log/v2"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/service"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/errgroup"
@@ -133,7 +134,12 @@ func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) er
 		slog.LevelInfo,
 	)
 
-	srv, p := boundary.NewServer(logger.WithGroup("rpc"), cfg, queries, pool, oidc)
+	var tasksWaitGroup sync.WaitGroup
+
+	tasksWaitGroup.Add(1)
+
+	srv, p := boundary.NewServer(ctx, logger.WithGroup("boundary"), cfg,
+		queries, pool, oidc, &tasksWaitGroup)
 
 	httpServer := &http.Server{
 		Addr:      net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)),
@@ -148,13 +154,28 @@ func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) er
 		srvErr <- httpServer.ListenAndServe()
 	}()
 
+	wsDone := make(chan struct{})
+	go func() {
+		logger.Info("waiting on taskgsgroup")
+		tasksWaitGroup.Wait()
+		close(wsDone)
+	}()
+
 	select {
 	case err := <-srvErr:
 		return err // bind failed or server died
 	case <-ctx.Done():
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		return httpServer.Shutdown(shutdownCtx)
+		err := httpServer.Shutdown(shutdownCtx)
+		tasksWaitGroup.Done()
+
+		select {
+		case <-wsDone:
+		case <-shutdownCtx.Done():
+		}
+
+		return err
 	}
 }
 
