@@ -105,15 +105,6 @@
             ];
           };
 
-          devShells.packaging = pkgs.mkShell {
-            packages = with pkgs; [
-              distrobox
-              podman
-              curl
-              shellcheck
-            ];
-          };
-
           packages.protobuf-gen = pkgs.stdenv.mkDerivation {
             name = "protobuf-gen";
 
@@ -153,7 +144,6 @@
                 self'.devShells.proctor
                 self'.devShells.ci
               ]
-              ++ pkgs.lib.optional pkgs.stdenv.isLinux self'.devShells.packaging
               ++ pkgs.lib.optional pkgs.stdenv.isDarwin self'.devShells.ios;
 
             packages = with pkgs; [
