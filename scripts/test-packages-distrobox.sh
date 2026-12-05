@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 
+# test-packages-distrobox.sh
+# Manual smoke test of the published Sentinel packages in throwaway distrobox containers.
+# Requires: distrobox, podman or docker, curl.
+
 set -euo pipefail
 
 SITE="https://franklyn.htl-leonding.ac.at"
