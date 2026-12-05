@@ -6,6 +6,19 @@ weight: 10
 
 Wähle dein System.
 
+## Schul-PC
+
+### Windows
+
+<div class="download-button">{{< hextra/hero-button text="Download für Windows" link="https://github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/releases/latest/download/franklyn-sentinel-x86_64-windows-setup.exe" >}}</div>
+<div class="download-button">{{< hextra/hero-button text="Download für Windows on ARM" link="https://github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/releases/latest/download/franklyn-sentinel-aarch64-windows-setup.exe" >}}</div>
+
+### Linux und macOS
+
+```shell
+curl -fsSL https://franklyn.htl-leonding.ac.at/scripts/sentinel-install.sh | bash
+```
+
 ## Windows und macOS
 
 {{< cards >}}
