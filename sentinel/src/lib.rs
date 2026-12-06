@@ -28,11 +28,11 @@ pub struct Args {
     #[arg(long)]
     pub licenses_full: bool,
 
-    // Print version
+    /// Print version
     #[arg(long, short = 'V')]
     pub version: bool,
 
-    // Print out changelog or open pager
+    /// Print out changelog or open pager
     #[arg(long)]
     pub changelog: bool,
 
