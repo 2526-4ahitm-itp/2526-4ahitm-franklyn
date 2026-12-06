@@ -2,7 +2,6 @@
   perSystem = {
     system,
     pkgs,
-    pkgs-unstable,
     mkEnvHook,
     ...
   }: let
@@ -17,7 +16,7 @@
       name = "Franklyn Hugo DevShell";
       packages = with pkgs;
         [
-          pkgs-unstable.hugo
+          hugo
           go_1_26
           asciidoctor
           git

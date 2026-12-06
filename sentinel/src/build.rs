@@ -221,11 +221,7 @@ fn build_changelog() {
         PathBuf::from,
     );
 
-    println!("cargo:rerun-if-changed=../changelog.yaml");
-    println!(
-        "cargo:rerun-if-env-changed={}",
-        changelog_src.to_str().unwrap()
-    );
+    println!("cargo:rerun-if-changed={}", changelog_src.to_str().unwrap());
 
     let content = read_to_string(changelog_src).expect("failed to read changelog");
 
