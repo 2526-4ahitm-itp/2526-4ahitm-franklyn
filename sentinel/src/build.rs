@@ -5,9 +5,11 @@ use std::process::Command;
 use std::{env, fs};
 
 use serde::Deserialize;
+use serde_yaml_ng::{Mapping, Value};
 
 fn main() {
     set_version();
+    build_changelog();
     build_proto();
     bundle_licenses();
 }
@@ -207,4 +209,93 @@ fn set_version() {
 
     println!("cargo:rerun-if-changed=../VERSION");
     println!("cargo:rustc-env=FRANKLYN_VERSION={}", franklyn_version);
+}
+
+fn build_changelog() {
+    let manifest_dir = env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR not set");
+    let out_dir = env::var("OUT_DIR").expect("NO OUT_DIR VARIABLE");
+    let out = std::path::Path::new(&out_dir);
+
+    let changelog_src = env::var("CHANGELOG_PATH").map_or_else(
+        |_| Path::new(&manifest_dir).join("../changelog.yaml"),
+        PathBuf::from,
+    );
+
+    println!("cargo:rerun-if-changed={}", changelog_src.to_str().unwrap());
+
+    let content = read_to_string(changelog_src).expect("failed to read changelog");
+
+    let new_content = format_changelog(&content);
+
+    fs::write(out.join("changelog.yaml"), new_content)
+        .expect("failed to write changelog to out dir");
+}
+
+const PR_URL: &str = "https://github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/pull";
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Entry {
+    Plain(String),
+    Detailed {
+        description: String,
+        pr: Option<u32>,
+    },
+}
+
+fn format_changelog(src: &str) -> String {
+    let releases: Mapping = serde_yaml_ng::from_str(src).expect("invalid CHANGELOG");
+    let mut out = String::new();
+
+    for (version, release) in &releases {
+        let Some(sentinel) = release.get("sentinel").and_then(Value::as_mapping) else {
+            continue;
+        };
+        let lts = release.get("lts").and_then(Value::as_bool).unwrap_or(false);
+        let summary = sentinel
+            .get("summary")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        write!(
+            out,
+            "# {}{}\n\n{}\n\n",
+            version.as_str().unwrap_or("?"),
+            if lts { " LTS" } else { "" },
+            summary.trim()
+        )
+        .unwrap();
+
+        for (key, value) in sentinel {
+            let Some(title) = key.as_str() else { continue };
+            if title == "summary" {
+                continue;
+            }
+            let entries: Vec<Entry> =
+                serde_yaml_ng::from_value(value.clone()).expect("invalid section");
+            if entries.is_empty() {
+                continue;
+            }
+            write!(out, "## {}\n\n", title.to_uppercase()).unwrap();
+            for e in entries {
+                match e {
+                    Entry::Plain(d) => writeln!(out, "- {d}"),
+                    Entry::Detailed {
+                        description,
+                        pr: Some(pr),
+                    } => {
+                        writeln!(out, "- {description} ([PR-{pr}]({PR_URL}/{pr}))")
+                    }
+                    Entry::Detailed {
+                        description,
+                        pr: None,
+                    } => {
+                        writeln!(out, "- {description}")
+                    }
+                }
+                .unwrap();
+            }
+            out.push('\n');
+        }
+    }
+    out
 }

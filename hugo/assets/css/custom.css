@@ -437,3 +437,51 @@ body:has(.diagrams-page-sentinel) footer {
   top: 1rem;
   right: 1rem;
 }
+
+/* Changelog shortcode */
+.content .changelog-component {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.content .changelog-component-icon {
+  width: 1.1em;
+  height: 1.1em;
+  flex-shrink: 0;
+  opacity: 0.6;
+}
+
+.content h1.changelog-section,
+.content h2.changelog-section,
+.content h3.changelog-section,
+.content h4.changelog-section,
+.content h5.changelog-section,
+.content h6.changelog-section {
+  --changelog-color: #6b7280;
+  margin-top: 1.5rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--changelog-color);
+}
+
+.content .changelog-section + ul {
+  margin-top: 0.25rem;
+}
+
+.content .changelog-section--features { --changelog-color: #16a34a; }
+.content .changelog-section--changes { --changelog-color: #b45309; }
+.content .changelog-section--fixes { --changelog-color: #0284c7; }
+.content .changelog-section--performance { --changelog-color: #0d9488; }
+.content .changelog-section--security,
+.content .changelog-section--removed { --changelog-color: #dc2626; }
+
+.dark .content .changelog-section--features { --changelog-color: #4ade80; }
+.dark .content .changelog-section--changes { --changelog-color: #fbbf24; }
+.dark .content .changelog-section--fixes { --changelog-color: #38bdf8; }
+.dark .content .changelog-section--performance { --changelog-color: #2dd4bf; }
+.dark .content .changelog-section--security,
+.dark .content .changelog-section--removed { --changelog-color: #f87171; }

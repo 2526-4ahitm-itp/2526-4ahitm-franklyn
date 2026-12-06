@@ -7,6 +7,7 @@
     mkEnvHook,
     project-version,
     project-license-text,
+    changelog-file,
     package-meta,
     maintainers,
     self',
@@ -127,6 +128,7 @@
       LIBCLANG_PATH = "${buildPkgs.llvmPackages.libclang.lib}/lib";
       LICENSE_PATH = "${licenseFile}";
       VERSION_PATH = "${versionFile}";
+      CHANGELOG_PATH = "${changelog-file}";
       PROTOBUF_GEN_PATH = self'.packages.protobuf-gen;
 
       meta = package-meta;

@@ -55,6 +55,8 @@
           project-version = lib.strings.removeSuffix "\n" (builtins.readFile ./VERSION);
           project-license-text = builtins.readFile ./LICENSE;
 
+          changelog-file = ./changelog.yaml;
+
           maintainers.jakob = {
             name = "Jakob Huemer-Fistelberger";
             github = "JakobHuemer";
@@ -70,6 +72,7 @@
             inherit
               project-version
               project-license-text
+              changelog-file
               package-meta
               maintainers
               ;
@@ -105,7 +108,30 @@
             ];
           };
 
-          packages.protobuf-gen = pkgs.stdenv.mkDerivation {
+          packages.changelog-check = pkgs.stdenvNoCC.mkDerivation {
+            name = "changelog-check";
+            version = "0.1.0";
+
+            nativeBuildInputs = [
+              pkgs.check-jsonschema
+            ];
+
+            src = lib.fileset.toSource {
+              root = ./.;
+              fileset = lib.fileset.unions [
+                ./changelog.yaml
+                ./cicd/changelog.schema.json
+              ];
+            };
+
+            buildPhase = ''
+              check-jsonschema --schemafile cicd/changelog.schema.json changelog.yaml
+            '';
+
+            installPhase = "mkdir -p $out";
+          };
+
+          packages.protobuf-gen = pkgs.stdenvNoCC.mkDerivation {
             name = "protobuf-gen";
 
             version = "0.1.0";
