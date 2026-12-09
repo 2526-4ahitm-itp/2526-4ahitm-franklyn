@@ -127,7 +127,7 @@
 
       LIBCLANG_PATH = "${buildPkgs.llvmPackages.libclang.lib}/lib";
       LICENSE_PATH = "${licenseFile}";
-      VERSION_PATH = "${versionFile}";
+      FRANKLYN_VERSION = "${project-version}";
       CHANGELOG_PATH = "${changelog-file}";
       PROTOBUF_GEN_PATH = self'.packages.protobuf-gen;
 

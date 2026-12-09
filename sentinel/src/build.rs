@@ -196,18 +196,21 @@ fn generate_full(libs: &[Library]) -> String {
 }
 
 fn set_version() {
+    println!("cargo:rerun-if-env-changed=FRANKLYN_VERSION");
+    println!("cargo:rerun-if-changed=../VERSION");
+
+    if env::var("FRANKLYN_VERSION").is_ok() {
+        return;
+    }
+
     let manifest_dir = env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR not set");
 
-    let version_src = env::var("VERSION_PATH").map_or_else(
-        |_| Path::new(&manifest_dir).join("../VERSION"),
-        PathBuf::from,
-    );
+    let version_src = Path::new(&manifest_dir).join("../VERSION");
 
     let franklyn_version = read_to_string(version_src)
         .expect("VERSION file doesn't exist!")
         .replace(['\n', '\r'], "");
 
-    println!("cargo:rerun-if-changed=../VERSION");
     println!("cargo:rustc-env=FRANKLYN_VERSION={}", franklyn_version);
 }
 
