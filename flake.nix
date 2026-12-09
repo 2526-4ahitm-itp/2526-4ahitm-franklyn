@@ -25,7 +25,11 @@
     ];
   };
 
-  outputs = {flake-parts, ...} @ inputs:
+  outputs = {
+    self,
+    flake-parts,
+    ...
+  } @ inputs:
     flake-parts.lib.mkFlake {inherit inputs;} (
       {lib, ...}: {
         imports = [
@@ -52,7 +56,22 @@
           ...
         }: let
           # globals
-          project-version = lib.strings.removeSuffix "\n" (builtins.readFile ./VERSION);
+          version = lib.strings.removeSuffix "\n" (builtins.readFile ./VERSION);
+          rev = self.shortRev or self.dirtyShortRev or "dirty";
+          count = lib.optionalString (self ? revCount) "${toString self.revCount}";
+          countStr =
+            if count == ""
+            then "."
+            else ".${count}.";
+          pr = builtins.getEnv "FRANKLYN_PR";
+          project-version =
+            if lib.hasInfix "-dev" version
+            then
+              if pr == ""
+              then "${version}${countStr}g${rev}"
+              else "${version}.pr${pr}${countStr}g${rev}"
+            else version;
+
           project-license-text = builtins.readFile ./LICENSE;
 
           changelog-file = ./changelog.yaml;
@@ -105,6 +124,11 @@
               pkgs.gh
               pkgs.jq
               pkgs.semver-tool
+              pkgs.bash
+              pkgs.git
+              pkgs.gnugrep
+              pkgs.coreutils
+              pkgs.gnused
             ];
           };
 

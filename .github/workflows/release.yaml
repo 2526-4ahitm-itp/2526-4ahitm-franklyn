@@ -4,15 +4,46 @@ on:
   push:
     tags:
       - v*
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - closed
+      - labeled
+      - synchronize
 
 permissions:
   contents: write
   pull-requests: read
 
+env:
+  FRANKLYN_PR: ${{ github.event.pull_request.number }}
+
+concurrency:
+  group: >-
+    ${{
+      (github.event_name == 'push'
+        || (github.event.action == 'closed' && github.event.pull_request.merged == true
+            && github.event.pull_request.base.ref == 'main')
+        || (github.event.action == 'labeled' && github.event.label.name == 'ci:release')
+        || (contains(fromJSON('["opened","reopened","synchronize"]'), github.event.action)
+            && contains(github.event.pull_request.labels.*.name, 'ci:release')))
+      && (github.event.action == 'closed' && 'release-main'
+          || format('release-{0}', github.event.pull_request.number || github.ref))
+      || format('release-skip-{0}', github.run_id)
+    }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   tag:
     runs-on: ubuntu-latest
     name: 🏷️ Tag & 🔨 Build
+    if: github.event_name == 'push'
+      || (github.event.action == 'closed' && github.event.pull_request.merged == true
+          && github.event.pull_request.base.ref == 'main')
+      || (github.event.action == 'labeled' && github.event.label.name == 'ci:release')
+      || (contains(fromJSON('["opened","reopened","synchronize"]'), github.event.action)
+          && contains(github.event.pull_request.labels.*.name, 'ci:release'))
 
     outputs:
       is_dev: ${{ steps.check.outputs.is_dev }}
@@ -22,7 +53,7 @@ jobs:
       version: ${{ steps.check.outputs.version }}
 
       # version with a prefixed 'v' and the github tag
-      tag: ${{ github.ref_name }}
+      tag: ${{ steps.check.outputs.tag }}
 
     steps:
       - uses: actions/checkout@v6
@@ -30,14 +61,14 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: 🔍 Analyze Git Tag
+      - name: ⚙️ Process Version
         id: check
         run: |
           newer() { printf '%s\n' "${1}" "${2}" | sort -V | tail -n1; }
 
           TAG_MESSAGE="$(git tag -l --format='%(contents)' "${{ github.ref_name }}")"
-          TAG="${{ github.ref_name }}"
-          VERSION="${GITHUB_REF_NAME#v}"
+          TAG="v$(./scripts/franver3.sh)"
+          VERSION="${TAG#v}"
 
           IS_DEV=false
           IS_LTS=false
@@ -45,8 +76,13 @@ jobs:
           [[ "$TAG" == *"+"* || "$TAG" == *"-"* ]] && IS_DEV=true
           [[ "$TAG_MESSAGE" == *"[lts]"* ]] && IS_LTS=true
 
-          if [[ "$VERSION" != "$(tr -d '\n' < VERSION)" ]]; then
-            echo "Tag '$TAG' is not the same as ./VERSION: '$(tr -d '\n' < VERSION)'"
+          if [[ "${{ github.event_name }}" != "push" && "$VERSION" != *"-dev"* ]]; then
+            echo "::error::Non-tag release requires a -dev VERSION, got '$VERSION'"
+            exit 1
+          fi
+
+          if [[ "$VERSION" != *"-dev"* && "$GITHUB_REF_NAME" != "$TAG" ]]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' does not match ./VERSION ('$TAG')"
             exit 1
           fi
 
@@ -83,12 +119,14 @@ jobs:
 
           echo "is lts: '$IS_LTS'"
           echo "is dev: '$IS_DEV'"
+          echo "tag: '$TAG'"
           echo "version: '$VERSION'"
           echo "tag message: '$TAG_MESSAGE'"
 
           echo "is_dev=$IS_DEV" >> "$GITHUB_OUTPUT"
           echo "is_lts=$IS_LTS" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   build-sentinel:
     name: 🏗️ Build Sentinel (${{ matrix.runner }})
@@ -103,7 +141,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - name: ❄️ Setup Nix
         uses: ./.github/actions/setup-nix
@@ -113,7 +151,7 @@ jobs:
 
       - name: 🏗️ Build Sentinel Distributable
         run: |
-          nix build .#franklyn-sentinel-dist
+          nix build --impure .#franklyn-sentinel-dist
 
       - name: 📦 Upload Sentinel Distributable Artifact
         uses: actions/upload-artifact@v5
@@ -123,7 +161,7 @@ jobs:
 
       - name: 🏗️ Build Sentinel Portable
         run: |
-          nix build .#franklyn-sentinel-portable
+          nix build --impure .#franklyn-sentinel-portable
 
       - name: 📦 Upload Sentinel Portable Artifact
         uses: actions/upload-artifact@v5
@@ -133,7 +171,7 @@ jobs:
 
       - name: 🏗️ Build Sentinel Debian
         run: |
-          nix build .#franklyn-sentinel-deb
+          nix build --impure .#franklyn-sentinel-deb
 
       - name: 📦 Upload Sentinel Debian Artifact
         uses: actions/upload-artifact@v5
@@ -149,12 +187,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           toolchain: 1.91.1
-          cache-directories: ./sentinel/
+          cache-directories: ./sentinel/target/
           cache-all-crates: false
           rust-src-dir: ./sentinel/
           rustflags: ""
@@ -168,6 +206,11 @@ jobs:
         with:
           path: ~/.cache/franklyn-sentinel/gstreamer
           key: gstreamer-macos-${{ hashFiles('sentinel/packaging/osx/build.sh') }}
+
+      - name: 🧰 Use GNU coreutils
+        run: |
+          brew install coreutils
+          echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
 
       - name: 🏗️ Build Sentinel Portable
         run: |
@@ -203,12 +246,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
           
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           toolchain: ${{ matrix.toolchain }}
-          cache-directories: ./sentinel/
+          cache-directories: ./sentinel/target/
           cache-all-crates: false
           rust-src-dir: ./sentinel/
           rustflags: ""
@@ -222,6 +265,9 @@ jobs:
           msystem: ${{ matrix.msystem }}
           update: true
           path-type: inherit
+
+      - name: 🏷️ Resolve Version
+        run: echo "FRANKLYN_VERSION=$(./scripts/franver3.sh)" >> "$GITHUB_ENV"
 
       - name: 🏗️ Build Sentinel Portable
         run: |
@@ -240,7 +286,7 @@ jobs:
       - name: 🏗️ Build Sentinel Installer
         shell: pwsh
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DArch=${{ matrix.arch }} sentinel\packaging\windows\franklyn.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:FRANKLYN_VERSION" /DArch=${{ matrix.arch }} sentinel\packaging\windows\franklyn.iss
 
       - name: 📦 Upload Sentinel Installer
         uses: actions/upload-artifact@v5
@@ -256,7 +302,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - name: ❄️ Setup Nix
         uses: ./.github/actions/setup-nix
@@ -266,7 +312,7 @@ jobs:
 
       - name: 🏗️ Build Server
         run: |
-          nix build .#franklyn-server
+          nix build --impure .#franklyn-server
 
       - name: 📦 Upload Server Artifact
         uses: actions/upload-artifact@v5
@@ -282,7 +328,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - name: ❄️ Setup Nix
         uses: ./.github/actions/setup-nix
@@ -321,7 +367,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - name: ⚙️ Compute Docker Tags
         id: docker-tags
@@ -444,7 +490,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - uses: actions/download-artifact@v4
         name: 📦 Download All Artifacts
@@ -452,6 +498,10 @@ jobs:
           pattern: franklyn-*
           path: artifacts/
           merge-multiple: true
+
+      - name: 🏷️ Rename artifacts
+        run: |
+          for f in artifacts/*.deb; do mv "$f" "${f//\~/-}"; done
 
       - name: ✏️ Generate Release Notes (non dev)
         id: notes_generation
@@ -502,6 +552,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: true
+          target_commitish: ${{ github.sha }}
           tag_name: ${{ needs.tag.outputs.tag }}
           body: ${{ steps.notes_generation.outputs.notes }}
           generate_release_notes: ${{ needs.tag.outputs.is_dev == 'true' }}
@@ -520,7 +571,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ needs.tag.outputs.tag }}
+          ref: ${{ github.sha }}
 
       - uses: actions/download-artifact@v4
         name: 📦 Download All Artifacts

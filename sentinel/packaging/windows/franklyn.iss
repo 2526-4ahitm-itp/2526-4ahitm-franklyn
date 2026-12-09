@@ -1,7 +1,7 @@
 #define RepoRoot AddBackslash(SourcePath) + "..\..\.."
-#define VersionFile FileOpen(RepoRoot + "\VERSION")
-#define AppVersion Trim(FileRead(VersionFile))
-#expr FileClose(VersionFile)
+#ifndef AppVersion
+  #error AppVersion not set, pass /DAppVersion=<version from scripts/franver3.sh>
+#endif
 #ifndef Arch
   #define Arch "x86_64"
 #endif

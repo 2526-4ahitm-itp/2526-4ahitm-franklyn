@@ -4,11 +4,14 @@ import { load } from "js-yaml"
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
-import { execSync } from 'node:child_process'
+import { execSync, execFileSync } from 'node:child_process'
 import path from 'path'
 import { cpSync, readFileSync } from 'fs'
 
-const version = readFileSync("../VERSION", "utf-8").trim()
+const version = execFileSync("scripts/franver3.sh", {
+  encoding: "utf-8",
+  cwd: path.resolve(__dirname, '..'),
+}).trim()
 
 const genTsPath = process.env.PROTOBUF_GEN_PATH
   ? path.join(process.env.PROTOBUF_GEN_PATH, 'ts')

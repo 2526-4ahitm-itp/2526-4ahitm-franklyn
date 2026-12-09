@@ -26,7 +26,6 @@
       else pkgs-compat;
 
     licenseFile = pkgs.writeText "LICENSE" project-license-text;
-    versionFile = pkgs.writeText "VERSION" project-version;
 
     scripts = [
       (pkgs.writeScriptBin "fr-sentinel-pr-check" ''
@@ -127,7 +126,7 @@
 
       LIBCLANG_PATH = "${buildPkgs.llvmPackages.libclang.lib}/lib";
       LICENSE_PATH = "${licenseFile}";
-      VERSION_PATH = "${versionFile}";
+      FRANKLYN_VERSION = "${project-version}";
       CHANGELOG_PATH = "${changelog-file}";
       PROTOBUF_GEN_PATH = self'.packages.protobuf-gen;
 

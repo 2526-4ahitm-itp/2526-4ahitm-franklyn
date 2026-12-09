@@ -20,6 +20,7 @@ export MACOSX_DEPLOYMENT_TARGET="14.0"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 GST="${GST_CACHE:-$HOME/.cache/franklyn-sentinel/gstreamer}/$GST_VERSION"
 OUT="$ROOT/sentinel/target/osx-portable"
+export FRANKLYN_VERSION="$(cd "$ROOT" && ./scripts/franver3.sh)"
 
 if [ ! -f "$GST/.complete" ]; then
     echo "Fetching GStreamer $GST_VERSION..."
@@ -88,4 +89,4 @@ curl -fsSL -o GSTREAMER_LICENSE "https://gitlab.freedesktop.org/gstreamer/gstrea
 cp "$ROOT/LICENSE" LICENSE
 cp "$ROOT/sentinel/packaging/osx/README.portable.txt" README.txt
 
-COPYFILE_DISABLE=1 tar -czf "$ROOT/franklyn-sentinel-$(cat "$ROOT/VERSION")-aarch64-darwin-portable.tar.gz" .
+COPYFILE_DISABLE=1 tar -czf "$ROOT/franklyn-sentinel-$FRANKLYN_VERSION-aarch64-darwin-portable.tar.gz" .
