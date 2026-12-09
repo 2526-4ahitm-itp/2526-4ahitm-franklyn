@@ -263,6 +263,9 @@ jobs:
           update: true
           path-type: inherit
 
+      - name: 🏷️ Resolve Version
+        run: echo "FRANKLYN_VERSION=$(./scripts/franver3.sh)" >> "$GITHUB_ENV"
+
       - name: 🏗️ Build Sentinel Portable
         run: |
           ./sentinel/packaging/windows/build.sh
@@ -280,7 +283,7 @@ jobs:
       - name: 🏗️ Build Sentinel Installer
         shell: pwsh
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$(./scripts/franver3.ps1)" /DArch=${{ matrix.arch }} sentinel\packaging\windows\franklyn.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:FRANKLYN_VERSION" /DArch=${{ matrix.arch }} sentinel\packaging\windows\franklyn.iss
 
       - name: 📦 Upload Sentinel Installer
         uses: actions/upload-artifact@v5
