@@ -88,4 +88,4 @@ curl -fsSL -o GSTREAMER_LICENSE "https://gitlab.freedesktop.org/gstreamer/gstrea
 cp "$ROOT/LICENSE" LICENSE
 cp "$ROOT/sentinel/packaging/osx/README.portable.txt" README.txt
 
-COPYFILE_DISABLE=1 tar -czf "$ROOT/franklyn-sentinel-$(cat "$ROOT/VERSION")-aarch64-darwin-portable.tar.gz" .
+COPYFILE_DISABLE=1 tar -czf "$ROOT/franklyn-sentinel-$(cd "$ROOT" && ./scripts/franver3.sh)-aarch64-darwin-portable.tar.gz" .
