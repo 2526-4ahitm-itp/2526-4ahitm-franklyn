@@ -26,7 +26,6 @@
       else pkgs-compat;
 
     licenseFile = pkgs.writeText "LICENSE" project-license-text;
-    versionFile = pkgs.writeText "VERSION" project-version;
 
     scripts = [
       (pkgs.writeScriptBin "fr-sentinel-pr-check" ''

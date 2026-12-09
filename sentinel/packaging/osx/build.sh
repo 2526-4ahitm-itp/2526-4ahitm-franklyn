@@ -18,6 +18,7 @@ GST_SHA256SUMS="\
 export MACOSX_DEPLOYMENT_TARGET="14.0"
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+FRANKLYN_VERSION="$(cd "$ROOT" && ./scripts/franver3.sh)"
 GST="${GST_CACHE:-$HOME/.cache/franklyn-sentinel/gstreamer}/$GST_VERSION"
 OUT="$ROOT/sentinel/target/osx-portable"
 
@@ -88,4 +89,4 @@ curl -fsSL -o GSTREAMER_LICENSE "https://gitlab.freedesktop.org/gstreamer/gstrea
 cp "$ROOT/LICENSE" LICENSE
 cp "$ROOT/sentinel/packaging/osx/README.portable.txt" README.txt
 
-COPYFILE_DISABLE=1 tar -czf "$ROOT/franklyn-sentinel-$(cd "$ROOT" && ./scripts/franver3.sh)-aarch64-darwin-portable.tar.gz" .
+COPYFILE_DISABLE=1 tar -czf "$ROOT/franklyn-sentinel-$FRANKLYN_VERSION-aarch64-darwin-portable.tar.gz" .
