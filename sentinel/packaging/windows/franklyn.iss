@@ -1,6 +1,6 @@
 #define RepoRoot AddBackslash(SourcePath) + "..\..\.."
 #ifndef AppVersion
-  #error AppVersion not set, pass /DAppVersion=$(./scripts/franver3.ps1)
+  #error AppVersion not set, pass /DAppVersion=<version from scripts/franver3.sh>
 #endif
 #ifndef Arch
   #define Arch "x86_64"
