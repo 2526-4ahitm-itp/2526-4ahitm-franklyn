@@ -2,15 +2,14 @@
 # recreates the version from flake.nix project-version
 # dependencies:
 # - bash, git, grep -E
-# - gnu coreutils (cat, cut, date -d, sed -E)
+# - coreutils (cat, cut)
 set -euo pipefail
 
 die() { printf 'version: error: %s\n' "$*" >&2; exit 1; }
 
-for tool in git cat cut date sed grep; do
+for tool in git cat cut grep; do
   command -v "$tool" >/dev/null 2>&1 || die "missing tool: $tool"
 done
-date -u -d @0 +%Y >/dev/null 2>&1 || die "date is not GNU coreutils (no -d support)"
 
 [ -f VERSION ] || die "VERSION not found in $(pwd)"
 [ -r VERSION ] || die "VERSION not readable"
@@ -33,14 +32,21 @@ esac
 
 short=$(printf %s "$head" | cut -c1-7)
 status=$(git status --porcelain --untracked-files=no --ignore-submodules=all) || die "git status failed"
+# flake.nix: self.revCount only exists for a clean tree
 if [ -n "$status" ]; then
   rev="$short-dirty"
+  count_str="."
 else
   rev="$short"
+  count=$(git rev-list --count HEAD) || die "git rev-list failed"
+  count_str=".$count."
 fi
 
-ts=$(git show -s --format=%ct HEAD) || die "cannot read HEAD commit time"
-last_modified_date=$(date -u -d "@$ts" +%Y%m%d%H%M%S) || die "cannot format commit time '$ts'"
-date=$(printf %s "$last_modified_date" | sed -E 's/^(.{4})(.{2})(.{2}).*/\1-\2-\3/')
+# flake.nix: builtins.getEnv "FRANKLYN_PR" (needs --impure)
+pr=${FRANKLYN_PR:-}
 
-printf '%s.%s.g%s' "$project_version" "$date" "$rev"
+if [ -z "$pr" ]; then
+  printf '%s%sg%s' "$project_version" "$count_str" "$rev"
+else
+  printf '%s.pr%s%sg%s' "$project_version" "$pr" "$count_str" "$rev"
+fi

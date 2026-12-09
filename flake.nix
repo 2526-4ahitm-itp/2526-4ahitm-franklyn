@@ -55,18 +55,21 @@
           self',
           ...
         }: let
-          mkDate = longDate: (lib.concatStringsSep "-" [
-            (builtins.substring 0 4 longDate)
-            (builtins.substring 4 2 longDate)
-            (builtins.substring 6 2 longDate)
-          ]);
           # globals
           version = lib.strings.removeSuffix "\n" (builtins.readFile ./VERSION);
-          date = mkDate (self.lastModifiedDate or "19700101");
           rev = self.shortRev or self.dirtyShortRev or "dirty";
+          count = lib.optionalString (self ? revCount) "${toString self.revCount}";
+          countStr =
+            if count == ""
+            then "."
+            else ".${count}.";
+          pr = builtins.getEnv "FRANKLYN_PR";
           project-version =
             if lib.hasInfix "-dev" version
-            then "${version}.${date}.g${rev}"
+            then
+              if pr == ""
+              then "${version}${countStr}g${rev}"
+              else "${version}.pr${pr}${countStr}g${rev}"
             else version;
 
           project-license-text = builtins.readFile ./LICENSE;

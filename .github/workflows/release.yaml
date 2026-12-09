@@ -16,6 +16,9 @@ permissions:
   contents: write
   pull-requests: read
 
+env:
+  FRANKLYN_PR: ${{ github.event.pull_request.number }}
+
 concurrency:
   group: >-
     ${{
@@ -148,7 +151,7 @@ jobs:
 
       - name: 🏗️ Build Sentinel Distributable
         run: |
-          nix build .#franklyn-sentinel-dist
+          nix build --impure .#franklyn-sentinel-dist
 
       - name: 📦 Upload Sentinel Distributable Artifact
         uses: actions/upload-artifact@v5
@@ -158,7 +161,7 @@ jobs:
 
       - name: 🏗️ Build Sentinel Portable
         run: |
-          nix build .#franklyn-sentinel-portable
+          nix build --impure .#franklyn-sentinel-portable
 
       - name: 📦 Upload Sentinel Portable Artifact
         uses: actions/upload-artifact@v5
@@ -168,7 +171,7 @@ jobs:
 
       - name: 🏗️ Build Sentinel Debian
         run: |
-          nix build .#franklyn-sentinel-deb
+          nix build --impure .#franklyn-sentinel-deb
 
       - name: 📦 Upload Sentinel Debian Artifact
         uses: actions/upload-artifact@v5
@@ -309,7 +312,7 @@ jobs:
 
       - name: 🏗️ Build Server
         run: |
-          nix build .#franklyn-server
+          nix build --impure .#franklyn-server
 
       - name: 📦 Upload Server Artifact
         uses: actions/upload-artifact@v5
