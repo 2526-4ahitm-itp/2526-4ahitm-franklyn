@@ -204,6 +204,11 @@ jobs:
           path: ~/.cache/franklyn-sentinel/gstreamer
           key: gstreamer-macos-${{ hashFiles('sentinel/packaging/osx/build.sh') }}
 
+      - name: 🧰 Use GNU coreutils
+        run: |
+          brew install coreutils
+          echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
+
       - name: 🏗️ Build Sentinel Portable
         run: |
           ./sentinel/packaging/osx/build.sh
@@ -275,7 +280,7 @@ jobs:
       - name: 🏗️ Build Sentinel Installer
         shell: pwsh
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DArch=${{ matrix.arch }} sentinel\packaging\windows\franklyn.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$(./scripts/franver3.ps1)" /DArch=${{ matrix.arch }} sentinel\packaging\windows\franklyn.iss
 
       - name: 📦 Upload Sentinel Installer
         uses: actions/upload-artifact@v5
