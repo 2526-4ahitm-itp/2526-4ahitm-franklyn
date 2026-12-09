@@ -6,7 +6,7 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { execSync, execFileSync } from 'node:child_process'
 import path from 'path'
-import { cpSync } from 'fs'
+import { cpSync, readFileSync } from 'fs'
 
 const version = execFileSync("scripts/franver3.sh", {
   encoding: "utf-8",
