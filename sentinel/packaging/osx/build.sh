@@ -18,9 +18,9 @@ GST_SHA256SUMS="\
 export MACOSX_DEPLOYMENT_TARGET="14.0"
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-FRANKLYN_VERSION="$(cd "$ROOT" && ./scripts/franver3.sh)"
 GST="${GST_CACHE:-$HOME/.cache/franklyn-sentinel/gstreamer}/$GST_VERSION"
 OUT="$ROOT/sentinel/target/osx-portable"
+export FRANKLYN_VERSION="$(cd "$ROOT" && ./scripts/franver3.sh)"
 
 if [ ! -f "$GST/.complete" ]; then
     echo "Fetching GStreamer $GST_VERSION..."
