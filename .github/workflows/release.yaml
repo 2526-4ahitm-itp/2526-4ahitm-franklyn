@@ -499,6 +499,10 @@ jobs:
           path: artifacts/
           merge-multiple: true
 
+      - name: 🏷️ Rename artifacts
+        run: |
+          for f in artifacts/*.deb; do mv "$f" "${f//\~/-}"; done
+
       - name: ✏️ Generate Release Notes (non dev)
         id: notes_generation
         if: ${{ needs.tag.outputs.is_dev == 'false' }}
