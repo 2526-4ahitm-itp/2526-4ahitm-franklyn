@@ -17,7 +17,7 @@ permissions:
   pull-requests: read
 
 env:
-  FRANKLYN_PR: ${{ github.event.pull_request.number }}
+  FRANKLYN_PR: ${{ github.event.pull_request.number }}${{ github.event.pull_request.merged && 'm' || '' }}
 
 concurrency:
   group: >-
