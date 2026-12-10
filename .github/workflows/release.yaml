@@ -48,6 +48,7 @@ jobs:
     outputs:
       is_dev: ${{ steps.check.outputs.is_dev }}
       is_lts: ${{ steps.check.outputs.is_lts }}
+      is_staging: ${{ steps.check.outputs.is_staging }}
 
       # the version that is used and built
       version: ${{ steps.check.outputs.version }}
@@ -72,9 +73,11 @@ jobs:
 
           IS_DEV=false
           IS_LTS=false
+          IS_STAGING=false
 
           [[ "$TAG" == *"+"* || "$TAG" == *"-"* ]] && IS_DEV=true
           [[ "$TAG_MESSAGE" == *"[lts]"* ]] && IS_LTS=true
+          [[ "${{ github.event_name }}" == "push" && "$TAG_MESSAGE" == *"[staging]"* ]] && IS_STAGING=true
 
           if [[ "${{ github.event_name }}" != "push" && "$VERSION" != *"-dev"* ]]; then
             echo "::error::Non-tag release requires a -dev VERSION, got '$VERSION'"
@@ -119,12 +122,14 @@ jobs:
 
           echo "is lts: '$IS_LTS'"
           echo "is dev: '$IS_DEV'"
+          echo "is staging: '$IS_STAGING'"
           echo "tag: '$TAG'"
           echo "version: '$VERSION'"
           echo "tag message: '$TAG_MESSAGE'"
 
           echo "is_dev=$IS_DEV" >> "$GITHUB_OUTPUT"
           echo "is_lts=$IS_LTS" >> "$GITHUB_OUTPUT"
+          echo "is_staging=$IS_STAGING" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
@@ -375,6 +380,7 @@ jobs:
           VERSION="${{ needs.tag.outputs.version }}"
           IS_DEV="${{ needs.tag.outputs.is_dev }}"
           IS_LTS="${{ needs.tag.outputs.is_lts }}"
+          IS_STAGING="${{ needs.tag.outputs.is_staging }}"
           IMAGE_PREFIX="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}"
 
           DOCKER_VERSION="${VERSION//+/-}"
@@ -401,6 +407,10 @@ jobs:
               else
                 tags+="$IMAGE_PREFIX-$component:latest"$'\n'
               fi
+            fi
+
+            if [ "$IS_STAGING" = "true" ]; then
+              tags+="$IMAGE_PREFIX-$component:staging"$'\n'
             fi
 
             echo -n "$tags"
