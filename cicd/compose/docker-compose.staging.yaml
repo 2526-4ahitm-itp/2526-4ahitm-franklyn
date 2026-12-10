@@ -1,0 +1,9 @@
+# franklyn2 staging; its .env sets COMPOSE_FILE=docker-compose.staging.yaml and FRANKLYN_CADDYFILE=./Caddyfile.staging
+include:
+  - compose.proxy.yaml
+  - compose.apps.yaml
+  - compose.postgres.yaml
+
+networks:
+  franklyn:
+    driver: bridge
