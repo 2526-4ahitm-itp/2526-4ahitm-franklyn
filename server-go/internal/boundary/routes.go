@@ -85,10 +85,7 @@ func NewServer(
 		handlers.HandleProctorMessage,
 		func(ctx context.Context, user *db.FrUser) bool {
 			err := middleware.RequireUserType(user, db.FrUserTypeTEACHER)
-			if err != nil {
-				return false
-			}
-			return true
+			return err == nil
 		},
 	))
 

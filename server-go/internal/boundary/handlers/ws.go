@@ -24,7 +24,7 @@ type Hub struct {
 	clients map[uuid.UUID]*Client
 
 	// map of examId -> sessionId -> Sentinel
-	examSentinels map[uuid.UUID]map[uuid.UUID]*Client
+	// examSentinels map[uuid.UUID]map[uuid.UUID]*Client
 
 	register   chan *Client
 	unregister chan *Client
@@ -36,11 +36,11 @@ type Client struct {
 	// IMPORTANT: THIS IS INTERNAL ONLY AND NEVER EXPOSED TO CLIENTS.
 	// Proctors still stubscribe session ids and not connection ids
 	connectionId *uuid.UUID
-
-	examId *db.FrExam
-	user   *db.FrUser
-
-	conn *websocket.Conn
+	//
+	// examId *db.FrExam
+	// user   *db.FrUser
+	//
+	// conn *websocket.Conn
 }
 
 var h = &Hub{
@@ -111,7 +111,7 @@ func HandleWebsocket[R ProtoToServerMessage, W ProtoToClientMessage](
 
 		ctx, cancel := context.WithCancel(gctx)
 
-		var cleanupFunc func() error = func() error {
+		var cleanupFunc = func() error {
 			return nil
 		}
 
@@ -149,7 +149,7 @@ func HandleWebsocket[R ProtoToServerMessage, W ProtoToClientMessage](
 			if !ok {
 				close = true
 			}
-			var reg *wsv1.Register = msg.GetRegister()
+			reg := msg.GetRegister()
 
 			if reg == nil {
 				close = true
@@ -229,16 +229,21 @@ func HandleWebsocket[R ProtoToServerMessage, W ProtoToClientMessage](
 
 				examSession, err := db.InTxV(ctx, pool, func(q *db.Queries) (*db.FrExamSession, error) {
 					return q.UpsertExamSession(ctx, db.UpsertExamSessionParams{
-						StudentID: ret.FrUser.ID,
+						StudentID: ret.ID,
 						ExamID:    exam.ID,
 						JoinedAt:  time.Now(),
 					})
 				})
 
+				if err != nil {
+					_ = c.Close(websocket.StatusAbnormalClosure, "sry")
+					return
+				}
+
 				cleanupFunc = func() error {
 					_, err := db.InTxV(ctx, pool, func(q *db.Queries) (*db.FrExamSession, error) {
 						return q.UpsertExamSession(ctx, db.UpsertExamSessionParams{
-							StudentID: ret.FrUser.ID,
+							StudentID: ret.ID,
 							ExamID:    exam.ID,
 						})
 					})
@@ -286,9 +291,9 @@ func HandleWebsocket[R ProtoToServerMessage, W ProtoToClientMessage](
 				}
 			case <-ctx.Done():
 				if gctx.Err() != nil {
-					c.Close(websocket.StatusGoingAway, "server shutting down")
+					_ = c.Close(websocket.StatusGoingAway, "server shutting down")
 				} else {
-					c.Close(websocket.StatusNormalClosure, "bye")
+					_ = c.Close(websocket.StatusNormalClosure, "bye")
 				}
 				return
 			}
