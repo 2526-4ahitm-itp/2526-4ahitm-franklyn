@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { DialogClose, DialogTitle } from 'reka-ui'
 import UiDialog from './ui/Dialog.vue'
+import { useServerInfo } from '@/services/serverInfo'
 
 defineOptions({
   name: 'ChangelogDialog',
@@ -14,6 +16,12 @@ const open = defineModel<boolean>('open', { required: true })
 const { t, locale } = useI18n()
 
 const appVersion = __APP_VERSION__
+// Fetched lazily: only once the dialog has been opened.
+const { data: serverInfo, status: serverInfoStatus } = useServerInfo(() => open.value)
+const serverVersion = computed(() => {
+  if (serverInfo.value) return serverInfo.value.version
+  return serverInfoStatus.value === 'error' ? t('common.unavailable') : t('common.loading')
+})
 const isLts = __APP_CHANGELOG__[appVersion]?.lts === true
 const buildMode = import.meta.env.DEV ? t('changelog.development') : t('changelog.production')
 
@@ -59,6 +67,10 @@ function releaseUrl(version: string) {
       <div class="changelog-info-item">
         <dt>{{ t('changelog.version') }}</dt>
         <dd>{{ appVersion }}</dd>
+      </div>
+      <div class="changelog-info-item">
+        <dt>{{ t('changelog.server_version') }}</dt>
+        <dd>{{ serverVersion }}</dd>
       </div>
       <div class="changelog-info-item">
         <dt>{{ t('changelog.build') }}</dt>
@@ -165,9 +177,9 @@ function releaseUrl(version: string) {
 }
 
 .changelog-info {
-  display: grid;
-  grid-template-columns: repeat(3, max-content);
-  column-gap: var(--space-10);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-10);
   margin: 0;
   padding: var(--space-4) var(--space-5);
   border: 1px solid var(--border-default);

@@ -18,7 +18,8 @@
   "changelog": {
     "title": "About",
     "empty": "No changes yet.",
-    "version": "Version",
+    "version": "Proctor version",
+    "server_version": "Server version",
     "build": "Build",
     "development": "Development",
     "production": "Production",
