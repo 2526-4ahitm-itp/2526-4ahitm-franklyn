@@ -3,10 +3,16 @@
     features:
       - description: "You can now see the changelogs under your Profile dropdown."
         pr: 477
+      - description: "The About dialog shows which Proctor and server version you are using."
+        pr: 489
   sentinel:
     features:
       - description: "You can now see the changelogs using the `--changelog` flag."
         pr: 477
+  server:
+    features:
+      - description: "The server reports its version to the Proctor."
+        pr: 489
 
 "0.10.1":
   proctor:
