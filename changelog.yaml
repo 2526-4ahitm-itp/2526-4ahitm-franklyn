@@ -1,4 +1,4 @@
-"0.10.2":
+"0.10.3":
   proctor:
     features:
       - description: "You can now see the changelogs under your Profile dropdown."
@@ -13,6 +13,27 @@
     features:
       - description: "The server reports its version to the Proctor."
         pr: 489
+
+"0.10.2":
+  proctor:
+    summary: >
+      Slideshow mode and fullscreen in the proctoring view.
+    features:
+      - description: "The proctoring view can show one student at a time as a slideshow, which can also advance on its own. This can be set directly in the proctoring view."
+        pr: 465
+      - description: "The proctoring view can be shown in fullscreen, also with the F key."
+        pr: 465
+    fixes:
+      - description: "A student's enlarged screen closes when they leave the exam."
+        pr: 474
+  sentinel:
+    summary: >
+      Sentinel for Windows on ARM.
+    features:
+      - description: "Sentinel is now available for Windows on ARM."
+        pr: 473
+    changes:
+      - description: "The Sentinel installer is now less technical and more user facing with clear instructions on failure or success."
 
 "0.10.1":
   proctor:
