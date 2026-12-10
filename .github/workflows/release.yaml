@@ -492,12 +492,6 @@ jobs:
           cd artifacts
           sha256sum * > SHA256SUMS
 
-      - name: 🔗 Add version-less Windows portables
-        run: |
-          for arch in x86_64 aarch64; do
-            cp artifacts/franklyn-sentinel-*-$arch-windows-portable.zip artifacts/franklyn-sentinel-$arch-windows-portable.zip
-          done
-
       - name: 📝 Draft Release
         uses: softprops/action-gh-release@v2
         with:
