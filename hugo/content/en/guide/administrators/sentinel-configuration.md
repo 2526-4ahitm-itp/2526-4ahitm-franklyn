@@ -63,8 +63,7 @@ FRANKLYN_OIDC_SCOPES=openid
 
 ## Connecting to Staging
 
-New releases run on the staging server for a few days before they ship as a stable release.
-To join exams on staging, point Sentinel at it:
+To join exams on the staging server, point Sentinel at it:
 
 ```shell
 franklyn config set api_url franklyn2.htl-leonding.ac.at/api

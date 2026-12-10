@@ -77,7 +77,7 @@ jobs:
 
           [[ "$TAG" == *"+"* || "$TAG" == *"-"* ]] && IS_DEV=true
           [[ "$TAG_MESSAGE" == *"[lts]"* ]] && IS_LTS=true
-          [[ "${{ github.event_name }}" == "push" && "$TAG_MESSAGE" == *"[staging]"* ]] && IS_STAGING=true
+          [[ "$TAG_MESSAGE" == *"[staging]"* ]] && IS_STAGING=true
 
           if [[ "${{ github.event_name }}" != "push" && "$VERSION" != *"-dev"* ]]; then
             echo "::error::Non-tag release requires a -dev VERSION, got '$VERSION'"

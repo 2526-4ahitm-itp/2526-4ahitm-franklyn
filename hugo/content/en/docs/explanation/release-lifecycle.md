@@ -72,9 +72,8 @@ whatever its release type.
 
 ## Staging
 
-New versions run on the staging environment at `franklyn2.htl-leonding.ac.at` for a few
-days before they become a stable release. Insider users take their exams there and
-report problems, and the fixes go into the next release candidate.
+New versions run on the staging environment at `franklyn2.htl-leonding.ac.at` with
+insider users for a few days before they become a stable release.
 
 To ship a build to staging, tag it with `[staging]` in the message:
 
@@ -86,11 +85,10 @@ git tag -a v0.6.4-rc.1 -m "[staging] first release candidate"
 git push origin HEAD --follow-tags
 ```
 
-CI publishes the server and proctor images with the `staging` tag. The staging host
-runs the stack in `cicd/franklyn2/` with `FRANKLYN_VERSION=staging`, and a systemd
-timer there (`franklyn-update.timer`) pulls new images every 5 minutes, so the release
-is live a few minutes after CI finishes. The host is only reachable from inside the
-school network, so it pulls updates; CI does not need any access to it.
+The staging host runs the stack in `cicd/franklyn2/` with `FRANKLYN_VERSION=staging`.
+Its `franklyn-update.timer` pulls new images every 5 minutes, so the release is live a
+few minutes after CI finishes. The host is only reachable from the school network, so
+it pulls instead of CI pushing.
 
 Students point Sentinel at staging by changing its API URL, see
 [Sentinel Configuration](/guide/administrators/sentinel-configuration/#connecting-to-staging).
