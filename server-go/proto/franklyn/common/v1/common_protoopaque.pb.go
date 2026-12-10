@@ -209,6 +209,50 @@ func (x NoticeType) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
+type BuildType int32
+
+const (
+	BuildType_BUILD_TYPE_UNSPECIFIED BuildType = 0
+	BuildType_BUILD_TYPE_PRODUCTION  BuildType = 1
+	BuildType_BUILD_TYPE_DEV         BuildType = 2
+)
+
+// Enum value maps for BuildType.
+var (
+	BuildType_name = map[int32]string{
+		0: "BUILD_TYPE_UNSPECIFIED",
+		1: "BUILD_TYPE_PRODUCTION",
+		2: "BUILD_TYPE_DEV",
+	}
+	BuildType_value = map[string]int32{
+		"BUILD_TYPE_UNSPECIFIED": 0,
+		"BUILD_TYPE_PRODUCTION":  1,
+		"BUILD_TYPE_DEV":         2,
+	}
+)
+
+func (x BuildType) Enum() *BuildType {
+	p := new(BuildType)
+	*p = x
+	return p
+}
+
+func (x BuildType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (BuildType) Descriptor() protoreflect.EnumDescriptor {
+	return file_franklyn_common_v1_common_proto_enumTypes[4].Descriptor()
+}
+
+func (BuildType) Type() protoreflect.EnumType {
+	return &file_franklyn_common_v1_common_proto_enumTypes[4]
+}
+
+func (x BuildType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 type User struct {
 	state                        protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Id                *UUID                  `protobuf:"bytes,1,opt,name=id,proto3"`
@@ -1053,6 +1097,77 @@ func (b0 Notice_builder) Build() *Notice {
 	return m0
 }
 
+type FranklynServerInformation struct {
+	state              protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Version string                 `protobuf:"bytes,1,opt,name=version,proto3"`
+	xxx_hidden_Build   BuildType              `protobuf:"varint,2,opt,name=build,proto3,enum=franklyn.common.v1.BuildType"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *FranklynServerInformation) Reset() {
+	*x = FranklynServerInformation{}
+	mi := &file_franklyn_common_v1_common_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FranklynServerInformation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FranklynServerInformation) ProtoMessage() {}
+
+func (x *FranklynServerInformation) ProtoReflect() protoreflect.Message {
+	mi := &file_franklyn_common_v1_common_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *FranklynServerInformation) GetVersion() string {
+	if x != nil {
+		return x.xxx_hidden_Version
+	}
+	return ""
+}
+
+func (x *FranklynServerInformation) GetBuild_() BuildType {
+	if x != nil {
+		return x.xxx_hidden_Build
+	}
+	return BuildType_BUILD_TYPE_UNSPECIFIED
+}
+
+func (x *FranklynServerInformation) SetVersion(v string) {
+	x.xxx_hidden_Version = v
+}
+
+func (x *FranklynServerInformation) SetBuild_(v BuildType) {
+	x.xxx_hidden_Build = v
+}
+
+type FranklynServerInformation_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Version string
+	Build_  BuildType
+}
+
+func (b0 FranklynServerInformation_builder) Build() *FranklynServerInformation {
+	m0 := &FranklynServerInformation{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Version = b.Version
+	x.xxx_hidden_Build = b.Build_
+	return m0
+}
+
 var File_franklyn_common_v1_common_proto protoreflect.FileDescriptor
 
 const file_franklyn_common_v1_common_proto_rawDesc = "" +
@@ -1099,7 +1214,10 @@ const file_franklyn_common_v1_common_proto_rawDesc = "" +
 	"\acontent\x18\x03 \x01(\tR\acontent\x129\n" +
 	"\n" +
 	"start_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tstartTime\x125\n" +
-	"\bend_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\aendTime*S\n" +
+	"\bend_time\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\aendTime\"j\n" +
+	"\x19FranklynServerInformation\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\tR\aversion\x123\n" +
+	"\x05build\x18\x02 \x01(\x0e2\x1d.franklyn.common.v1.BuildTypeR\x05build*S\n" +
 	"\bUserType\x12\x19\n" +
 	"\x15USER_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11USER_TYPE_TEACHER\x10\x01\x12\x15\n" +
@@ -1119,48 +1237,55 @@ const file_franklyn_common_v1_common_proto_rawDesc = "" +
 	"\x17NOTICE_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11NOTICE_TYPE_ALERT\x10\x01\x12\x15\n" +
 	"\x11NOTICE_TYPE_TIMED\x10\x02\x12\x16\n" +
-	"\x12NOTICE_TYPE_SINGLE\x10\x03B\xe9\x01\n" +
+	"\x12NOTICE_TYPE_SINGLE\x10\x03*V\n" +
+	"\tBuildType\x12\x1a\n" +
+	"\x16BUILD_TYPE_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15BUILD_TYPE_PRODUCTION\x10\x01\x12\x12\n" +
+	"\x0eBUILD_TYPE_DEV\x10\x02B\xe9\x01\n" +
 	"\x16com.franklyn.common.v1B\vCommonProtoP\x01ZXgithub.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/common/v1;commonv1\xa2\x02\x03FCX\xaa\x02\x12Franklyn.Common.V1\xca\x02\x12Franklyn\\Common\\V1\xe2\x02\x1eFranklyn\\Common\\V1\\GPBMetadata\xea\x02\x14Franklyn::Common::V1b\x06proto3"
 
-var file_franklyn_common_v1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_franklyn_common_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_franklyn_common_v1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_franklyn_common_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_franklyn_common_v1_common_proto_goTypes = []any{
-	(UserType)(0),                 // 0: franklyn.common.v1.UserType
-	(ExamState)(0),                // 1: franklyn.common.v1.ExamState
-	(SettingsTheme)(0),            // 2: franklyn.common.v1.SettingsTheme
-	(NoticeType)(0),               // 3: franklyn.common.v1.NoticeType
-	(*User)(nil),                  // 4: franklyn.common.v1.User
-	(*Exam)(nil),                  // 5: franklyn.common.v1.Exam
-	(*ExamSession)(nil),           // 6: franklyn.common.v1.ExamSession
-	(*UUID)(nil),                  // 7: franklyn.common.v1.UUID
-	(*Settings)(nil),              // 8: franklyn.common.v1.Settings
-	(*Notice)(nil),                // 9: franklyn.common.v1.Notice
-	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
+	(UserType)(0),                     // 0: franklyn.common.v1.UserType
+	(ExamState)(0),                    // 1: franklyn.common.v1.ExamState
+	(SettingsTheme)(0),                // 2: franklyn.common.v1.SettingsTheme
+	(NoticeType)(0),                   // 3: franklyn.common.v1.NoticeType
+	(BuildType)(0),                    // 4: franklyn.common.v1.BuildType
+	(*User)(nil),                      // 5: franklyn.common.v1.User
+	(*Exam)(nil),                      // 6: franklyn.common.v1.Exam
+	(*ExamSession)(nil),               // 7: franklyn.common.v1.ExamSession
+	(*UUID)(nil),                      // 8: franklyn.common.v1.UUID
+	(*Settings)(nil),                  // 9: franklyn.common.v1.Settings
+	(*Notice)(nil),                    // 10: franklyn.common.v1.Notice
+	(*FranklynServerInformation)(nil), // 11: franklyn.common.v1.FranklynServerInformation
+	(*timestamppb.Timestamp)(nil),     // 12: google.protobuf.Timestamp
 }
 var file_franklyn_common_v1_common_proto_depIdxs = []int32{
-	7,  // 0: franklyn.common.v1.User.id:type_name -> franklyn.common.v1.UUID
+	8,  // 0: franklyn.common.v1.User.id:type_name -> franklyn.common.v1.UUID
 	0,  // 1: franklyn.common.v1.User.type:type_name -> franklyn.common.v1.UserType
-	7,  // 2: franklyn.common.v1.Exam.id:type_name -> franklyn.common.v1.UUID
-	7,  // 3: franklyn.common.v1.Exam.teacher_id:type_name -> franklyn.common.v1.UUID
+	8,  // 2: franklyn.common.v1.Exam.id:type_name -> franklyn.common.v1.UUID
+	8,  // 3: franklyn.common.v1.Exam.teacher_id:type_name -> franklyn.common.v1.UUID
 	1,  // 4: franklyn.common.v1.Exam.state:type_name -> franklyn.common.v1.ExamState
-	10, // 5: franklyn.common.v1.Exam.start_time:type_name -> google.protobuf.Timestamp
-	10, // 6: franklyn.common.v1.Exam.end_time:type_name -> google.protobuf.Timestamp
-	7,  // 7: franklyn.common.v1.ExamSession.id:type_name -> franklyn.common.v1.UUID
-	7,  // 8: franklyn.common.v1.ExamSession.student_id:type_name -> franklyn.common.v1.UUID
-	7,  // 9: franklyn.common.v1.ExamSession.exam_id:type_name -> franklyn.common.v1.UUID
-	10, // 10: franklyn.common.v1.ExamSession.joined_at:type_name -> google.protobuf.Timestamp
-	10, // 11: franklyn.common.v1.ExamSession.last_seen:type_name -> google.protobuf.Timestamp
-	7,  // 12: franklyn.common.v1.Settings.user_id:type_name -> franklyn.common.v1.UUID
+	12, // 5: franklyn.common.v1.Exam.start_time:type_name -> google.protobuf.Timestamp
+	12, // 6: franklyn.common.v1.Exam.end_time:type_name -> google.protobuf.Timestamp
+	8,  // 7: franklyn.common.v1.ExamSession.id:type_name -> franklyn.common.v1.UUID
+	8,  // 8: franklyn.common.v1.ExamSession.student_id:type_name -> franklyn.common.v1.UUID
+	8,  // 9: franklyn.common.v1.ExamSession.exam_id:type_name -> franklyn.common.v1.UUID
+	12, // 10: franklyn.common.v1.ExamSession.joined_at:type_name -> google.protobuf.Timestamp
+	12, // 11: franklyn.common.v1.ExamSession.last_seen:type_name -> google.protobuf.Timestamp
+	8,  // 12: franklyn.common.v1.Settings.user_id:type_name -> franklyn.common.v1.UUID
 	2,  // 13: franklyn.common.v1.Settings.theme:type_name -> franklyn.common.v1.SettingsTheme
-	7,  // 14: franklyn.common.v1.Notice.id:type_name -> franklyn.common.v1.UUID
+	8,  // 14: franklyn.common.v1.Notice.id:type_name -> franklyn.common.v1.UUID
 	3,  // 15: franklyn.common.v1.Notice.type:type_name -> franklyn.common.v1.NoticeType
-	10, // 16: franklyn.common.v1.Notice.start_time:type_name -> google.protobuf.Timestamp
-	10, // 17: franklyn.common.v1.Notice.end_time:type_name -> google.protobuf.Timestamp
-	18, // [18:18] is the sub-list for method output_type
-	18, // [18:18] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	12, // 16: franklyn.common.v1.Notice.start_time:type_name -> google.protobuf.Timestamp
+	12, // 17: franklyn.common.v1.Notice.end_time:type_name -> google.protobuf.Timestamp
+	4,  // 18: franklyn.common.v1.FranklynServerInformation.build:type_name -> franklyn.common.v1.BuildType
+	19, // [19:19] is the sub-list for method output_type
+	19, // [19:19] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_franklyn_common_v1_common_proto_init() }
@@ -1174,8 +1299,8 @@ func file_franklyn_common_v1_common_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_franklyn_common_v1_common_proto_rawDesc), len(file_franklyn_common_v1_common_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   6,
+			NumEnums:      5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

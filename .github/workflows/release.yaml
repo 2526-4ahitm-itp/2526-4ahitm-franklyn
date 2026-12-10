@@ -335,7 +335,7 @@ jobs:
 
       - name: 🏗️ Build Server Go
         run: |
-          nix build .#franklyn-server-go
+          nix build .#franklyn-server-go --impure
           cp result/bin/server franklyn-server-go-${{ needs.tag.outputs.version }}-${{ matrix.arch }}
 
       - name: 📦 Upload Server Artifact

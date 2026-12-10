@@ -83,3 +83,14 @@ enum NoticeType {
   NOTICE_TYPE_TIMED = 2;
   NOTICE_TYPE_SINGLE = 3;
 }
+
+message FranklynServerInformation {
+  string version = 1;
+  BuildType build = 2;
+}
+
+enum BuildType {
+  BUILD_TYPE_UNSPECIFIED = 0;
+  BUILD_TYPE_PRODUCTION = 1;
+  BUILD_TYPE_DEV = 2;
+}

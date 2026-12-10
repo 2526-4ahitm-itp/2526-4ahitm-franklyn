@@ -1,0 +1,12 @@
+info:
+  name: server_information
+  type: grpc
+  seq: 6
+
+grpc:
+  url: grpc://{{BASE_DOMAIN}}
+  method: ""
+  message:
+    - title: message 1
+      message: "{}"
+  auth: inherit

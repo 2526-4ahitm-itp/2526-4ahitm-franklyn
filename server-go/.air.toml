@@ -4,6 +4,6 @@
   pre_cmd = ["sqlc generate"]
   include_ext = ["go", "sql"]
   include_file = ["banner.txt", "banner2.txt", "sqlc.yaml", ".env.dev"]
-  cmd = "go build -tags=dev -o ./tmp/main -ldflags \"-X 'github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config.Version=$(cat ../VERSION)'\" ."
+  cmd = "go build -tags=dev -o ./tmp/main -ldflags \"-X 'github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config.Version=$(cd .. && scripts/franver3.sh)'\" ."
   exclude_dir = ["tmp", "vendor", "itest", "cmd"]
   exclude_unchanged = true

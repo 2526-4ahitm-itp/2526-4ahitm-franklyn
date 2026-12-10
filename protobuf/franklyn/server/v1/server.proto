@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package franklyn.server.v1;
+
+import "franklyn/common/v1/common.proto";
+
+service ServerInformationService {
+  rpc GetInformation(GetInformationRequest) returns (GetInformationResponse);
+}
+
+message GetInformationRequest {}
+
+message GetInformationResponse {
+  franklyn.common.v1.FranklynServerInformation information = 1;
+}
