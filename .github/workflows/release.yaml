@@ -28,7 +28,7 @@ concurrency:
         || (github.event.action == 'labeled' && github.event.label.name == 'ci:release')
         || (contains(fromJSON('["opened","reopened","synchronize"]'), github.event.action)
             && contains(github.event.pull_request.labels.*.name, 'ci:release')))
-      && (github.event.action == 'closed' && 'release-main'
+      && (github.event.action == 'closed' && format('release-merged-{0}', github.event.pull_request.number)
           || format('release-{0}', github.event.pull_request.number || github.ref))
       || format('release-skip-{0}', github.run_id)
     }}
