@@ -54,7 +54,7 @@ begin
   if CurPageID <> wpReady then
     Exit;
   Page := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), nil);
-  Page.Add('https://github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/releases/latest/download/franklyn-sentinel-{#Arch}-windows-portable.zip', 'franklyn.zip', '');
+  Page.Add('https://github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/releases/download/v{#AppVersion}/franklyn-sentinel-{#AppVersion}-{#Arch}-windows-portable.zip', 'franklyn.zip', '');
   Page.Show;
   try
     try
