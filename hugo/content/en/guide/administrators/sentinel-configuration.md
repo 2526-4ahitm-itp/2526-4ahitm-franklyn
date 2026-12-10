@@ -61,20 +61,6 @@ FRANKLYN_OIDC_CLIENT_ID=yourclient
 FRANKLYN_OIDC_SCOPES=openid
 ```
 
-## Connecting to Staging
-
-To join exams on the staging server, point Sentinel at it:
-
-```shell
-franklyn config set api_url franklyn2.htl-leonding.ac.at/api
-```
-
-Switch back to the production server with:
-
-```shell
-franklyn config unset api_url
-```
-
 ## Notes
 
 - Configuration is loaded once at startup. Changes to config files or environment variables require a restart.

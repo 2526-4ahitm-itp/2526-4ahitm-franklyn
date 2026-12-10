@@ -1,8 +1,0 @@
-[Unit]
-Description=Update the Franklyn staging stack to the newest images
-Wants=network-online.target
-After=network-online.target
-
-[Service]
-Type=oneshot
-ExecStart=%h/franklyn/update.sh

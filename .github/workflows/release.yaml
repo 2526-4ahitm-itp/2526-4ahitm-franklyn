@@ -368,6 +368,8 @@ jobs:
     env:
       REGISTRY: ghcr.io
       IMAGE_NAME: ${{ github.repository_owner }}/franklyn
+    outputs:
+      docker_version: ${{ steps.docker-tags.outputs.docker_version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -380,7 +382,6 @@ jobs:
           VERSION="${{ needs.tag.outputs.version }}"
           IS_DEV="${{ needs.tag.outputs.is_dev }}"
           IS_LTS="${{ needs.tag.outputs.is_lts }}"
-          IS_STAGING="${{ needs.tag.outputs.is_staging }}"
           IMAGE_PREFIX="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}"
 
           DOCKER_VERSION="${VERSION//+/-}"
@@ -409,10 +410,6 @@ jobs:
               fi
             fi
 
-            if [ "$IS_STAGING" = "true" ]; then
-              tags+="$IMAGE_PREFIX-$component:staging"$'\n'
-            fi
-
             echo -n "$tags"
           }
 
@@ -422,6 +419,8 @@ jobs:
           echo "Server Images:\n$SERVER_TAGS\nProctor Images:\n$PROCTOR_TAGS"
 
           {
+            echo "docker_version=$DOCKER_VERSION"
+
             echo "server_tags<<TAGS_EOF"
             echo "$SERVER_TAGS"
             echo "TAGS_EOF"
@@ -483,6 +482,59 @@ jobs:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-proctor
           subject-digest: ${{ steps.push-proctor.outputs.digest }}
           push-to-registry: true
+
+  deploy-staging:
+    runs-on: ubuntu-latest
+    name: 🚀 Deploy Staging
+    if: needs.tag.outputs.is_staging == 'true'
+    needs:
+      - tag
+      - build-and-publish-docker-images
+    environment:
+      name: staging
+      url: https://franklyn2.htl-leonding.ac.at
+    concurrency:
+      group: deploy-staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: 🔑 Setup SSH
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.STAGING_SSH_KNOWN_HOSTS }}
+          HOST: ${{ vars.STAGING_SSH_HOST }}
+          JUMP_HOST: ${{ vars.STAGING_SSH_JUMP_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 <(printf '%s\n' "$SSH_KEY") ~/.ssh/staging
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          {
+            echo "Host *"
+            echo "  IdentityFile ~/.ssh/staging"
+            echo "Host staging"
+            echo "  HostName ${HOST#*@}"
+            echo "  User ${HOST%@*}"
+            if [ -n "$JUMP_HOST" ]; then echo "  ProxyJump $JUMP_HOST"; fi
+          } > ~/.ssh/config
+
+      - name: 🚀 Deploy
+        env:
+          VERSION: ${{ needs.build-and-publish-docker-images.outputs.docker_version }}
+        run: |
+          cd cicd/compose
+          scp docker-compose.staging.yaml compose.proxy.yaml compose.apps.yaml \
+            compose.postgres.yaml Caddyfile.staging staging:franklyn/
+          ssh staging bash -s -- "$VERSION" <<'EOF'
+          set -euo pipefail
+          cd franklyn
+          sed -i '/^FRANKLYN_VERSION=/d' .env
+          echo "FRANKLYN_VERSION=$1" >> .env
+          docker compose pull --quiet
+          docker compose up -d --remove-orphans
+          docker image prune -f
+          EOF
 
   release:
     runs-on: ubuntu-latest
