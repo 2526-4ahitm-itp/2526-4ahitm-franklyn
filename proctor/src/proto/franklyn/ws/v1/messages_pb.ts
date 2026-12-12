@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
-import type { UUID } from "../../common/v1/common_pb";
+import type { Exam, ExamSession, UUID } from "../../common/v1/common_pb";
 import { file_franklyn_common_v1_common } from "../../common/v1/common_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file franklyn/ws/v1/messages.proto.
  */
 export const file_franklyn_ws_v1_messages: GenFile = /*@__PURE__*/
-  fileDesc("Ch1mcmFua2x5bi93cy92MS9tZXNzYWdlcy5wcm90bxIOZnJhbmtseW4ud3MudjEiwwEKEFNlcnZlclRvU2VudGluZWwSJgoFZXJyb3IYASABKAsyFS5mcmFua2x5bi53cy52MS5FcnJvckgAEjsKEHJlZ2lzdGVyX2FwcHJvdmUYAiABKAsyHy5mcmFua2x5bi53cy52MS5SZWdpc3RlckFwcHJvdmVIABI5Cg9yZWdpc3Rlcl9yZWplY3QYAyABKAsyHi5mcmFua2x5bi53cy52MS5SZWdpc3RlclJlamVjdEgAQg8KDXBheWxvYWRfb25lb2YiwgEKD1NlcnZlclRvUHJvY3RvchImCgVlcnJvchgBIAEoCzIVLmZyYW5rbHluLndzLnYxLkVycm9ySAASOwoQcmVnaXN0ZXJfYXBwcm92ZRgCIAEoCzIfLmZyYW5rbHluLndzLnYxLlJlZ2lzdGVyQXBwcm92ZUgAEjkKD3JlZ2lzdGVyX3JlamVjdBgDIAEoCzIeLmZyYW5rbHluLndzLnYxLlJlZ2lzdGVyUmVqZWN0SABCDwoNcGF5bG9hZF9vbmVvZiJ5ChBTZW50aW5lbFRvU2VydmVyEiYKBWVycm9yGAEgASgLMhUuZnJhbmtseW4ud3MudjEuRXJyb3JIABIsCghyZWdpc3RlchgCIAEoCzIYLmZyYW5rbHluLndzLnYxLlJlZ2lzdGVySABCDwoNcGF5bG9hZF9vbmVvZiJ4Cg9Qcm9jdG9yVG9TZXJ2ZXISJgoFZXJyb3IYASABKAsyFS5mcmFua2x5bi53cy52MS5FcnJvckgAEiwKCHJlZ2lzdGVyGAIgASgLMhguZnJhbmtseW4ud3MudjEuUmVnaXN0ZXJIAEIPCg1wYXlsb2FkX29uZW9mIiQKCFJlZ2lzdGVyEgsKA2p3dBgBIAEoCRILCgNwaW4YAiABKAUiJQoPUmVnaXN0ZXJBcHByb3ZlEhIKCnNlc3Npb25faWQYASABKAkiIAoOUmVnaXN0ZXJSZWplY3QSDgoGcmVhc29uGAEgASgJIlYKCVRodW1ibmFpbBIsCgpzZXNzaW9uX2lkGAEgASgLMhguZnJhbmtseW4uY29tbW9uLnYxLlVVSUQSDAoEZGF0YRgCIAEoDBINCgVpbmRleBgDIAEoBSI7Cg5VcGRhdGVTZXNzaW9ucxIpCghzZXNzaW9ucxgBIAMoCzIXLmZyYW5rbHluLndzLnYxLlNlc3Npb24ilQEKB1Nlc3Npb24SLAoKc2Vzc2lvbl9pZBgBIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5VVUlEEi0KCWpvaW5lZF9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLQoJbGFzdF9zZWVuGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCImCgVFcnJvchIMCgRjb2RlGAEgASgFEg8KB21lc3NhZ2UYAiABKAliBnByb3RvMw", [file_franklyn_common_v1_common, file_google_protobuf_timestamp]);
+  fileDesc("Ch1mcmFua2x5bi93cy92MS9tZXNzYWdlcy5wcm90bxIOZnJhbmtseW4ud3MudjEimQEKEFNlcnZlclRvU2VudGluZWwSJgoFZXJyb3IYASABKAsyFS5mcmFua2x5bi53cy52MS5FcnJvckgAEkwKGXJlZ2lzdGVyX2FwcHJvdmVfc2VudGluZWwYAiABKAsyJy5mcmFua2x5bi53cy52MS5SZWdpc3RlckFwcHJvdmVTZW50aW5lbEgAQg8KDXBheWxvYWRfb25lb2YilgEKD1NlcnZlclRvUHJvY3RvchImCgVlcnJvchgBIAEoCzIVLmZyYW5rbHluLndzLnYxLkVycm9ySAASSgoYcmVnaXN0ZXJfYXBwcm92ZV9wcm9jdG9yGAIgASgLMiYuZnJhbmtseW4ud3MudjEuUmVnaXN0ZXJBcHByb3ZlUHJvY3RvckgAQg8KDXBheWxvYWRfb25lb2YieQoQU2VudGluZWxUb1NlcnZlchImCgVlcnJvchgBIAEoCzIVLmZyYW5rbHluLndzLnYxLkVycm9ySAASLAoIcmVnaXN0ZXIYAiABKAsyGC5mcmFua2x5bi53cy52MS5SZWdpc3RlckgAQg8KDXBheWxvYWRfb25lb2YieAoPUHJvY3RvclRvU2VydmVyEiYKBWVycm9yGAEgASgLMhUuZnJhbmtseW4ud3MudjEuRXJyb3JIABIsCghyZWdpc3RlchgCIAEoCzIYLmZyYW5rbHluLndzLnYxLlJlZ2lzdGVySABCDwoNcGF5bG9hZF9vbmVvZiIkCghSZWdpc3RlchILCgNqd3QYASABKAkSCwoDcGluGAIgASgFIksKF1JlZ2lzdGVyQXBwcm92ZVNlbnRpbmVsEjAKB3Nlc3Npb24YASABKAsyHy5mcmFua2x5bi5jb21tb24udjEuRXhhbVNlc3Npb24iQAoWUmVnaXN0ZXJBcHByb3ZlUHJvY3RvchImCgRleGFtGAEgASgLMhguZnJhbmtseW4uY29tbW9uLnYxLkV4YW0iVgoJVGh1bWJuYWlsEiwKCnNlc3Npb25faWQYASABKAsyGC5mcmFua2x5bi5jb21tb24udjEuVVVJRBIMCgRkYXRhGAIgASgMEg0KBWluZGV4GAMgASgFIjsKDlVwZGF0ZVNlc3Npb25zEikKCHNlc3Npb25zGAEgAygLMhcuZnJhbmtseW4ud3MudjEuU2Vzc2lvbiKVAQoHU2Vzc2lvbhIsCgpzZXNzaW9uX2lkGAEgASgLMhguZnJhbmtseW4uY29tbW9uLnYxLlVVSUQSLQoJam9pbmVkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBItCglsYXN0X3NlZW4YAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIiYKBUVycm9yEgwKBGNvZGUYASABKAUSDwoHbWVzc2FnZRgCIAEoCWIGcHJvdG8z", [file_franklyn_common_v1_common, file_google_protobuf_timestamp]);
 
 /**
  * message being sent from the server to the sentinel
@@ -33,16 +33,10 @@ export type ServerToSentinel = Message<"franklyn.ws.v1.ServerToSentinel"> & {
     case: "error";
   } | {
     /**
-     * @generated from field: franklyn.ws.v1.RegisterApprove register_approve = 2;
+     * @generated from field: franklyn.ws.v1.RegisterApproveSentinel register_approve_sentinel = 2;
      */
-    value: RegisterApprove;
-    case: "registerApprove";
-  } | {
-    /**
-     * @generated from field: franklyn.ws.v1.RegisterReject register_reject = 3;
-     */
-    value: RegisterReject;
-    case: "registerReject";
+    value: RegisterApproveSentinel;
+    case: "registerApproveSentinel";
   } | { case: undefined; value?: undefined };
 };
 
@@ -70,16 +64,10 @@ export type ServerToProctor = Message<"franklyn.ws.v1.ServerToProctor"> & {
     case: "error";
   } | {
     /**
-     * @generated from field: franklyn.ws.v1.RegisterApprove register_approve = 2;
+     * @generated from field: franklyn.ws.v1.RegisterApproveProctor register_approve_proctor = 2;
      */
-    value: RegisterApprove;
-    case: "registerApprove";
-  } | {
-    /**
-     * @generated from field: franklyn.ws.v1.RegisterReject register_reject = 3;
-     */
-    value: RegisterReject;
-    case: "registerReject";
+    value: RegisterApproveProctor;
+    case: "registerApproveProctor";
   } | { case: undefined; value?: undefined };
 };
 
@@ -177,37 +165,37 @@ export const RegisterSchema: GenMessage<Register> = /*@__PURE__*/
   messageDesc(file_franklyn_ws_v1_messages, 4);
 
 /**
- * @generated from message franklyn.ws.v1.RegisterApprove
+ * @generated from message franklyn.ws.v1.RegisterApproveSentinel
  */
-export type RegisterApprove = Message<"franklyn.ws.v1.RegisterApprove"> & {
+export type RegisterApproveSentinel = Message<"franklyn.ws.v1.RegisterApproveSentinel"> & {
   /**
-   * @generated from field: string session_id = 1;
+   * @generated from field: franklyn.common.v1.ExamSession session = 1;
    */
-  sessionId: string;
+  session?: ExamSession | undefined;
 };
 
 /**
- * Describes the message franklyn.ws.v1.RegisterApprove.
- * Use `create(RegisterApproveSchema)` to create a new message.
+ * Describes the message franklyn.ws.v1.RegisterApproveSentinel.
+ * Use `create(RegisterApproveSentinelSchema)` to create a new message.
  */
-export const RegisterApproveSchema: GenMessage<RegisterApprove> = /*@__PURE__*/
+export const RegisterApproveSentinelSchema: GenMessage<RegisterApproveSentinel> = /*@__PURE__*/
   messageDesc(file_franklyn_ws_v1_messages, 5);
 
 /**
- * @generated from message franklyn.ws.v1.RegisterReject
+ * @generated from message franklyn.ws.v1.RegisterApproveProctor
  */
-export type RegisterReject = Message<"franklyn.ws.v1.RegisterReject"> & {
+export type RegisterApproveProctor = Message<"franklyn.ws.v1.RegisterApproveProctor"> & {
   /**
-   * @generated from field: string reason = 1;
+   * @generated from field: franklyn.common.v1.Exam exam = 1;
    */
-  reason: string;
+  exam?: Exam | undefined;
 };
 
 /**
- * Describes the message franklyn.ws.v1.RegisterReject.
- * Use `create(RegisterRejectSchema)` to create a new message.
+ * Describes the message franklyn.ws.v1.RegisterApproveProctor.
+ * Use `create(RegisterApproveProctorSchema)` to create a new message.
  */
-export const RegisterRejectSchema: GenMessage<RegisterReject> = /*@__PURE__*/
+export const RegisterApproveProctorSchema: GenMessage<RegisterApproveProctor> = /*@__PURE__*/
   messageDesc(file_franklyn_ws_v1_messages, 6);
 
 /**

@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file franklyn/common/v1/common.proto.
  */
 export const file_franklyn_common_v1_common: GenFile = /*@__PURE__*/
-  fileDesc("Ch9mcmFua2x5bi9jb21tb24vdjEvY29tbW9uLnByb3RvEhJmcmFua2x5bi5jb21tb24udjEi1QEKBFVzZXISJAoCaWQYASABKAsyGC5mcmFua2x5bi5jb21tb24udjEuVVVJRBIaChJwcmVmZXJyZWRfdXNlcm5hbWUYAiABKAkSDQoFZW1haWwYAyABKAkSFwoKZ2l2ZW5fbmFtZRgEIAEoCUgAiAEBEhgKC2ZhbWlseV9uYW1lGAUgASgJSAGIAQESKgoEdHlwZRgGIAEoDjIcLmZyYW5rbHluLmNvbW1vbi52MS5Vc2VyVHlwZUINCgtfZ2l2ZW5fbmFtZUIOCgxfZmFtaWx5X25hbWUioAIKBEV4YW0SJAoCaWQYASABKAsyGC5mcmFua2x5bi5jb21tb24udjEuVVVJRBIsCgp0ZWFjaGVyX2lkGAIgASgLMhguZnJhbmtseW4uY29tbW9uLnYxLlVVSUQSLAoFc3RhdGUYAyABKA4yHS5mcmFua2x5bi5jb21tb24udjEuRXhhbVN0YXRlEg0KBXRpdGxlGAQgASgJEgsKA3BpbhgFIAEoBRIcChRwcmVvcGVuX3RpbWVfbWludXRlcxgGIAEoBRIuCgpzdGFydF90aW1lGAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIsCghlbmRfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiHAoEVVVJRBIUCgJpZBgBIAEoCUIIukgFcgOwAQEieQoIU2V0dGluZ3MSKQoHdXNlcl9pZBgBIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5VVUlEEjAKBXRoZW1lGAIgASgOMiEuZnJhbmtseW4uY29tbW9uLnYxLlNldHRpbmdzVGhlbWUSEAoIbGFuZ3VhZ2UYAyABKAkiywEKBk5vdGljZRIkCgJpZBgBIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5VVUlEEiwKBHR5cGUYAiABKA4yHi5mcmFua2x5bi5jb21tb24udjEuTm90aWNlVHlwZRIPCgdjb250ZW50GAMgASgJEi4KCnN0YXJ0X3RpbWUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiwKCGVuZF90aW1lGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCpTCghVc2VyVHlwZRIZChVVU0VSX1RZUEVfVU5TUEVDSUZJRUQQABIVChFVU0VSX1RZUEVfVEVBQ0hFUhABEhUKEVVTRVJfVFlQRV9TVFVERU5UEAIqgQEKCUV4YW1TdGF0ZRIaChZFWEFNX1NUQVRFX1VOU1BFQ0lGSUVEEAASGAoURVhBTV9TVEFURV9TQ0hFRFVMRUQQARITCg9FWEFNX1NUQVRFX09QRU4QAhITCg9FWEFNX1NUQVRFX0xJVkUQAxIUChBFWEFNX1NUQVRFX0VOREVEEAQqaQoNU2V0dGluZ3NUaGVtZRIlCiFTRVRUSU5HU19USEVNRV9TWVNURU1fVU5TUEVDSUZJRUQQABIXChNTRVRUSU5HU19USEVNRV9EQVJLEAESGAoUU0VUVElOR1NfVEhFTUVfTElHSFQQAipvCgpOb3RpY2VUeXBlEhsKF05PVElDRV9UWVBFX1VOU1BFQ0lGSUVEEAASFQoRTk9USUNFX1RZUEVfQUxFUlQQARIVChFOT1RJQ0VfVFlQRV9USU1FRBACEhYKEk5PVElDRV9UWVBFX1NJTkdMRRADYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("Ch9mcmFua2x5bi9jb21tb24vdjEvY29tbW9uLnByb3RvEhJmcmFua2x5bi5jb21tb24udjEi1QEKBFVzZXISJAoCaWQYASABKAsyGC5mcmFua2x5bi5jb21tb24udjEuVVVJRBIaChJwcmVmZXJyZWRfdXNlcm5hbWUYAiABKAkSDQoFZW1haWwYAyABKAkSFwoKZ2l2ZW5fbmFtZRgEIAEoCUgAiAEBEhgKC2ZhbWlseV9uYW1lGAUgASgJSAGIAQESKgoEdHlwZRgGIAEoDjIcLmZyYW5rbHluLmNvbW1vbi52MS5Vc2VyVHlwZUINCgtfZ2l2ZW5fbmFtZUIOCgxfZmFtaWx5X25hbWUioAIKBEV4YW0SJAoCaWQYASABKAsyGC5mcmFua2x5bi5jb21tb24udjEuVVVJRBIsCgp0ZWFjaGVyX2lkGAIgASgLMhguZnJhbmtseW4uY29tbW9uLnYxLlVVSUQSLAoFc3RhdGUYAyABKA4yHS5mcmFua2x5bi5jb21tb24udjEuRXhhbVN0YXRlEg0KBXRpdGxlGAQgASgJEgsKA3BpbhgFIAEoBRIcChRwcmVvcGVuX3RpbWVfbWludXRlcxgGIAEoBRIuCgpzdGFydF90aW1lGAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIsCghlbmRfdGltZRgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi6gEKC0V4YW1TZXNzaW9uEiQKAmlkGAEgASgLMhguZnJhbmtseW4uY29tbW9uLnYxLlVVSUQSLAoKc3R1ZGVudF9pZBgCIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5VVUlEEikKB2V4YW1faWQYAyABKAsyGC5mcmFua2x5bi5jb21tb24udjEuVVVJRBItCglqb2luZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCWxhc3Rfc2VlbhgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiHAoEVVVJRBIUCgJpZBgBIAEoCUIIukgFcgOwAQEieQoIU2V0dGluZ3MSKQoHdXNlcl9pZBgBIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5VVUlEEjAKBXRoZW1lGAIgASgOMiEuZnJhbmtseW4uY29tbW9uLnYxLlNldHRpbmdzVGhlbWUSEAoIbGFuZ3VhZ2UYAyABKAkiywEKBk5vdGljZRIkCgJpZBgBIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5VVUlEEiwKBHR5cGUYAiABKA4yHi5mcmFua2x5bi5jb21tb24udjEuTm90aWNlVHlwZRIPCgdjb250ZW50GAMgASgJEi4KCnN0YXJ0X3RpbWUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiwKCGVuZF90aW1lGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJaChlGcmFua2x5blNlcnZlckluZm9ybWF0aW9uEg8KB3ZlcnNpb24YASABKAkSLAoFYnVpbGQYAiABKA4yHS5mcmFua2x5bi5jb21tb24udjEuQnVpbGRUeXBlKlMKCFVzZXJUeXBlEhkKFVVTRVJfVFlQRV9VTlNQRUNJRklFRBAAEhUKEVVTRVJfVFlQRV9URUFDSEVSEAESFQoRVVNFUl9UWVBFX1NUVURFTlQQAiqBAQoJRXhhbVN0YXRlEhoKFkVYQU1fU1RBVEVfVU5TUEVDSUZJRUQQABIYChRFWEFNX1NUQVRFX1NDSEVEVUxFRBABEhMKD0VYQU1fU1RBVEVfT1BFThACEhMKD0VYQU1fU1RBVEVfTElWRRADEhQKEEVYQU1fU1RBVEVfRU5ERUQQBCppCg1TZXR0aW5nc1RoZW1lEiUKIVNFVFRJTkdTX1RIRU1FX1NZU1RFTV9VTlNQRUNJRklFRBAAEhcKE1NFVFRJTkdTX1RIRU1FX0RBUksQARIYChRTRVRUSU5HU19USEVNRV9MSUdIVBACKm8KCk5vdGljZVR5cGUSGwoXTk9USUNFX1RZUEVfVU5TUEVDSUZJRUQQABIVChFOT1RJQ0VfVFlQRV9BTEVSVBABEhUKEU5PVElDRV9UWVBFX1RJTUVEEAISFgoSTk9USUNFX1RZUEVfU0lOR0xFEAMqVgoJQnVpbGRUeXBlEhoKFkJVSUxEX1RZUEVfVU5TUEVDSUZJRUQQABIZChVCVUlMRF9UWVBFX1BST0RVQ1RJT04QARISCg5CVUlMRF9UWVBFX0RFVhACYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message franklyn.common.v1.User
@@ -110,6 +110,43 @@ export const ExamSchema: GenMessage<Exam> = /*@__PURE__*/
   messageDesc(file_franklyn_common_v1_common, 1);
 
 /**
+ * @generated from message franklyn.common.v1.ExamSession
+ */
+export type ExamSession = Message<"franklyn.common.v1.ExamSession"> & {
+  /**
+   * @generated from field: franklyn.common.v1.UUID id = 1;
+   */
+  id?: UUID | undefined;
+
+  /**
+   * @generated from field: franklyn.common.v1.UUID student_id = 2;
+   */
+  studentId?: UUID | undefined;
+
+  /**
+   * @generated from field: franklyn.common.v1.UUID exam_id = 3;
+   */
+  examId?: UUID | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp joined_at = 4;
+   */
+  joinedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp last_seen = 5;
+   */
+  lastSeen?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message franklyn.common.v1.ExamSession.
+ * Use `create(ExamSessionSchema)` to create a new message.
+ */
+export const ExamSessionSchema: GenMessage<ExamSession> = /*@__PURE__*/
+  messageDesc(file_franklyn_common_v1_common, 2);
+
+/**
  * @generated from message franklyn.common.v1.UUID
  */
 export type UUID = Message<"franklyn.common.v1.UUID"> & {
@@ -124,7 +161,7 @@ export type UUID = Message<"franklyn.common.v1.UUID"> & {
  * Use `create(UUIDSchema)` to create a new message.
  */
 export const UUIDSchema: GenMessage<UUID> = /*@__PURE__*/
-  messageDesc(file_franklyn_common_v1_common, 2);
+  messageDesc(file_franklyn_common_v1_common, 3);
 
 /**
  * @generated from message franklyn.common.v1.Settings
@@ -151,7 +188,7 @@ export type Settings = Message<"franklyn.common.v1.Settings"> & {
  * Use `create(SettingsSchema)` to create a new message.
  */
 export const SettingsSchema: GenMessage<Settings> = /*@__PURE__*/
-  messageDesc(file_franklyn_common_v1_common, 3);
+  messageDesc(file_franklyn_common_v1_common, 4);
 
 /**
  * @generated from message franklyn.common.v1.Notice
@@ -188,7 +225,29 @@ export type Notice = Message<"franklyn.common.v1.Notice"> & {
  * Use `create(NoticeSchema)` to create a new message.
  */
 export const NoticeSchema: GenMessage<Notice> = /*@__PURE__*/
-  messageDesc(file_franklyn_common_v1_common, 4);
+  messageDesc(file_franklyn_common_v1_common, 5);
+
+/**
+ * @generated from message franklyn.common.v1.FranklynServerInformation
+ */
+export type FranklynServerInformation = Message<"franklyn.common.v1.FranklynServerInformation"> & {
+  /**
+   * @generated from field: string version = 1;
+   */
+  version: string;
+
+  /**
+   * @generated from field: franklyn.common.v1.BuildType build = 2;
+   */
+  build: BuildType;
+};
+
+/**
+ * Describes the message franklyn.common.v1.FranklynServerInformation.
+ * Use `create(FranklynServerInformationSchema)` to create a new message.
+ */
+export const FranklynServerInformationSchema: GenMessage<FranklynServerInformation> = /*@__PURE__*/
+  messageDesc(file_franklyn_common_v1_common, 6);
 
 /**
  * @generated from enum franklyn.common.v1.UserType
@@ -308,4 +367,30 @@ export enum NoticeType {
  */
 export const NoticeTypeSchema: GenEnum<NoticeType> = /*@__PURE__*/
   enumDesc(file_franklyn_common_v1_common, 3);
+
+/**
+ * @generated from enum franklyn.common.v1.BuildType
+ */
+export enum BuildType {
+  /**
+   * @generated from enum value: BUILD_TYPE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: BUILD_TYPE_PRODUCTION = 1;
+   */
+  PRODUCTION = 1,
+
+  /**
+   * @generated from enum value: BUILD_TYPE_DEV = 2;
+   */
+  DEV = 2,
+}
+
+/**
+ * Describes the enum franklyn.common.v1.BuildType.
+ */
+export const BuildTypeSchema: GenEnum<BuildType> = /*@__PURE__*/
+  enumDesc(file_franklyn_common_v1_common, 4);
 

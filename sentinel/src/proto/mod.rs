@@ -14,11 +14,25 @@ pub mod franklyn {
             // @@protoc_insertion_point(franklyn.exam.v1)
         }
     }
+    pub mod exam_session {
+        // @@protoc_insertion_point(attribute:franklyn.exam_session.v1)
+        pub mod v1 {
+            include!("franklyn/exam_session/v1/franklyn.exam_session.v1.rs");
+            // @@protoc_insertion_point(franklyn.exam_session.v1)
+        }
+    }
     pub mod notice {
         // @@protoc_insertion_point(attribute:franklyn.notice.v1)
         pub mod v1 {
             include!("franklyn/notice/v1/franklyn.notice.v1.rs");
             // @@protoc_insertion_point(franklyn.notice.v1)
+        }
+    }
+    pub mod server {
+        // @@protoc_insertion_point(attribute:franklyn.server.v1)
+        pub mod v1 {
+            include!("franklyn/server/v1/franklyn.server.v1.rs");
+            // @@protoc_insertion_point(franklyn.server.v1)
         }
     }
     pub mod settings {
