@@ -4,9 +4,9 @@ import { load } from "js-yaml"
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
-import { execSync, execFileSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import path from 'path'
-import { cpSync, readFileSync } from 'fs'
+import { readFileSync } from 'fs'
 
 const version = execFileSync("scripts/franver3.sh", {
   encoding: "utf-8",
