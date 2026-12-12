@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package franklyn.notice.v1;
+
+import "buf/validate/validate.proto";
+import "franklyn/common/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+service NoticeService {
+  rpc GetNoticeById(GetNoticeByIdRequest) returns (GetNoticeByIdResponse);
+  rpc GetNotices(GetNoticesRequest) returns (GetNoticesResponse);
+
+  rpc CreateNotice(CreateNoticeRequest) returns (CreateNoticeResponse);
+  rpc UpdateNotice(UpdateNoticeRequest) returns (UpdateNoticeResponse);
+  rpc DeleteNotice(DeleteNoticeRequest) returns (DeleteNoticeResponse);
+}
+
+message GetNoticeByIdRequest {
+  franklyn.common.v1.UUID id = 1;
+}
+
+message GetNoticeByIdResponse {
+  franklyn.common.v1.Notice notice = 1;
+}
+
+message GetNoticesRequest {}
+
+message GetNoticesResponse {
+  repeated franklyn.common.v1.Notice notices = 1;
+}
+
+message CreateNoticeRequest {
+  string content = 1 [(buf.validate.field).string = {
+    min_len: 3
+    max_len: 4096
+  }];
+
+  franklyn.common.v1.NoticeType type = 2;
+
+  google.protobuf.Timestamp start_time = 3;
+  google.protobuf.Timestamp end_time = 4;
+}
+
+message CreateNoticeResponse {
+  franklyn.common.v1.Notice notice = 1;
+}
+
+message UpdateNoticeRequest {
+  franklyn.common.v1.UUID id = 1;
+
+  franklyn.common.v1.NoticeType type = 2;
+
+  string content = 3 [(buf.validate.field).string = {
+    min_len: 3
+    max_len: 4096
+  }];
+
+  google.protobuf.Timestamp start_time = 4;
+  google.protobuf.Timestamp end_time = 5;
+}
+
+message UpdateNoticeResponse {
+  franklyn.common.v1.Notice notice = 1;
+}
+
+message DeleteNoticeRequest {
+  franklyn.common.v1.UUID id = 1;
+}
+
+message DeleteNoticeResponse {}

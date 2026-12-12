@@ -1,0 +1,18 @@
+info:
+  name: open_exam
+  type: grpc
+  seq: 4
+
+grpc:
+  url: grpc://{{BASE_DOMAIN}}
+  method: /franklyn.exam.v1.ExamService/OpenExam
+  methodType: unary
+  message:
+    - title: message 1
+      message: |-
+        {
+          "id": {
+            "id": "01a26783-460b-73dc-9421-2843d777c624"
+          }
+        }
+  auth: inherit

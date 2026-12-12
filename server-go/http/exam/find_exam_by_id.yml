@@ -1,0 +1,18 @@
+info:
+  name: find_exam_by_id
+  type: grpc
+  seq: 3
+
+grpc:
+  url: grpc://{{BASE_DOMAIN}}
+  method: /franklyn.exam.v1.ExamService/FindExamById
+  methodType: unary
+  message:
+    - title: message 1
+      message: |-
+        {
+          "id": {
+            "id": "01a26783-460b-73dc-9421-2843d777c624"
+          }
+        }
+  auth: inherit

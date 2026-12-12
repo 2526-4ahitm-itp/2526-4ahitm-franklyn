@@ -1,14 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-
-export type Theme = 'LIGHT' | 'DARK' | 'SYSTEM'
+import { SettingsTheme } from '@/proto/franklyn/common/v1/common_pb'
 
 export const useThemeStore = defineStore(
   'theme',
   () => {
-    const theme = ref<Theme>('SYSTEM')
+    const theme = ref<SettingsTheme>(SettingsTheme.SYSTEM_UNSPECIFIED)
 
-    function setTheme(newTheme: Theme) {
+    function setTheme(newTheme: SettingsTheme) {
       theme.value = newTheme
     }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { NoticeType } from '@/types/Notice'
+import { NoticeType } from '@/proto/franklyn/common/v1/common_pb'
 
 const props = withDefaults(
   defineProps<{
@@ -21,12 +21,24 @@ function handleDismiss() {
   emit('dismiss')
 }
 
-const ariaRole = props.type === 'ALERT' ? 'alert' : 'status'
-const ariaLive = props.type === 'ALERT' ? 'assertive' : 'polite'
+const TYPE_CLASSES: Record<NoticeType, string> = {
+  [NoticeType.UNSPECIFIED]: 'notice-alert',
+  [NoticeType.ALERT]: 'notice-alert',
+  [NoticeType.TIMED]: 'notice-timed',
+  [NoticeType.SINGLE]: 'notice-single',
+}
+
+const ariaRole = props.type === NoticeType.ALERT ? 'alert' : 'status'
+const ariaLive = props.type === NoticeType.ALERT ? 'assertive' : 'polite'
 </script>
 
 <template>
-  <section class="notice-banner" :class="`notice-${props.type.toLowerCase()}`" :role="ariaRole" :aria-live="ariaLive">
+  <section
+    class="notice-banner"
+    :class="TYPE_CLASSES[props.type]"
+    :role="ariaRole"
+    :aria-live="ariaLive"
+  >
     <div class="notice-inner">
       <div class="notice-content">
         <p class="notice-text notice-markdown" v-safe-html="props.contentHtml"></p>

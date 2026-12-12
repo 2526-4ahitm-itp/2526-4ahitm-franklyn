@@ -4,35 +4,14 @@ import { load } from "js-yaml"
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
-import { execSync, execFileSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import path from 'path'
-import { cpSync, readFileSync } from 'fs'
+import { readFileSync } from 'fs'
 
 const version = execFileSync("scripts/franver3.sh", {
   encoding: "utf-8",
   cwd: path.resolve(__dirname, '..'),
 }).trim()
-
-const genTsPath = process.env.PROTOBUF_GEN_PATH
-  ? path.join(process.env.PROTOBUF_GEN_PATH, 'ts')
-  : path.resolve(__dirname, '../protobuf/gen/ts')
-
-const bufGenerate = () => ({
-  name: 'buf-generate' as const,
-  buildStart() {
-    const genTsPath = process.env.PROTOBUF_GEN_PATH
-      ? path.join(process.env.PROTOBUF_GEN_PATH, 'ts')
-      : (() => {
-        const protobufRoot = process.env.PROTOBUF_PATH ?? path.resolve(__dirname, '../protobuf')
-        execSync('buf generate .', { cwd: protobufRoot, stdio: 'inherit' })
-        return path.join(protobufRoot, 'gen/ts')
-      })()
-
-    const dest = path.resolve(__dirname, 'src/proto')
-    cpSync(genTsPath, dest, { recursive: true })
-  },
-})
-
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -45,21 +24,21 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:5050',
+        target: 'http://localhost:8080',
         changeOrigin: true,
-        ws: true
+        ws: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },
   },
   plugins: [
     vue(),
     vueDevTools(),
-    bufGenerate()
   ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
-      '@proto': genTsPath,
+      '@proto': fileURLToPath(new URL('./src/proto', import.meta.url)),
     },
   },
 })

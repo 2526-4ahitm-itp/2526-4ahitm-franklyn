@@ -1,0 +1,96 @@
+syntax = "proto3";
+
+package franklyn.common.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+message User {
+  UUID id = 1;
+
+  string preferred_username = 2;
+  string email = 3;
+
+  optional string given_name = 4;
+  optional string family_name = 5;
+
+  UserType type = 6;
+}
+
+enum UserType {
+  USER_TYPE_UNSPECIFIED = 0;
+  USER_TYPE_TEACHER = 1;
+  USER_TYPE_STUDENT = 2;
+}
+
+message Exam {
+  UUID id = 1;
+  UUID teacher_id = 2;
+  ExamState state = 3;
+  string title = 4;
+  int32 pin = 5;
+  int32 preopen_time_minutes = 6;
+  google.protobuf.Timestamp start_time = 7;
+  google.protobuf.Timestamp end_time = 8;
+}
+
+enum ExamState {
+  EXAM_STATE_UNSPECIFIED = 0;
+  EXAM_STATE_SCHEDULED = 1;
+  EXAM_STATE_OPEN = 2;
+  EXAM_STATE_LIVE = 3;
+  EXAM_STATE_ENDED = 4;
+}
+
+message ExamSession {
+  UUID id = 1;
+  UUID student_id = 2;
+  UUID exam_id = 3;
+
+  google.protobuf.Timestamp joined_at = 4;
+  google.protobuf.Timestamp last_seen = 5;
+}
+
+message UUID {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message Settings {
+  UUID user_id = 1;
+  SettingsTheme theme = 2;
+  string language = 3;
+}
+
+enum SettingsTheme {
+  SETTINGS_THEME_SYSTEM_UNSPECIFIED = 0;
+  SETTINGS_THEME_DARK = 1;
+  SETTINGS_THEME_LIGHT = 2;
+}
+
+message Notice {
+  UUID id = 1;
+
+  NoticeType type = 2;
+  string content = 3;
+
+  google.protobuf.Timestamp start_time = 7;
+  google.protobuf.Timestamp end_time = 8;
+}
+
+enum NoticeType {
+  NOTICE_TYPE_UNSPECIFIED = 0;
+  NOTICE_TYPE_ALERT = 1;
+  NOTICE_TYPE_TIMED = 2;
+  NOTICE_TYPE_SINGLE = 3;
+}
+
+message FranklynServerInformation {
+  string version = 1;
+  BuildType build = 2;
+}
+
+enum BuildType {
+  BUILD_TYPE_UNSPECIFIED = 0;
+  BUILD_TYPE_PRODUCTION = 1;
+  BUILD_TYPE_DEV = 2;
+}

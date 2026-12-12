@@ -6,69 +6,44 @@ import {
   type UseMutationReturn,
   type UseQueryReturn,
 } from '@pinia/colada'
-import { executeMutation, executeQuery, type NormalizedError } from './graphql'
+import type { MessageInitShape } from '@bufbuild/protobuf'
+import { UserService } from '@/proto/franklyn/user/v1/user_pb'
+import {
+  SettingsService,
+  type SetSettingsRequestSchema,
+} from '@/proto/franklyn/settings/v1/settings_pb'
+import type { Settings, User } from '@/proto/franklyn/common/v1/common_pb'
+import { required, rpcClient } from './rpc'
 import { useKeycloakStore } from '@/stores/KeycloakStore'
-import type { Theme } from '@/stores/ThemeStore'
-import type { User, UserSettings } from '@/types/User'
 
 const USER_KEY = ['user'] as const
+const SETTINGS_KEY = ['settings'] as const
 
-const USER_QUERY = /* GraphQL */ `
-  query CurrentUser {
-    user {
-      id
-      preferredUsername
-      email
-      givenName
-      familyName
-      settings {
-        theme
-        language
-      }
-      role
-    }
-  }
-`
+const userClient = rpcClient(UserService)
+const settingsClient = rpcClient(SettingsService)
 
-const UPDATE_SETTINGS_MUTATION = /* GraphQL */ `
-  mutation UpdateSettings($settingsInput: UpdateUserSettingsInput!) {
-    updateSettings(settingsInput: $settingsInput) {
-      theme
-      language
-    }
-  }
-`
+export type UpdateSettingsInput = MessageInitShape<typeof SetSettingsRequestSchema>
 
-export function useCurrentUser(): UseQueryReturn<User, NormalizedError> {
-  return useQuery<User, NormalizedError>({
+export function useCurrentUser(): UseQueryReturn<User> {
+  return useQuery({
     key: USER_KEY,
-    query: async () => {
-      const data = await executeQuery<{ user: User }>(USER_QUERY)
-      return data.user
-    },
+    query: async () => required((await userClient.getMe({})).user, 'user'),
   })
 }
 
-export interface UpdateSettingsInput {
-  language: string
-  theme: Theme
+export function useSettings(): UseQueryReturn<Settings> {
+  return useQuery({
+    key: SETTINGS_KEY,
+    query: async () => required((await settingsClient.getSettings({})).settings, 'settings'),
+  })
 }
 
-export function useUpdateSettings(): UseMutationReturn<
-  UserSettings,
-  UpdateSettingsInput,
-  NormalizedError
-> {
+export function useUpdateSettings(): UseMutationReturn<Settings, UpdateSettingsInput, Error> {
   const queryCache = useQueryCache()
-  return useMutation<UserSettings, UpdateSettingsInput, NormalizedError>({
-    mutation: async (input) => {
-      const data = await executeMutation<
-        { updateSettings: UserSettings },
-        { settingsInput: UpdateSettingsInput }
-      >(UPDATE_SETTINGS_MUTATION, { settingsInput: input })
-      return data.updateSettings
-    },
-    onSettled: () => queryCache.invalidateQueries({ key: USER_KEY }),
+  return useMutation({
+    mutation: async (input: UpdateSettingsInput) =>
+      required((await settingsClient.setSettings(input)).settings, 'settings'),
+    onSuccess: (settings) => queryCache.setQueryData(SETTINGS_KEY, settings),
   })
 }
 
