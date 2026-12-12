@@ -11,14 +11,14 @@ grpc:
     - title: message 1
       message: |-
         {
-          "title": "avasda fa",
+          "title": "An exam",
           "preopen_time_minutes": 15,
           "start_time": {
-            "seconds": 1895653940,
+            "seconds": 1797062400,
             "nanos": 0
           },
           "end_time": {
-            "seconds": 1895663940,
+            "seconds": 1797072300,
             "nanos": 0
           }
         }

@@ -14,12 +14,12 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
-	"sync"
 	"syscall"
 	"time"
 
 	"charm.land/log/v2"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary"
+	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/handlers"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/service"
@@ -134,16 +134,19 @@ func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) er
 		slog.LevelInfo,
 	)
 
-	var tasksWaitGroup sync.WaitGroup
+	wsHub := handlers.NewHub()
 
-	tasksWaitGroup.Add(1)
+	wsErr := make(chan error, 1)
+	go func() {
+		wsErr <- wsHub.StartWebsocketHub(logger.WithGroup("ws_hub"))
+	}()
 
-	srv, p := boundary.NewServer(ctx, logger.WithGroup("boundary"), cfg,
-		queries, pool, oidc, &tasksWaitGroup)
+	httpSrv, p := boundary.NewServer(ctx, logger.WithGroup("boundary"), cfg,
+		queries, pool, oidc, wsHub)
 
 	httpServer := &http.Server{
 		Addr:      net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)),
-		Handler:   srv,
+		Handler:   httpSrv,
 		ErrorLog:  httpLog,
 		Protocols: p,
 	}
@@ -154,28 +157,34 @@ func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) er
 		srvErr <- httpServer.ListenAndServe()
 	}()
 
-	wsDone := make(chan struct{})
-	go func() {
-		logger.Info("waiting on taskgsgroup")
-		tasksWaitGroup.Wait()
-		close(wsDone)
-	}()
-
 	select {
 	case err := <-srvErr:
 		return err // bind failed or server died
+	case err := <-wsErr:
+		return err
 	case <-ctx.Done():
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		err := httpServer.Shutdown(shutdownCtx)
-		tasksWaitGroup.Done()
-
-		select {
-		case <-wsDone:
-		case <-shutdownCtx.Done():
+		httpShutdownContext, httpCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer httpCancel()
+		httpErr := httpServer.Shutdown(httpShutdownContext)
+		if httpErr != nil {
+			logger.Error("failed to properly shutdown the http server", "error", httpErr)
 		}
 
-		return err
+		wsShutdownCtx, wsCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer wsCancel()
+		wsErr := wsHub.Shutdown(wsShutdownCtx)
+		if wsErr != nil {
+			logger.Error("failed to properly shutdown the websocket hub", "error", wsErr)
+		}
+
+		if httpErr != nil || wsErr != nil {
+			return fmt.Errorf(
+				"http error: %w\n---\nwebsocket hub error: %w",
+				httpErr,
+				wsErr,
+			)
+		}
+		return nil
 	}
 }
 

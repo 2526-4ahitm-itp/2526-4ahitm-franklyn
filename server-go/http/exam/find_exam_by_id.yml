@@ -12,7 +12,7 @@ grpc:
       message: |-
         {
           "id": {
-            "id": "01a26127-cc88-7260-970d-9010fb1a86b4"
+            "id": "01a26783-460b-73dc-9421-2843d777c624"
           }
         }
   auth: inherit

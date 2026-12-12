@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"sync"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -39,15 +38,13 @@ func NewServer(
 	q *db.Queries,
 	pool *pgxpool.Pool,
 	oidc *service.OIDC,
-	tasksWaitGroup *sync.WaitGroup,
+	hub *handlers.Hub,
 ) (http.Handler, *http.Protocols) {
 
 	server := connect.NewServer(
 		validate.NewServerInterceptor(),
 		middleware.NewAuthInterceptor(cfg, logger, oidc),
 	)
-
-	go handlers.StartWebsocketHub(ctx, tasksWaitGroup, pool, logger.WithGroup("hub"))
 
 	examv1connect.RegisterExamServiceHandler(server, handlers.NewExamService(logger, pool, cfg))
 	settingsv1connect.RegisterSettingsServiceHandler(server, handlers.NewSettingsService(logger, pool, cfg))
@@ -64,26 +61,16 @@ func NewServer(
 
 	connecthttp.Mount(mux, server)
 
-	mux.HandleFunc("/api/ws/sentinel", handlers.HandleWebsocket(
-		ctx,
-		tasksWaitGroup,
-		cfg,
-		logger.WithGroup("ws").WithGroup("sentinel"),
-		pool,
-		oidc,
+	wsServer := handlers.NewWebsocketServer(ctx, cfg, pool, hub, oidc, logger.WithGroup("ws_handler"))
+
+	mux.HandleFunc("/api/ws/sentinel", wsServer.HandleWebsocket(
 		handlers.HandleSentinelMessage,
 		func(ctx context.Context, fu *db.FrUser) bool {
 			return true
 		},
 	))
 
-	mux.HandleFunc("/api/ws/proctor", handlers.HandleWebsocket(
-		ctx,
-		tasksWaitGroup,
-		cfg,
-		logger.WithGroup("ws").WithGroup("proctor"),
-		pool,
-		oidc,
+	mux.HandleFunc("/api/ws/proctor", wsServer.HandleWebsocket(
 		handlers.HandleProctorMessage,
 		func(ctx context.Context, user *db.FrUser) bool {
 			err := middleware.RequireUserType(user, db.FrUserTypeTEACHER)
@@ -98,7 +85,7 @@ func NewServer(
 
 		w.Header().Set("Content-Type", "application/health+json")
 		if err != nil {
-			logger.Error("Healthcheck database ping failed", "error", err)
+			logger.WithGroup("health").Error("Healthcheck database ping failed", "error", err)
 			w.WriteHeader(http.StatusInternalServerError)
 			_ = enc.Encode(map[string]string{
 				"status": "fail",
