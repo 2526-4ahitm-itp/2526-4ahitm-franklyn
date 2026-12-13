@@ -192,3 +192,7 @@ Reading the `.proto` files and `protobuf/buf.yaml` is exempt and poisons nothing
 
 ### 5) Protected User-Facing API Collections
 - Do not modify files in `server/http/` unless the user explicitly requests it.
+
+## Talking to the server websocket as a client (`server-go/`)
+- Use `server-go/cmd/ws_client` in headless mode (`-role sentinel|proctor`): one protojson message per stdin line, one result per stdout line, no TUI.
+- Usage and line format: top of `server-go/cmd/ws_client/MAINTENANCE.md`.

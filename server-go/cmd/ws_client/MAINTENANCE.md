@@ -1,5 +1,31 @@
 # ws_client: maintenance
 
+## Headless mode (scripts, agents)
+
+`-role sentinel|proctor` skips the TUI: it connects, sends stdin lines, prints stdout lines.
+
+```sh
+cd server-go/cmd/ws_client
+printf '%s\n' '{"register":{"jwt":"$JWT","pin":1234}}' '!sleep 1s' \
+  | go run . -role sentinel -as student
+```
+
+Input, one per line:
+- protojson of the role's client->server envelope (`SentinelToServer` / `ProctorToServer`), sent as one binary frame
+- `$JWT` is replaced with the token of `-as <dev user>` (`teacher`, `student`, `franklyn-admin`)
+- `!sleep <go duration>`, `!close` (close frame), `!drop` (no close frame), `!freeze` (stop answering pings)
+- blank lines and `# comments` are ignored
+
+Output, one per line, prefix + text:
+- `->` sent message, `<-` received message (compact protojson, jwt cut to 20 chars)
+- `--` connect/disconnect/status, `!!` local error
+
+After stdin ends it keeps reading for `-wait` (default 2s), then closes. Exits early if the server disconnects.
+Exit code 1 only if the token fetch or dial fails.
+Code: `headless.go`. Reuses `roles` (envelopes via `incoming`/`outgoing`) and `tokens` from `main.go`.
+
+## TUI
+
 Interactive dev/test TUI for the server websocket (`/api/ws/sentinel`, `/api/ws/proctor`).
 Pick a role, connect, then build client->server messages field by field and send them.
 Server messages are decoded with protojson and printed above the prompt.

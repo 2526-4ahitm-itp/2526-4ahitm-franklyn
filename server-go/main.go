@@ -117,7 +117,7 @@ func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) er
 		logger.Error(
 			"Failed to acquire one of the resources",
 			"Database", pool != nil,
-			"keycloak", oidc != nil,
+			"Keycloak", oidc != nil,
 		)
 
 		return err

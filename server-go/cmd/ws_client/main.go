@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -164,6 +165,7 @@ type role struct {
 	path     string
 	client   string // keycloak client id
 	incoming func() proto.Message
+	outgoing func() proto.Message
 	builders []builder
 }
 
@@ -173,6 +175,7 @@ var roles = []role{
 		path:     "/api/ws/sentinel",
 		client:   "sentinel",
 		incoming: func() proto.Message { return &wsv1.ServerToSentinel{} },
+		outgoing: func() proto.Message { return &wsv1.SentinelToServer{} },
 		builders: []builder{
 			{"Register", registerFields, func(v vals) proto.Message {
 				return &wsv1.SentinelToServer{PayloadOneof: &wsv1.SentinelToServer_Register{Register: buildRegister(v)}}
@@ -190,6 +193,7 @@ var roles = []role{
 		path:     "/api/ws/proctor",
 		client:   "proctor",
 		incoming: func() proto.Message { return &wsv1.ServerToProctor{} },
+		outgoing: func() proto.Message { return &wsv1.ProctorToServer{} },
 		builders: []builder{
 			{"Register", registerFields, func(v vals) proto.Message {
 				return &wsv1.ProctorToServer{PayloadOneof: &wsv1.ProctorToServer_Register{Register: buildRegister(v)}}
@@ -512,9 +516,23 @@ func (m *model) View() tea.View {
 func main() {
 	baseURL := flag.String("url", "ws://localhost:8080", "server base url (ws:// or wss://)")
 	realmURL := flag.String("kc", "http://localhost:7070/realms/franklyn", "keycloak realm url for Register as")
+	roleName := flag.String("role", "", "sentinel or proctor: run headless, reading stdin lines (see MAINTENANCE.md)")
+	as := flag.String("as", "", "headless: dev user whose token replaces $JWT in input lines")
+	wait := flag.Duration("wait", 2*time.Second, "headless: how long to keep reading after stdin ends")
 	flag.Parse()
 
-	m := &model{baseURL: *baseURL, tokens: &tokens{realmURL: *realmURL, cache: map[string]cachedToken{}}}
+	tok := &tokens{realmURL: *realmURL, cache: map[string]cachedToken{}}
+	if *roleName != "" {
+		for i := range roles {
+			if strings.EqualFold(roles[i].name, *roleName) {
+				os.Exit(runHeadless(&roles[i], *baseURL, tok, *as, *wait))
+			}
+		}
+		fmt.Fprintln(os.Stderr, "unknown role:", *roleName)
+		os.Exit(2)
+	}
+
+	m := &model{baseURL: *baseURL, tokens: tok}
 	m.quiet.Store(true)
 	m.prog = tea.NewProgram(m)
 	if _, err := m.prog.Run(); err != nil && !errors.Is(err, tea.ErrInterrupted) {

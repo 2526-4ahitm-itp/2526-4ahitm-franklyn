@@ -6,31 +6,31 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"reflect"
 	"time"
 
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/service"
-	wsv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/ws/v1"
 	"github.com/coder/websocket"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	gooidc "github.com/coreos/go-oidc/v3/oidc"
+	"github.com/coreos/go-oidc/v3/oidc"
 )
 
 type RegisterGate func(context.Context, *db.FrUser) bool
 
-type WsHandler[R ProtoToServerMessage, W ProtoMessage] func(
+type WsHandler[R ProtoToServerMessage, W ProtoMessage, C WebsocketClient] func(
 	context.Context,
 	*slog.Logger,
-	WebsocketClient,
+	C,
 	*Hub,
 	*ProtoIO[R, W],
-	R,
+	<-chan R,
 ) error
+
+type ClientConstructor[C WebsocketClient, W ProtoToClientMessage] func(context.Context, *pgxpool.Pool, *db.FrUser, *db.FrExam) (C, W, error)
 
 type WebsocketServer struct {
 	gctx context.Context
@@ -54,9 +54,10 @@ func NewWebsocketServer(
 	}
 }
 
-func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClientMessage](
-	handle WsHandler[R, W],
+func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClientMessage, C WebsocketClient](
+	handle WsHandler[R, W, C],
 	gate RegisterGate,
+	constructor ClientConstructor[C, W],
 ) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		s.hub.waitGroupMutex.Lock()
@@ -97,7 +98,7 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 			}
 		}()
 
-		var client WebsocketClient
+		var client C
 
 		pIO := NewProtoIO[R, W](c, log)
 
@@ -111,7 +112,7 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 			}
 
 			client, err = s.RegisterClient(
-				ctx, log, &pIO, &connectionId, gate, msg,
+				ctx, log, &pIO, &connectionId, gate, msg, constructor,
 			)
 
 			if err != nil {
@@ -126,7 +127,7 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 			defer func(ctx context.Context) {
 				// cleanup
 				s.hub.Unregister(client)
-				switch client.(type) {
+				switch any(client).(type) {
 				case *SentinelClient:
 					noCancelCtx := context.WithoutCancel(ctx)
 					_, err := db.InTxV(noCancelCtx, s.pool, func(q *db.Queries) (*db.FrExamSession, error) {
@@ -143,32 +144,26 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 		case <-ctx.Done():
 		}
 
-		var handleErr error
+		handleErr := make(chan error, 1)
 
-		var rcvMsg R
-		rcvMsg = rcvMsg.ProtoReflect().New().Interface().(R)
-		var wrtMsg W
-		wrtMsg = wrtMsg.ProtoReflect().New().Interface().(W)
+		go func() {
+			handleErr <- handle(ctx, log.WithGroup("handle"), client, s.hub, &pIO, msgs)
+		}()
 
-		for {
-			select {
-			case msg, ok := <-msgs:
-				if !ok {
-					return
-				}
-				log.Info("message received", "msg", msg)
-
-				err := handle(ctx, log.WithGroup("handle"), client, s.hub, &pIO, msg)
-				if err != nil {
-					log.Error("handle error")
-				}
-			case <-ctx.Done():
-				if s.gctx.Err() != nil {
-					_ = c.Close(websocket.StatusGoingAway, "server shutting down")
-				} else {
-					_ = c.Close(websocket.StatusNormalClosure, "bye")
-				}
-				return
+		select {
+		case err := <-handleErr:
+			if err == nil {
+				log.Info("websocket conn says bye")
+				_ = c.Close(websocket.StatusNormalClosure, "bye")
+			} else {
+				log.Error("websocket handler failed", "error", err)
+				_ = c.Close(4500, "internal server error")
+			}
+		case <-ctx.Done():
+			if s.gctx.Err() != nil {
+				_ = c.Close(websocket.StatusGoingAway, "server shutting down")
+			} else {
+				_ = c.Close(websocket.StatusNormalClosure, "bye")
 			}
 		}
 	}
@@ -215,116 +210,74 @@ var (
 )
 
 // ctx, log, pIO, connID, gate, msg,
-func (s *WebsocketServer) RegisterClient[R ProtoToServerMessage, W ProtoToClientMessage](
+func (s *WebsocketServer) RegisterClient[R ProtoToServerMessage, W ProtoToClientMessage, C WebsocketClient](
 	ctx context.Context,
 	log *slog.Logger,
 	pIO *ProtoIO[R, W],
 	connectionId *uuid.UUID,
 	gate RegisterGate,
 	msg R,
-) (WebsocketClient, error) {
+	constructor ClientConstructor[C, W],
+) (C, error) {
 	reg := msg.GetRegister()
+	var zero C
 
 	if reg == nil {
-		return nil, ErrFirstMessageMustBeRegister
+		return zero, ErrFirstMessageMustBeRegister
 	}
 
 	pin := reg.GetPin()
 	jwt := reg.GetJwt()
 
-	ret, err := db.InTxV(ctx, s.pool, func(q *db.Queries) (*struct {
-		*gooidc.IDToken
-		*db.FrUser
-	}, error) {
-		idToken, err := s.oidc.TokenVerifier.Verify(ctx, jwt)
+	var idToken *oidc.IDToken
+	var user *db.FrUser
+
+	err := db.InTx(ctx, s.pool, func(q *db.Queries) error {
+		token, err := s.oidc.TokenVerifier.Verify(ctx, jwt)
 		if err != nil {
-			return nil, err
+			return err
 		}
 
-		user, err := service.PersistedUser(ctx, q, idToken, s.cfg)
+		fu, err := service.PersistedUser(ctx, q, token, s.cfg)
 		if err != nil {
-			return nil, err
+			return err
 		}
 
-		return &struct {
-			*gooidc.IDToken
-			*db.FrUser
-		}{
-			idToken,
-			user,
-		}, nil
+		idToken = token
+		user = fu
+		return nil
 	})
 
 	if err != nil {
-		return nil, ErrUnauthenticated
+		return zero, ErrUnauthenticated
 	}
 
-	gateOk := gate(ctx, ret.FrUser)
+	gateOk := gate(ctx, user)
 
 	if !gateOk {
-		return nil, ErrUnauthorized
+		return zero, ErrUnauthorized
 	}
 
-	actx := middleware.CtxWithJwtUser(ctx, ret.IDToken)
+	authCtx := middleware.CtxWithJwtUser(ctx, idToken)
 
 	exam, err := db.InTxV(ctx, s.pool, func(q *db.Queries) (*db.FrExam, error) {
 		return q.FindExamByPin(ctx, int16(pin))
 	})
 
 	if err != nil {
-		return nil, ErrExamNotFound
+		return zero, ErrExamNotFound
 	}
 
-	var client WebsocketClient
+	client, answer, err := constructor(authCtx, s.pool, user, exam)
 
-	var answer W
-	answer = answer.ProtoReflect().New().Interface().(W)
-
-	switch a := any(answer).(type) {
-	case *wsv1.ServerToSentinel:
-
-		if exam.State == db.FrExamStateTypeEnded ||
-			exam.State == db.FrExamStateTypeScheduled {
-			return nil, MkErrExamStateMismatch(exam.State)
-		}
-
-		examSession, err := db.InTxV(ctx, s.pool, func(q *db.Queries) (*db.FrExamSession, error) {
-			return q.UpsertExamSession(ctx, db.UpsertExamSessionParams{
-				StudentID: ret.ID,
-				ExamID:    exam.ID,
-				JoinedAt:  time.Now(),
-			})
-		})
-
-		if err != nil {
-			return nil, MkErrInternal(890435)
-		}
-
-		client = &SentinelClient{
-			sessionId: &examSession.ID,
-		}
-
-		a.SetRegisterApproveSentinel(&wsv1.RegisterApproveSentinel{
-			Session: mapDbExamSessionToProtoExam(examSession),
-		})
-	case *wsv1.ServerToProctor:
-		if err := middleware.RequireRole(actx, []string{"franklyn-admin"}); exam.TeacherID.ID() != ret.ID.ID() && err != nil {
-			return nil, ErrUnauthorized
-		}
-
-		client = &ProctorClient{}
-
-		a.SetRegisterApproveProctor(&wsv1.RegisterApproveProctor{
-			Exam: mapDbExamToProtoExam(exam),
-		})
-	default:
-		panic(fmt.Sprintf("unhandled client message type %T", answer))
+	if err != nil {
+		return zero, err
 	}
 
 	baseClient := &BaseClient{
 		connectionId: connectionId,
 
-		user: ret.FrUser,
+		user: user,
 		exam: exam,
 	}
 
@@ -333,7 +286,7 @@ func (s *WebsocketServer) RegisterClient[R ProtoToServerMessage, W ProtoToClient
 	err = s.hub.Register(client)
 
 	if err != nil {
-		return nil, err
+		return zero, err
 	}
 
 	log.Info(

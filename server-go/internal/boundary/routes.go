@@ -61,21 +61,23 @@ func NewServer(
 
 	connecthttp.Mount(mux, server)
 
-	wsServer := handlers.NewWebsocketServer(ctx, cfg, pool, hub, oidc, logger.WithGroup("ws_handler"))
+	wsServer := handlers.NewWebsocketServer(ctx, cfg, pool, hub, oidc, logger.WithGroup("ws"))
 
 	mux.HandleFunc("/api/ws/sentinel", wsServer.HandleWebsocket(
-		handlers.HandleSentinelMessage[*handlers.SentinelClient],
+		handlers.HandleSentinelClient,
 		func(ctx context.Context, fu *db.FrUser) bool {
 			return true
 		},
+		handlers.ConstructSentinelClient,
 	))
 
 	mux.HandleFunc("/api/ws/proctor", wsServer.HandleWebsocket(
-		handlers.HandleProctorMessage,
+		handlers.HandleProctorClient,
 		func(ctx context.Context, user *db.FrUser) bool {
 			err := middleware.RequireUserType(user, db.FrUserTypeTEACHER)
 			return err == nil
 		},
+		handlers.ConstructProctorClient,
 	))
 
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {

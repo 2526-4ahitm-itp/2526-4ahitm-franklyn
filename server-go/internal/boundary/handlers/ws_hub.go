@@ -116,29 +116,12 @@ type WebsocketClient interface {
 	SetBaseClient(*BaseClient)
 }
 
-type SentinelClient struct {
-	baseClient *BaseClient
-	sessionId  *uuid.UUID
+func (c *BaseClient) GetBaseClient() *BaseClient {
+	return c
 }
 
-func (c *SentinelClient) GetBaseClient() *BaseClient {
-	return c.baseClient
-}
-
-func (c *SentinelClient) SetBaseClient(bc *BaseClient) {
-	c.baseClient = bc
-}
-
-type ProctorClient struct {
-	baseClient *BaseClient
-}
-
-func (c *ProctorClient) GetBaseClient() *BaseClient {
-	return c.baseClient
-}
-
-func (c *ProctorClient) SetBaseClient(bc *BaseClient) {
-	c.baseClient = bc
+func (c *BaseClient) SetBaseClient(oc *BaseClient) {
+	*c = *oc
 }
 
 type regReq struct {
@@ -185,33 +168,33 @@ MAIN:
 			case *ProctorClient:
 				log.Info("=== NEW PROCTOR")
 
-				pArr := h.examProctors[c.baseClient.exam.ID]
+				pArr := h.examProctors[c.exam.ID]
 
 				pArr = append(pArr, c)
 
-				h.clients[*c.baseClient.connectionId] = c.baseClient
-				h.examProctors[c.baseClient.exam.ID] = pArr
+				h.clients[*c.connectionId] = c.BaseClient
+				h.examProctors[c.exam.ID] = pArr
 
 				regReq.errc <- nil
 
 			case *SentinelClient:
 				log.Info("=== NEW SENTINEL")
 
-				inner, ok := h.examSentinels[c.GetBaseClient().exam.ID]
+				inner, ok := h.examSentinels[c.exam.ID]
 				if !ok {
 					inner = make(map[uuid.UUID]*SentinelClient)
-					h.examSentinels[c.baseClient.exam.ID] = inner
+					h.examSentinels[c.exam.ID] = inner
 				} else if existing, ok := inner[*c.sessionId]; ok {
 					regReq.errc <- *MkErrSentinelSessionAlreadyHasASentinel(
 						existing.sessionId,
-						existing.baseClient.connectionId,
-						c.baseClient.connectionId,
+						existing.connectionId,
+						c.connectionId,
 					)
 					continue MAIN
 				}
 
 				inner[*c.sessionId] = c
-				h.clients[*c.baseClient.connectionId] = c.baseClient
+				h.clients[*c.connectionId] = c.BaseClient
 
 				regReq.errc <- nil
 			}
@@ -221,35 +204,35 @@ MAIN:
 			case *ProctorClient:
 				log.Info("=== UNREGISTER PROCTOR")
 
-				proctors, ok := h.examProctors[c.baseClient.exam.ID]
+				proctors, ok := h.examProctors[c.exam.ID]
 				newProctors := []*ProctorClient{}
 
 				if !ok {
 					log.Warn("invalid state 70984231: proctors array is empty before unregister")
 				} else {
 					for _, p := range proctors {
-						if *p.baseClient.connectionId != *c.baseClient.connectionId {
+						if *p.connectionId != *c.connectionId {
 							newProctors = append(newProctors, p)
 						}
 					}
 				}
 
 				if len(newProctors) == 0 {
-					delete(h.examProctors, c.baseClient.exam.ID)
+					delete(h.examProctors, c.exam.ID)
 				} else {
-					h.examProctors[c.baseClient.exam.ID] = newProctors
+					h.examProctors[c.exam.ID] = newProctors
 				}
-				delete(h.clients, *c.baseClient.connectionId)
+				delete(h.clients, *c.connectionId)
 
 			case *SentinelClient:
 				log.Info("=== UNREGISTER SENTINEL")
 
-				delete(h.examSentinels[c.baseClient.exam.ID], *c.sessionId)
+				delete(h.examSentinels[c.exam.ID], *c.sessionId)
 
-				if len(h.examSentinels[c.baseClient.exam.ID]) == 0 {
-					delete(h.examSentinels, c.baseClient.exam.ID)
+				if len(h.examSentinels[c.exam.ID]) == 0 {
+					delete(h.examSentinels, c.exam.ID)
 				}
-				delete(h.clients, *c.baseClient.connectionId)
+				delete(h.clients, *c.connectionId)
 			}
 
 		case msg := <-h.system:
