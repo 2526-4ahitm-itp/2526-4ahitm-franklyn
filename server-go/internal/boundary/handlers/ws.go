@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"reflect"
 	"time"
 
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/middleware"
@@ -25,6 +26,8 @@ type RegisterGate func(context.Context, *db.FrUser) bool
 type WsHandler[R ProtoToServerMessage, W ProtoMessage] func(
 	context.Context,
 	*slog.Logger,
+	WebsocketClient,
+	*Hub,
 	*ProtoIO[R, W],
 	R,
 ) error
@@ -94,6 +97,8 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 			}
 		}()
 
+		var client WebsocketClient
+
 		pIO := NewProtoIO[R, W](c, log)
 
 		msgs := pIO.Chan(ctx)
@@ -105,7 +110,7 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 				return
 			}
 
-			client, err := s.RegisterClient(
+			client, err = s.RegisterClient(
 				ctx, log, &pIO, &connectionId, gate, msg,
 			)
 
@@ -138,6 +143,13 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 		case <-ctx.Done():
 		}
 
+		var handleErr error
+
+		var rcvMsg R
+		rcvMsg = rcvMsg.ProtoReflect().New().Interface().(R)
+		var wrtMsg W
+		wrtMsg = wrtMsg.ProtoReflect().New().Interface().(W)
+
 		for {
 			select {
 			case msg, ok := <-msgs:
@@ -146,7 +158,7 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 				}
 				log.Info("message received", "msg", msg)
 
-				err := handle(ctx, log.WithGroup("handle"), &pIO, msg)
+				err := handle(ctx, log.WithGroup("handle"), client, s.hub, &pIO, msg)
 				if err != nil {
 					log.Error("handle error")
 				}
@@ -309,7 +321,7 @@ func (s *WebsocketServer) RegisterClient[R ProtoToServerMessage, W ProtoToClient
 		panic(fmt.Sprintf("unhandled client message type %T", answer))
 	}
 
-	baseClient := &Client{
+	baseClient := &BaseClient{
 		connectionId: connectionId,
 
 		user: ret.FrUser,

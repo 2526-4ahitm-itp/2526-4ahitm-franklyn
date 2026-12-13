@@ -12,7 +12,7 @@ import (
 )
 
 type Hub struct {
-	clients map[uuid.UUID]*Client
+	clients map[uuid.UUID]*BaseClient
 
 	// map of examId -> sessionId -> Sentinel
 	examSentinels map[uuid.UUID]map[uuid.UUID]*SentinelClient
@@ -23,11 +23,7 @@ type Hub struct {
 	register   chan *regReq
 	unregister chan WebsocketClient
 
-	// registerSentinel   chan *regReq[*SentinelClient]
-	// unregisterSentinel chan *SentinelClient
-	//
-	// registerProctor   chan *regReq[*ProctorClient]
-	// unregisterProctor chan *ProctorClient
+	system chan ClientMessage
 
 	stop    chan struct{}
 	didStop chan struct{}
@@ -38,7 +34,7 @@ type Hub struct {
 
 func NewHub() *Hub {
 	return &Hub{
-		clients: make(map[uuid.UUID]*Client),
+		clients: make(map[uuid.UUID]*BaseClient),
 
 		examSentinels: make(map[uuid.UUID]map[uuid.UUID]*SentinelClient),
 
@@ -46,12 +42,7 @@ func NewHub() *Hub {
 
 		register:   make(chan *regReq),
 		unregister: make(chan WebsocketClient),
-
-		// registerProctor:   make(chan *regReq[*ProctorClient]),
-		// unregisterProctor: make(chan *ProctorClient),
-		//
-		// registerSentinel:   make(chan *regReq[*SentinelClient]),
-		// unregisterSentinel: make(chan *SentinelClient),
+		system:     make(chan ClientMessage),
 
 		stop:    make(chan struct{}),
 		didStop: make(chan struct{}),
@@ -94,7 +85,7 @@ func (h *Hub) Unregister(client WebsocketClient) {
 	}
 }
 
-type Client struct {
+type BaseClient struct {
 	// a unique server side session id that is used to identify issues with a
 	// specific connection so reconnects do not count as the same connection etc.
 	// IMPORTANT: THIS IS INTERNAL ONLY AND NEVER EXPOSED TO CLIENTS.
@@ -105,33 +96,48 @@ type Client struct {
 	user *db.FrUser
 }
 
+type ClientMessage interface {
+	isMsg()
+}
+
+// Subscribtion message a Proctor sends to the hub to get subscribe to a certain
+// session id.
+// The Proctor will get updates/frames etc. about this sessionId
+// The connectionid is the Proctors internal connectionid.
+type ProctorSubSentinelMsg struct {
+	ProctorConnectionid *uuid.UUID
+	SessionId           *uuid.UUID
+}
+
+func (s *ProctorSubSentinelMsg) isMsg() {}
+
 type WebsocketClient interface {
-	GetBaseClient() *Client
-	SetBaseClient(*Client)
+	GetBaseClient() *BaseClient
+	SetBaseClient(*BaseClient)
 }
 
 type SentinelClient struct {
-	baseClient *Client
+	baseClient *BaseClient
 	sessionId  *uuid.UUID
 }
 
-func (c *SentinelClient) GetBaseClient() *Client {
+func (c *SentinelClient) GetBaseClient() *BaseClient {
 	return c.baseClient
 }
 
-func (c *SentinelClient) SetBaseClient(bc *Client) {
+func (c *SentinelClient) SetBaseClient(bc *BaseClient) {
 	c.baseClient = bc
 }
 
 type ProctorClient struct {
-	baseClient *Client
+	baseClient *BaseClient
 }
 
-func (c *ProctorClient) GetBaseClient() *Client {
+func (c *ProctorClient) GetBaseClient() *BaseClient {
 	return c.baseClient
 }
 
-func (c *ProctorClient) SetBaseClient(bc *Client) {
+func (c *ProctorClient) SetBaseClient(bc *BaseClient) {
 	c.baseClient = bc
 }
 
@@ -169,6 +175,7 @@ func (e wsError) Error() string {
 // WebSocket hub doing all the arrangements and modifications of the hub.
 // Checks and modifications based on those checks must only happen here to
 // circumvent time-of-check to time-of-use [DEF](https://cwe.mitre.org/data/definitions/367.html)
+// This thing is naively overingineered but will hopefully get better in the future
 func (h *Hub) StartWebsocketHub(log *slog.Logger) error {
 MAIN:
 	for {
@@ -244,6 +251,13 @@ MAIN:
 				}
 				delete(h.clients, *c.baseClient.connectionId)
 			}
+
+		case msg := <-h.system:
+			switch msg.(type) {
+			case *ProctorSubSentinelMsg:
+				log.Info("a proctor has subbed", "msg", msg)
+			}
+
 		case <-h.stop:
 			log.Info("websocket hub shutting down! Waiting for tasks to stop...")
 			h.waitGroupMutex.Lock()

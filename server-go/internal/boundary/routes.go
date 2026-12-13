@@ -64,7 +64,7 @@ func NewServer(
 	wsServer := handlers.NewWebsocketServer(ctx, cfg, pool, hub, oidc, logger.WithGroup("ws_handler"))
 
 	mux.HandleFunc("/api/ws/sentinel", wsServer.HandleWebsocket(
-		handlers.HandleSentinelMessage,
+		handlers.HandleSentinelMessage[*handlers.SentinelClient],
 		func(ctx context.Context, fu *db.FrUser) bool {
 			return true
 		},
