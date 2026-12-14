@@ -42,7 +42,7 @@ const {
 const { setProfile, setExamFilter, setPin, prevPage, nextPage, prevSlide, nextSlide, setViewMode } =
   store
 const { t, d } = useI18n()
-const activeTab = ref('events')
+const activeTab = ref('students')
 const panelOpen = ref(true)
 
 const examId = computed(() => route.params.id as string | undefined)
@@ -387,14 +387,14 @@ onBeforeUnmount(() => {
             </p>
             <TabsRoot v-model="activeTab" class="event-tabs-root">
             <TabsList class="event-tabs">
-              <TabsTrigger value="events" as-child>
-                <UiButton block :variant="activeTab === 'events' ? 'primary' : 'secondary'">{{
-                  t('proctoring.events')
-                }}</UiButton>
-              </TabsTrigger>
               <TabsTrigger value="students" as-child>
                 <UiButton block :variant="activeTab === 'students' ? 'primary' : 'secondary'">{{
                   t('proctoring.students')
+                }}</UiButton>
+              </TabsTrigger>
+              <TabsTrigger value="events" as-child>
+                <UiButton block :variant="activeTab === 'events' ? 'primary' : 'secondary'">{{
+                  t('proctoring.events')
                 }}</UiButton>
               </TabsTrigger>
             </TabsList>
