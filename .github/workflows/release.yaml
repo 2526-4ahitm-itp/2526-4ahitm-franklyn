@@ -500,6 +500,14 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
+      - name: 🔌 Connect to tailnet
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          version: latest
+
       - name: 🔑 Setup SSH
         env:
           SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
