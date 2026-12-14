@@ -923,8 +923,9 @@ func (b0 RegisterApproveProctor_builder) Build() *RegisterApproveProctor {
 type Thumbnail struct {
 	state                protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_SessionId *v1.UUID               `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3"`
-	xxx_hidden_Data      []byte                 `protobuf:"bytes,2,opt,name=data,proto3"`
-	xxx_hidden_Index     int32                  `protobuf:"varint,3,opt,name=index,proto3"`
+	xxx_hidden_Index     int32                  `protobuf:"varint,2,opt,name=index,proto3"`
+	xxx_hidden_CreateAt  *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=create_at,json=createAt,proto3"`
+	xxx_hidden_Data      []byte                 `protobuf:"bytes,4,opt,name=data,proto3"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -961,13 +962,6 @@ func (x *Thumbnail) GetSessionId() *v1.UUID {
 	return nil
 }
 
-func (x *Thumbnail) GetData() []byte {
-	if x != nil {
-		return x.xxx_hidden_Data
-	}
-	return nil
-}
-
 func (x *Thumbnail) GetIndex() int32 {
 	if x != nil {
 		return x.xxx_hidden_Index
@@ -975,8 +969,30 @@ func (x *Thumbnail) GetIndex() int32 {
 	return 0
 }
 
+func (x *Thumbnail) GetCreateAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_CreateAt
+	}
+	return nil
+}
+
+func (x *Thumbnail) GetData() []byte {
+	if x != nil {
+		return x.xxx_hidden_Data
+	}
+	return nil
+}
+
 func (x *Thumbnail) SetSessionId(v *v1.UUID) {
 	x.xxx_hidden_SessionId = v
+}
+
+func (x *Thumbnail) SetIndex(v int32) {
+	x.xxx_hidden_Index = v
+}
+
+func (x *Thumbnail) SetCreateAt(v *timestamppb.Timestamp) {
+	x.xxx_hidden_CreateAt = v
 }
 
 func (x *Thumbnail) SetData(v []byte) {
@@ -986,10 +1002,6 @@ func (x *Thumbnail) SetData(v []byte) {
 	x.xxx_hidden_Data = v
 }
 
-func (x *Thumbnail) SetIndex(v int32) {
-	x.xxx_hidden_Index = v
-}
-
 func (x *Thumbnail) HasSessionId() bool {
 	if x == nil {
 		return false
@@ -997,16 +1009,28 @@ func (x *Thumbnail) HasSessionId() bool {
 	return x.xxx_hidden_SessionId != nil
 }
 
+func (x *Thumbnail) HasCreateAt() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_CreateAt != nil
+}
+
 func (x *Thumbnail) ClearSessionId() {
 	x.xxx_hidden_SessionId = nil
+}
+
+func (x *Thumbnail) ClearCreateAt() {
+	x.xxx_hidden_CreateAt = nil
 }
 
 type Thumbnail_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	SessionId *v1.UUID
-	Data      []byte
 	Index     int32
+	CreateAt  *timestamppb.Timestamp
+	Data      []byte
 }
 
 func (b0 Thumbnail_builder) Build() *Thumbnail {
@@ -1014,8 +1038,9 @@ func (b0 Thumbnail_builder) Build() *Thumbnail {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_SessionId = b.SessionId
-	x.xxx_hidden_Data = b.Data
 	x.xxx_hidden_Index = b.Index
+	x.xxx_hidden_CreateAt = b.CreateAt
+	x.xxx_hidden_Data = b.Data
 	return m0
 }
 
@@ -1294,12 +1319,13 @@ const file_franklyn_ws_v1_messages_proto_rawDesc = "" +
 	"\x17RegisterApproveSentinel\x129\n" +
 	"\asession\x18\x01 \x01(\v2\x1f.franklyn.common.v1.ExamSessionR\asession\"F\n" +
 	"\x16RegisterApproveProctor\x12,\n" +
-	"\x04exam\x18\x01 \x01(\v2\x18.franklyn.common.v1.ExamR\x04exam\"n\n" +
+	"\x04exam\x18\x01 \x01(\v2\x18.franklyn.common.v1.ExamR\x04exam\"\xa7\x01\n" +
 	"\tThumbnail\x127\n" +
 	"\n" +
-	"session_id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\tsessionId\x12\x12\n" +
-	"\x04data\x18\x02 \x01(\fR\x04data\x12\x14\n" +
-	"\x05index\x18\x03 \x01(\x05R\x05index\"E\n" +
+	"session_id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\tsessionId\x12\x14\n" +
+	"\x05index\x18\x02 \x01(\x05R\x05index\x127\n" +
+	"\tcreate_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bcreateAt\x12\x12\n" +
+	"\x04data\x18\x04 \x01(\fR\x04data\"E\n" +
 	"\x0eUpdateSessions\x123\n" +
 	"\bsessions\x18\x01 \x03(\v2\x17.franklyn.ws.v1.SessionR\bsessions\"\xb4\x01\n" +
 	"\aSession\x127\n" +
@@ -1342,15 +1368,16 @@ var file_franklyn_ws_v1_messages_proto_depIdxs = []int32{
 	11, // 8: franklyn.ws.v1.RegisterApproveSentinel.session:type_name -> franklyn.common.v1.ExamSession
 	12, // 9: franklyn.ws.v1.RegisterApproveProctor.exam:type_name -> franklyn.common.v1.Exam
 	13, // 10: franklyn.ws.v1.Thumbnail.session_id:type_name -> franklyn.common.v1.UUID
-	9,  // 11: franklyn.ws.v1.UpdateSessions.sessions:type_name -> franklyn.ws.v1.Session
-	13, // 12: franklyn.ws.v1.Session.session_id:type_name -> franklyn.common.v1.UUID
-	14, // 13: franklyn.ws.v1.Session.joined_at:type_name -> google.protobuf.Timestamp
-	14, // 14: franklyn.ws.v1.Session.last_seen:type_name -> google.protobuf.Timestamp
-	15, // [15:15] is the sub-list for method output_type
-	15, // [15:15] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	14, // 11: franklyn.ws.v1.Thumbnail.create_at:type_name -> google.protobuf.Timestamp
+	9,  // 12: franklyn.ws.v1.UpdateSessions.sessions:type_name -> franklyn.ws.v1.Session
+	13, // 13: franklyn.ws.v1.Session.session_id:type_name -> franklyn.common.v1.UUID
+	14, // 14: franklyn.ws.v1.Session.joined_at:type_name -> google.protobuf.Timestamp
+	14, // 15: franklyn.ws.v1.Session.last_seen:type_name -> google.protobuf.Timestamp
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_franklyn_ws_v1_messages_proto_init() }

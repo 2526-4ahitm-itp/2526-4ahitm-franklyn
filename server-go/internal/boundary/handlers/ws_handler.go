@@ -25,7 +25,7 @@ type WsHandler[R ProtoToServerMessage, W ProtoMessage, C WebsocketClient] func(
 	context.Context,
 	*slog.Logger,
 	C,
-	*Hub,
+	*hub,
 	*ProtoIO[R, W],
 	<-chan R,
 ) error
@@ -36,7 +36,6 @@ type WebsocketServer struct {
 	gctx context.Context
 	cfg  *config.Config
 	pool *pgxpool.Pool
-	hub  *Hub
 	oidc *service.OIDC
 	log  *slog.Logger
 }
@@ -45,12 +44,11 @@ func NewWebsocketServer(
 	ctx context.Context,
 	cfg *config.Config,
 	pool *pgxpool.Pool,
-	hub *Hub,
 	oidc *service.OIDC,
 	log *slog.Logger,
 ) WebsocketServer {
 	return WebsocketServer{
-		ctx, cfg, pool, hub, oidc, log,
+		ctx, cfg, pool, oidc, log,
 	}
 }
 
@@ -60,10 +58,10 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 	constructor ClientConstructor[C, W],
 ) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		s.hub.waitGroupMutex.Lock()
-		s.hub.waitGroup.Add(1)
-		s.hub.waitGroupMutex.Unlock()
-		defer s.hub.waitGroup.Done()
+		Hub.waitGroupMutex.Lock()
+		Hub.waitGroup.Add(1)
+		Hub.waitGroupMutex.Unlock()
+		defer Hub.waitGroup.Done()
 
 		c, err := websocket.Accept(w, r, nil)
 
@@ -126,7 +124,7 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 
 			defer func(ctx context.Context) {
 				// cleanup
-				s.hub.Unregister(client)
+				Hub.Unregister(client)
 				switch any(client).(type) {
 				case *SentinelClient:
 					noCancelCtx := context.WithoutCancel(ctx)
@@ -142,13 +140,21 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 				}
 			}(ctx)
 		case <-ctx.Done():
+			// we fall through so we get correct cosmetic shutdown messages
+			// without duplicating for free.
+			// Fallthrough here means we instantly match the next <-ctx.Done()
+			// and get its messages for free.
+			// TODO: This is still scuffed and a better solution should be used
 		}
 
 		handleErr := make(chan error, 1)
-
-		go func() {
-			handleErr <- handle(ctx, log.WithGroup("handle"), client, s.hub, &pIO, msgs)
-		}()
+		if client.GetBaseClient() != nil {
+			go func() {
+				handleErr <- handle(ctx, log, client, Hub, &pIO, msgs)
+			}()
+		} else {
+			close(handleErr)
+		}
 
 		select {
 		case err := <-handleErr:
@@ -165,6 +171,7 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 			} else {
 				_ = c.Close(websocket.StatusNormalClosure, "bye")
 			}
+			<-handleErr
 		}
 	}
 }
@@ -283,7 +290,7 @@ func (s *WebsocketServer) RegisterClient[R ProtoToServerMessage, W ProtoToClient
 
 	client.SetBaseClient(baseClient)
 
-	err = s.hub.Register(client)
+	err = Hub.Register(client)
 
 	if err != nil {
 		return zero, err

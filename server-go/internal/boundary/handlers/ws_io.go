@@ -57,28 +57,30 @@ func (pr *ProtoIO[R, W]) Chan(ctx context.Context) <-chan R {
 			// want a close frame.
 			pMsg, err := pr.ReadMessage(context.Background())
 
-			var msg W
-			msg = msg.ProtoReflect().New().Interface().(W)
-
-			msg.SetError(&wsv1.Error{
-				Code:    123,
-				Message: "bad message",
-			})
-
 			if errors.Is(err, ErrInvalidProto) ||
 				errors.Is(err, ErrMessageNotBinary) {
-				pr.log.Error("websocket read", "error", err)
+
+				var msg W
+				msg = msg.ProtoReflect().New().Interface().(W)
+
+				msg.SetError(&wsv1.Error{
+					Code:    123,
+					Message: "bad message",
+				})
+
+				pr.log.Debug("websocket read", "error", err)
 				_ = pr.WriteMessage(ctx, msg)
 				continue
 			}
 			if err != nil {
-				pr.log.Warn("FATAL websocket read", "error", err)
+				pr.log.Debug("FATAL websocket read", "error", err)
 				close(out)
 				return
 			}
 
 			select {
 			case <-ctx.Done():
+				pr.log.Debug("context is done, closing msgs channel")
 				close(out)
 				return
 			case out <- pMsg:

@@ -53,8 +53,9 @@ message RegisterApproveProctor {
 
 message Thumbnail {
   franklyn.common.v1.UUID session_id = 1;
-  bytes data = 2;
-  int32 index = 3;
+  int32 index = 2;
+  google.protobuf.Timestamp create_at = 3;
+  bytes data = 4;
 }
 
 message UpdateSessions {

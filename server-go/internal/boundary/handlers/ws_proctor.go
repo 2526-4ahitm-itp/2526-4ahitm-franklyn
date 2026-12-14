@@ -11,7 +11,9 @@ import (
 )
 
 type ProctorClient struct {
-	*BaseClient
+	BaseClient
+
+	ch chan IProctorMsg
 }
 
 func ConstructProctorClient(
@@ -20,11 +22,13 @@ func ConstructProctorClient(
 	user *db.FrUser,
 	exam *db.FrExam,
 ) (*ProctorClient, *wsv1.ServerToProctor, error) {
-	if err := middleware.RequireRole(ctx, []string{"franklyn-admin"}); exam.TeacherID.ID() != user.ID.ID() && err != nil {
+	if err := middleware.RequireRole(ctx, []string{"franklyn-admin"}); *exam.TeacherID != user.ID && err != nil {
 		return nil, nil, ErrUnauthorized
 	}
 
-	client := &ProctorClient{}
+	client := &ProctorClient{
+		ch: make(chan IProctorMsg),
+	}
 	answer := &wsv1.ServerToProctor{}
 
 	answer.SetRegisterApproveProctor(&wsv1.RegisterApproveProctor{
@@ -38,12 +42,25 @@ func HandleProctorClient(
 	ctx context.Context,
 	log *slog.Logger,
 	client *ProctorClient,
-	hub *Hub,
+	hub *hub,
 	pIO *ProtoIO[
 		*wsv1.ProctorToServer,
 		*wsv1.ServerToProctor,
 	],
 	msgs <-chan *wsv1.ProctorToServer,
 ) error {
-	return nil
+	log = log.WithGroup("proctor")
+	for {
+		select {
+		case msg, ok := <-msgs:
+			if !ok {
+				return nil
+			}
+			log.Info("message from proctor", "msg", msg)
+		case imsg := <-client.ch:
+			log.Info("internal message to proctor", "imsg", imsg)
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
 }

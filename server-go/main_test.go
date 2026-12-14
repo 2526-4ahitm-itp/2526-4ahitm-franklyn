@@ -135,10 +135,9 @@ func TestMain(t *testing.T) {
 
 	defer provider.Server.Close()
 
-	errCh := make(chan error, 1)
-
 	go func() {
-		errCh <- run(ctx, os.Stdout, os.Args, &cfg)
+		code := run(ctx, os.Stdout, os.Args, &cfg)
+		t.Logf("run() failed with code %d", code)
 		cancel()
 	}()
 

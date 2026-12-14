@@ -3,15 +3,17 @@ package handlers
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"sync"
 
-	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/db"
-	"github.com/coder/websocket"
 	"github.com/google/uuid"
 )
 
-type Hub struct {
+type hub struct {
+	lock sync.RWMutex
+
+	waitGroup      sync.WaitGroup
+	waitGroupMutex sync.Mutex
+
 	clients map[uuid.UUID]*BaseClient
 
 	// map of examId -> sessionId -> Sentinel
@@ -20,113 +22,19 @@ type Hub struct {
 	// map of examId -> []Proctor
 	examProctors map[uuid.UUID][]*ProctorClient
 
-	register   chan *regReq
-	unregister chan WebsocketClient
-
-	system chan ClientMessage
-
-	stop    chan struct{}
-	didStop chan struct{}
-
-	waitGroupMutex sync.Mutex
-	waitGroup      sync.WaitGroup
+	// map of procotor connId -> sentinel sessionId
+	subscriptions map[uuid.UUID][]uuid.UUID
 }
 
-func NewHub() *Hub {
-	return &Hub{
-		clients: make(map[uuid.UUID]*BaseClient),
+var Hub = &hub{
+	lock: sync.RWMutex{},
 
-		examSentinels: make(map[uuid.UUID]map[uuid.UUID]*SentinelClient),
+	waitGroup:      sync.WaitGroup{},
+	waitGroupMutex: sync.Mutex{},
 
-		examProctors: make(map[uuid.UUID][]*ProctorClient),
-
-		register:   make(chan *regReq),
-		unregister: make(chan WebsocketClient),
-		system:     make(chan ClientMessage),
-
-		stop:    make(chan struct{}),
-		didStop: make(chan struct{}),
-
-		waitGroup: sync.WaitGroup{},
-	}
-}
-
-func (h *Hub) Shutdown(ctx context.Context) error {
-	close(h.stop)
-	select {
-	case <-h.didStop:
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-	return nil
-}
-
-func (h *Hub) Register(client WebsocketClient) error {
-	errc := make(chan error, 1)
-	req := &regReq{
-		client,
-		errc,
-	}
-	select {
-	case <-h.stop:
-		return wsError{
-			code:    int(websocket.StatusGoingAway),
-			message: "server shuting down",
-		}
-	case h.register <- req:
-		return <-errc
-	}
-}
-
-func (h *Hub) Unregister(client WebsocketClient) {
-	select {
-	case h.unregister <- client:
-	case <-h.stop:
-	}
-}
-
-type BaseClient struct {
-	// a unique server side session id that is used to identify issues with a
-	// specific connection so reconnects do not count as the same connection etc.
-	// IMPORTANT: THIS IS INTERNAL ONLY AND NEVER EXPOSED TO CLIENTS.
-	// Proctors still stubscribe session ids and not connection ids
-	connectionId *uuid.UUID
-
-	exam *db.FrExam
-	user *db.FrUser
-}
-
-type ClientMessage interface {
-	isMsg()
-}
-
-// Subscribtion message a Proctor sends to the hub to get subscribe to a certain
-// session id.
-// The Proctor will get updates/frames etc. about this sessionId
-// The connectionid is the Proctors internal connectionid.
-type ProctorSubSentinelMsg struct {
-	ProctorConnectionid *uuid.UUID
-	SessionId           *uuid.UUID
-}
-
-func (s *ProctorSubSentinelMsg) isMsg() {}
-
-type WebsocketClient interface {
-	GetBaseClient() *BaseClient
-	SetBaseClient(*BaseClient)
-}
-
-func (c *BaseClient) GetBaseClient() *BaseClient {
-	return c
-}
-
-func (c *BaseClient) SetBaseClient(oc *BaseClient) {
-	*c = *oc
-}
-
-type regReq struct {
-	client WebsocketClient
-	errc   chan error
+	clients:       make(map[uuid.UUID]*BaseClient),
+	examSentinels: make(map[uuid.UUID]map[uuid.UUID]*SentinelClient),
+	examProctors:  make(map[uuid.UUID][]*ProctorClient),
 }
 
 type wsError struct {
@@ -139,8 +47,8 @@ var (
 		sessId *uuid.UUID,
 		existing *uuid.UUID,
 		other *uuid.UUID,
-	) *wsError {
-		return &wsError{
+	) wsError {
+		return wsError{
 			code: 4409,
 			message: fmt.Sprintf(
 				"a sentinel session (%s) already exists with a sentinel (%s)."+
@@ -155,100 +63,91 @@ func (e wsError) Error() string {
 	return fmt.Sprintf("[%d] %s", e.code, e.message)
 }
 
-// WebSocket hub doing all the arrangements and modifications of the hub.
-// Checks and modifications based on those checks must only happen here to
-// circumvent time-of-check to time-of-use [DEF](https://cwe.mitre.org/data/definitions/367.html)
-// This thing is naively overingineered but will hopefully get better in the future
-func (h *Hub) StartWebsocketHub(log *slog.Logger) error {
-MAIN:
-	for {
-		select {
-		case regReq := <-h.register:
-			switch c := regReq.client.(type) {
-			case *ProctorClient:
-				log.Info("=== NEW PROCTOR")
+func (h *hub) Wait(ctx context.Context) error {
+	ch := make(chan struct{})
+	go func() {
+		h.waitGroupMutex.Lock()
+		h.waitGroup.Wait()
+		h.waitGroupMutex.Unlock()
+		close(ch)
+	}()
 
-				pArr := h.examProctors[c.exam.ID]
-
-				pArr = append(pArr, c)
-
-				h.clients[*c.connectionId] = c.BaseClient
-				h.examProctors[c.exam.ID] = pArr
-
-				regReq.errc <- nil
-
-			case *SentinelClient:
-				log.Info("=== NEW SENTINEL")
-
-				inner, ok := h.examSentinels[c.exam.ID]
-				if !ok {
-					inner = make(map[uuid.UUID]*SentinelClient)
-					h.examSentinels[c.exam.ID] = inner
-				} else if existing, ok := inner[*c.sessionId]; ok {
-					regReq.errc <- *MkErrSentinelSessionAlreadyHasASentinel(
-						existing.sessionId,
-						existing.connectionId,
-						c.connectionId,
-					)
-					continue MAIN
-				}
-
-				inner[*c.sessionId] = c
-				h.clients[*c.connectionId] = c.BaseClient
-
-				regReq.errc <- nil
-			}
-
-		case unregReq := <-h.unregister:
-			switch c := unregReq.(type) {
-			case *ProctorClient:
-				log.Info("=== UNREGISTER PROCTOR")
-
-				proctors, ok := h.examProctors[c.exam.ID]
-				newProctors := []*ProctorClient{}
-
-				if !ok {
-					log.Warn("invalid state 70984231: proctors array is empty before unregister")
-				} else {
-					for _, p := range proctors {
-						if *p.connectionId != *c.connectionId {
-							newProctors = append(newProctors, p)
-						}
-					}
-				}
-
-				if len(newProctors) == 0 {
-					delete(h.examProctors, c.exam.ID)
-				} else {
-					h.examProctors[c.exam.ID] = newProctors
-				}
-				delete(h.clients, *c.connectionId)
-
-			case *SentinelClient:
-				log.Info("=== UNREGISTER SENTINEL")
-
-				delete(h.examSentinels[c.exam.ID], *c.sessionId)
-
-				if len(h.examSentinels[c.exam.ID]) == 0 {
-					delete(h.examSentinels, c.exam.ID)
-				}
-				delete(h.clients, *c.connectionId)
-			}
-
-		case msg := <-h.system:
-			switch msg.(type) {
-			case *ProctorSubSentinelMsg:
-				log.Info("a proctor has subbed", "msg", msg)
-			}
-
-		case <-h.stop:
-			log.Info("websocket hub shutting down! Waiting for tasks to stop...")
-			h.waitGroupMutex.Lock()
-			h.waitGroup.Wait()
-			close(h.didStop)
-			h.waitGroupMutex.Unlock()
-			log.Info("All tasks stopped, websocket hub stopped")
-			return nil
-		}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-ch:
+		return nil
 	}
+}
+
+func (h *hub) Register(client WebsocketClient) error {
+	h.lock.Lock()
+	defer h.lock.Unlock()
+
+	switch c := client.(type) {
+	case *ProctorClient:
+		pArr := h.examProctors[c.exam.ID]
+
+		pArr = append(pArr, c)
+
+		h.clients[*c.connectionId] = &c.BaseClient
+		h.examProctors[c.exam.ID] = pArr
+
+	case *SentinelClient:
+		inner, ok := h.examSentinels[c.exam.ID]
+		if !ok {
+			inner = make(map[uuid.UUID]*SentinelClient)
+			h.examSentinels[c.exam.ID] = inner
+		} else if existing, ok := inner[*c.sessionId]; ok {
+			return MkErrSentinelSessionAlreadyHasASentinel(
+				existing.sessionId,
+				existing.connectionId,
+				c.connectionId,
+			)
+		}
+
+		inner[*c.sessionId] = c
+		h.clients[*c.connectionId] = &c.BaseClient
+
+	}
+
+	return nil
+}
+
+func (h *hub) Unregister(client WebsocketClient) error {
+	h.lock.Lock()
+	defer h.lock.Unlock()
+
+	switch c := client.(type) {
+	case *ProctorClient:
+		proctors, ok := h.examProctors[c.exam.ID]
+		newProctors := []*ProctorClient{}
+
+		if !ok {
+			return MkErrInternal(9782345)
+		} else {
+			for _, p := range proctors {
+				if *p.connectionId != *c.connectionId {
+					newProctors = append(newProctors, p)
+				}
+			}
+		}
+
+		if len(newProctors) == 0 {
+			delete(h.examProctors, c.exam.ID)
+		} else {
+			h.examProctors[c.exam.ID] = newProctors
+		}
+		delete(h.clients, *c.connectionId)
+
+	case *SentinelClient:
+		delete(h.examSentinels[c.exam.ID], *c.sessionId)
+
+		if len(h.examSentinels[c.exam.ID]) == 0 {
+			delete(h.examSentinels, c.exam.ID)
+		}
+		delete(h.clients, *c.connectionId)
+	}
+
+	return nil
 }

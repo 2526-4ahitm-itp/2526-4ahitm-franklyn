@@ -17,7 +17,7 @@ import (
 	"syscall"
 	"time"
 
-	"charm.land/log/v2"
+	charmlog "charm.land/log/v2"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/boundary/handlers"
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/config"
@@ -45,50 +45,51 @@ var bannerRed string
 // //go:embed banner-magenta.txt
 // var bannerMagenta string
 
-func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) error {
+func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) (code int) {
+	code = 0
 
 	fmt.Println(bannerRed)
 
-	var options log.Options
+	var options charmlog.Options
 
 	if cfg.LogLevel == slog.LevelDebug {
-		options = log.Options{
+		options = charmlog.Options{
 			ReportTimestamp: true,
 			ReportCaller:    true,
 		}
 	} else {
-		options = log.Options{
+		options = charmlog.Options{
 			ReportTimestamp: true,
 		}
 	}
 
-	charm := log.NewWithOptions(os.Stderr, options)
+	charm := charmlog.NewWithOptions(os.Stderr, options)
 
-	logger := slog.New(charm)
+	log := slog.New(charm)
 
-	logger.Info(fmt.Sprintf("Franklyn (%s) is starting...", config.Version))
+	log.Info(fmt.Sprintf("Franklyn (%s) is starting...", config.Version))
 	if cfg.Dev {
-		logger.Warn("FRANKLYN IS IN DEVELOPMENT MODE! DO NOT HOST FRANKLYN IN DEV MODE!")
-		logger.Warn("FRANKLYN IS IN DEVELOPMENT MODE! DO NOT HOST FRANKLYN IN DEV MODE!")
-		logger.Warn("FRANKLYN IS IN DEVELOPMENT MODE! DO NOT HOST FRANKLYN IN DEV MODE!")
+		log.Warn("FRANKLYN IS IN DEVELOPMENT MODE! DO NOT HOST FRANKLYN IN DEV MODE!")
+		log.Warn("FRANKLYN IS IN DEVELOPMENT MODE! DO NOT HOST FRANKLYN IN DEV MODE!")
+		log.Warn("FRANKLYN IS IN DEVELOPMENT MODE! DO NOT HOST FRANKLYN IN DEV MODE!")
 	}
 
 	g, gctx := errgroup.WithContext(ctx)
 	var pool *pgxpool.Pool
 	var oidc *service.OIDC
 
-	logger.Info("Starting to acquire resources...")
+	log.Info("Starting to acquire resources...")
 
 	g.Go(func() (err error) {
 		pool, err = createResourceWithBackoff(
 			gctx,
 			"postgres",
 			fmt.Sprintf("%s:%d", cfg.DBHost, cfg.DBPort),
-			logger.WithGroup("db"),
+			log.WithGroup("db"),
 			120,
 			10,
 			func(ctx context.Context) (*pgxpool.Pool, error) {
-				return db.CreatePool(ctx, logger.WithGroup("db"), cfg)
+				return db.CreatePool(ctx, log.WithGroup("db"), cfg)
 			},
 		)
 		return
@@ -99,7 +100,7 @@ func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) er
 			gctx,
 			"keycloak",
 			cfg.KCProviderURL,
-			logger.WithGroup("oidc"),
+			log.WithGroup("oidc"),
 			120,
 			10,
 			func(ctx context.Context) (*service.OIDC, error) {
@@ -114,35 +115,28 @@ func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) er
 			pool.Close()
 		}
 
-		logger.Error(
+		log.Error(
 			"Failed to acquire one of the resources",
 			"Database", pool != nil,
 			"Keycloak", oidc != nil,
 		)
 
-		return err
+		return 1
 	}
 
 	defer pool.Close()
 
-	logger.Info("All resources acquired. Now starting...")
+	log.Info("All resources acquired. Now starting...")
 
 	queries := db.New(pool)
 
 	var httpLog = slog.NewLogLogger(
-		logger.WithGroup("serve").Handler(),
+		log.WithGroup("serve").Handler(),
 		slog.LevelInfo,
 	)
 
-	wsHub := handlers.NewHub()
-
-	wsErr := make(chan error, 1)
-	go func() {
-		wsErr <- wsHub.StartWebsocketHub(logger.WithGroup("ws_hub"))
-	}()
-
-	httpSrv, p := boundary.NewServer(ctx, logger.WithGroup("boundary"), cfg,
-		queries, pool, oidc, wsHub)
+	httpSrv, p := boundary.NewServer(ctx, log.WithGroup("boundary"), cfg,
+		queries, pool, oidc)
 
 	httpServer := &http.Server{
 		Addr:      net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)),
@@ -159,32 +153,34 @@ func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) er
 
 	select {
 	case err := <-srvErr:
-		return err // bind failed or server died
-	case err := <-wsErr:
-		return err
+		log.Error("http server failed", "error", err)
+		return 1
 	case <-ctx.Done():
+		log.Info("[SHUTDOWN] Shutdown signal received! Shutting down...")
 		httpShutdownContext, httpCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer httpCancel()
+		log.Info("[SHUTDOWN] Waiting for http server to shut down...")
 		httpErr := httpServer.Shutdown(httpShutdownContext)
 		if httpErr != nil {
-			logger.Error("failed to properly shutdown the http server", "error", httpErr)
+			log.Error("[SHUTDOWN] Failed to properly shutdown the http server", "error", httpErr)
 		}
 
 		wsShutdownCtx, wsCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer wsCancel()
-		wsErr := wsHub.Shutdown(wsShutdownCtx)
+		log.Info("[SHUTDOWN] Waiting for websocket connections...")
+		wsErr := handlers.Hub.Wait(wsShutdownCtx)
+
 		if wsErr != nil {
-			logger.Error("failed to properly shutdown the websocket hub", "error", wsErr)
+			log.Error("[SHUTDOWN] Failed to properly shutdown the websocket hub", "error", wsErr)
 		}
 
 		if httpErr != nil || wsErr != nil {
-			return fmt.Errorf(
-				"http error: %w\n---\nwebsocket hub error: %w",
-				httpErr,
-				wsErr,
-			)
+			log.Error("[SHUTDOWN] Failed to shut down Franklyn Server gracefully",
+				"http error", httpErr, "websocket error", wsErr)
+			return 1
 		}
-		return nil
+		log.Info("[SHUTDOWN] successfully shut down Franklyn Server. Bye!")
+		return
 	}
 }
 
@@ -258,10 +254,10 @@ func createResourceWithBackoff[T any](
 
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	log.Info("Loading config...")
+	charmlog.Info("Loading config...")
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		log.Fatalf(
+		charmlog.Fatalf(
 			"Loading configuration failed:\n%s\n\n"+
 				"If you have issues configuring Franklyn then check out the docs at "+
 				"https://franklyn.htl-leonding.ac.at/en/guide/self-host/environment-variables/"+
@@ -270,8 +266,6 @@ func main() {
 		)
 	}
 	defer cancel()
-	if err := run(ctx, os.Stdout, os.Args, &cfg); err != nil {
-		fmt.Fprintf(os.Stderr, "%s\n", err)
-		os.Exit(1)
-	}
+	code := run(ctx, os.Stdout, os.Args, &cfg)
+	os.Exit(code)
 }

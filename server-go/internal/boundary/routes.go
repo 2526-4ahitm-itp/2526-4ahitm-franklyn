@@ -38,7 +38,6 @@ func NewServer(
 	q *db.Queries,
 	pool *pgxpool.Pool,
 	oidc *service.OIDC,
-	hub *handlers.Hub,
 ) (http.Handler, *http.Protocols) {
 
 	server := connect.NewServer(
@@ -61,7 +60,7 @@ func NewServer(
 
 	connecthttp.Mount(mux, server)
 
-	wsServer := handlers.NewWebsocketServer(ctx, cfg, pool, hub, oidc, logger.WithGroup("ws"))
+	wsServer := handlers.NewWebsocketServer(ctx, cfg, pool, oidc, logger.WithGroup("ws_handle"))
 
 	mux.HandleFunc("/api/ws/sentinel", wsServer.HandleWebsocket(
 		handlers.HandleSentinelClient,

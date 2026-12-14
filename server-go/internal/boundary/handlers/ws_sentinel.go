@@ -12,8 +12,10 @@ import (
 )
 
 type SentinelClient struct {
-	*BaseClient
+	BaseClient
 	sessionId *uuid.UUID
+
+	ch chan ISentinelMsg
 }
 
 func ConstructSentinelClient(
@@ -42,6 +44,7 @@ func ConstructSentinelClient(
 
 	client := &SentinelClient{
 		sessionId: &examSession.ID,
+		ch:        make(chan ISentinelMsg),
 	}
 
 	answer := &wsv1.ServerToSentinel{}
@@ -58,12 +61,26 @@ func HandleSentinelClient(
 	ctx context.Context,
 	log *slog.Logger,
 	client *SentinelClient,
-	hub *Hub,
+	hub *hub,
 	pIO *ProtoIO[
 		*wsv1.SentinelToServer,
 		*wsv1.ServerToSentinel,
 	],
 	msgs <-chan *wsv1.SentinelToServer,
 ) error {
-	return nil
+	log = log.WithGroup("sentinel")
+
+	for {
+		select {
+		case msg, ok := <-msgs:
+			if !ok {
+				return nil
+			}
+			log.Info("sentinel message", "msg", msg)
+		case imsg := <-client.ch:
+			log.Info("internal message to sentinel", "imsg", imsg)
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
 }
