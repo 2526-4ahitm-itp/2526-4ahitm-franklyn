@@ -7,7 +7,7 @@ export type TelemetryBlockResult = 'ok' | 'blocked' | 'offline'
 // like the rest of /api. Used as the control probe: if this is reachable but the
 // Sentry ingest host is not, the telemetry request was blocked (e.g. by an ad blocker)
 // rather than the network being down.
-const BACKEND_HEALTH_URL = '/api/q/health'
+export const BACKEND_HEALTH_URL = '/api/q/health'
 
 /**
  * Build the Sentry/Glitchtip envelope ingest URL from the configured DSN. The

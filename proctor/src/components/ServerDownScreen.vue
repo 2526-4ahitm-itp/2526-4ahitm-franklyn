@@ -1,31 +1,74 @@
 <script setup lang="ts">
+import { onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Button from '@/components/ui/Button.vue'
+import UiButton from '@/components/ui/Button.vue'
 
-defineProps<{ checking: boolean }>()
+const props = defineProps<{ checking: boolean }>()
 const emit = defineEmits<{ retry: [] }>()
 
 const { t } = useI18n()
+
+// A failing server often answers instantly; keep the pending state visible long enough
+// to read instead of flashing the button.
+const MIN_PENDING_MS = 600
+
+const retrying = ref(false)
+const stillDown = ref(false)
+let retryStartedAt = 0
+
+function retry() {
+  retrying.value = true
+  retryStartedAt = Date.now()
+  emit('retry')
+}
+
+watch(
+  () => props.checking,
+  (checking) => {
+    if (checking || !retrying.value) return
+    setTimeout(
+      () => {
+        retrying.value = false
+        stillDown.value = true
+      },
+      Math.max(0, MIN_PENDING_MS - (Date.now() - retryStartedAt)),
+    )
+  },
+)
+
+// Modal pattern: focus moves into the dialog when it opens.
+const retryButton = useTemplateRef('retryButton')
+onMounted(() => retryButton.value?.$el.focus())
 </script>
 
 <template>
-  <div class="server-down" role="alertdialog" aria-modal="true" aria-labelledby="server-down-title">
+  <div
+    class="wrapper"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="server-down-title"
+    aria-describedby="server-down-info"
+  >
     <div class="content">
-      <span class="code">503</span>
+      <i class="bi bi-cloud-slash code" aria-hidden="true"></i>
       <div class="divider"></div>
       <div class="text">
         <h1 id="server-down-title" class="title">{{ t('server_down.title') }}</h1>
-        <span class="message">{{ t('server_down.info') }}</span>
-        <span class="message">{{ t('server_down.contact_admin') }}</span>
+        <span id="server-down-info" class="message">{{ t('server_down.info') }}</span>
+        <span class="message">{{ t('server_down.reconnecting') }}</span>
         <div class="actions">
-          <Button
+          <UiButton
+            ref="retryButton"
             variant="secondary"
-            icon="arrow-clockwise"
-            :loading="checking"
-            @click="emit('retry')"
+            icon="bi-arrow-clockwise"
+            :loading="retrying"
+            @click="retry"
           >
-            {{ checking ? t('server_down.retrying') : t('server_down.retry') }}
-          </Button>
+            {{ t('server_down.retry') }}
+          </UiButton>
+          <span v-if="stillDown && !retrying" class="still-down" role="alert">
+            {{ t('server_down.still_down') }}
+          </span>
         </div>
       </div>
     </div>
@@ -33,13 +76,12 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.server-down {
+.wrapper {
   position: fixed;
   inset: 0;
   z-index: calc(var(--z-modal) + 1);
   display: grid;
   place-items: center;
-  padding: var(--space-6);
   background: var(--bg-body);
 }
 
@@ -50,16 +92,14 @@ const { t } = useI18n()
 }
 
 .code {
-  font-family: var(--font-mono);
   font-size: 4.5rem;
-  font-weight: 500;
   line-height: 1;
-  color: var(--status-live);
+  color: var(--text-primary);
 }
 
 .divider {
   width: 1px;
-  align-self: stretch;
+  height: 4rem;
   background: var(--border-default);
   flex-shrink: 0;
 }
@@ -68,7 +108,6 @@ const { t } = useI18n()
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  max-width: 28rem;
 }
 
 .title {
@@ -81,10 +120,18 @@ const { t } = useI18n()
 .message {
   font-size: 0.8rem;
   color: var(--text-secondary);
-  line-height: 1.3;
+  line-height: 1.2;
 }
 
 .actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin-top: var(--space-3);
+}
+
+.still-down {
+  font-size: 0.8rem;
+  color: var(--error);
 }
 </style>

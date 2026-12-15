@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useQueryCache } from '@pinia/colada'
 import NavComponent from './components/NavComponent.vue'
 import NoticeBanner from '@/components/notice/NoticeBanner.vue'
 import TelemetryBlockedDialog from '@/components/TelemetryBlockedDialog.vue'
@@ -81,10 +82,12 @@ watch(
 const { isAdmin, isTeacher } = useRoles()
 const websocketStore = useWebsocketStore()
 
+const canProctor = computed(() => user.value !== undefined && (isAdmin.value || isTeacher.value))
+
 watch(
-  () => user.value !== undefined && (isAdmin.value || isTeacher.value),
-  (canProctor) => {
-    if (!canProctor) return
+  canProctor,
+  (allowed) => {
+    if (!allowed) return
     try {
       websocketStore.connect()
     } catch (err) {
@@ -93,6 +96,19 @@ watch(
   },
   { immediate: true },
 )
+
+// Once the server is back, refetch what failed during the outage and restart the websocket.
+const queryCache = useQueryCache()
+watch(serverDown, (down, wasDown) => {
+  if (down || !wasDown) return
+  void queryCache.invalidateQueries()
+  if (!canProctor.value) return
+  try {
+    websocketStore.reconnect()
+  } catch (err) {
+    console.error('Failed to reconnect proctor websocket', err)
+  }
+})
 
 // Telemetry blocked detection — surface a prompt when an ad blocker silently drops
 // Sentry events. Runs after mount so it never delays app boot, and is skipped once the
@@ -115,6 +131,7 @@ onMounted(async () => {
       name="notice-slide"
       tag="div"
       class="notice-stack"
+      :inert="serverDown"
     >
       <NoticeBanner
         v-for="notice in activeNotices"
@@ -129,7 +146,11 @@ onMounted(async () => {
     <main class="app-main" :inert="serverDown">
       <RouterView />
     </main>
-    <TelemetryBlockedDialog v-model:open="showTelemetryBlocked" @dismiss-forever="dismissForever" />
+    <TelemetryBlockedDialog
+      :open="showTelemetryBlocked && !serverDown"
+      @update:open="showTelemetryBlocked = $event"
+      @dismiss-forever="dismissForever"
+    />
     <ServerDownScreen v-if="serverDown" :checking="checking" @retry="retry" />
   </div>
 </template>

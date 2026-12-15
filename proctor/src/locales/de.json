@@ -106,10 +106,10 @@
   },
   "server_down": {
     "title": "Server nicht verfügbar",
-    "info": "Der Franklyn-Server ist derzeit nicht erreichbar.",
-    "contact_admin": "Bitte wenden Sie sich an Ihren Systemadministrator. Proctor verbindet sich automatisch wieder, sobald der Server erreichbar ist.",
+    "info": "Der Franklyn-Server ist nicht erreichbar. Bitte wenden Sie sich an Ihren Systemadministrator.",
+    "reconnecting": "Automatische Wiederverbindung.",
     "retry": "Erneut versuchen",
-    "retrying": "Wird geprüft..."
+    "still_down": "Der Server ist weiterhin nicht erreichbar."
   },
   "not_allowed": {
     "title": "Zugriff nicht gestattet",

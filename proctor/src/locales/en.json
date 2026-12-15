@@ -106,10 +106,10 @@
   },
   "server_down": {
     "title": "Server unavailable",
-    "info": "The Franklyn server is currently down or unreachable.",
-    "contact_admin": "Please contact your System Administrator. Proctor will reconnect automatically once the server is back.",
+    "info": "The Franklyn server is unreachable. Please contact your system administrator.",
+    "reconnecting": "Reconnecting automatically.",
     "retry": "Try again",
-    "retrying": "Checking..."
+    "still_down": "The server is still unreachable."
   },
   "not_allowed": {
     "title": "Access Denied",
