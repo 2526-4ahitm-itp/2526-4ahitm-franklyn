@@ -97,8 +97,8 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
       "redirectUris": [
-        "http://127.0.0.1:*/callback",
-        "http://localhost:*/callback"
+        "http://127.0.0.1/callback",
+        "http://localhost/callback"
       ],
       "webOrigins": [
         "*"
@@ -114,18 +114,6 @@
           "consentRequired": false,
           "config": {
             "included.client.audience": "server",
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "introspection.token.claim": "true"
-          }
-        },
-        {
-          "name": "backend-audience",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-audience-mapper",
-          "consentRequired": false,
-          "config": {
-            "included.client.audience": "backend",
             "id.token.claim": "true",
             "access.token.claim": "true",
             "introspection.token.claim": "true"
@@ -171,6 +159,7 @@
   ],
   "users": [
     {
+      "id": "4fdb7b22-a40f-4a0f-b43a-8ee6db8ef160",
       "username": "teacher",
       "enabled": true,
       "emailVerified": true,
@@ -194,6 +183,7 @@
       ]
     },
     {
+      "id": "407412e8-2d75-4538-98c1-7f563516fac8",
       "username": "student",
       "enabled": true,
       "emailVerified": true,
@@ -217,6 +207,7 @@
       ]
     },
     {
+      "id": "6c0b4c1f-404a-40bb-8bcc-08d66316743b",
       "username": "franklyn-admin",
       "enabled": true,
       "emailVerified": true,

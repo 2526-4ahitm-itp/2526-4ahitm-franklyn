@@ -6,10 +6,26 @@ import "franklyn/common/v1/common.proto";
 
 service UserService {
   rpc GetMe(GetMeRequest) returns (GetMeResponse);
+
+  // Returns the user with the given id.
+  // Requires authentication; any authenticated user may read any user.
+  // Errors:
+  //   - missing or invalid token: Unauthenticated
+  //   - malformed id: InvalidArgument
+  //   - unknown id: NotFound
+  rpc GetUserById(GetUserByIdRequest) returns (GetUserByIdResponse);
 }
 
 message GetMeRequest {}
 
 message GetMeResponse {
+  franklyn.common.v1.User user = 1;
+}
+
+message GetUserByIdRequest {
+  franklyn.common.v1.UUID id = 1;
+}
+
+message GetUserByIdResponse {
   franklyn.common.v1.User user = 1;
 }

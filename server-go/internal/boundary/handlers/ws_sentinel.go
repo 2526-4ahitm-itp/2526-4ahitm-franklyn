@@ -78,7 +78,7 @@ func HandleSentinelClient(
 		go func() {
 			select {
 			case e.ch <- &UpdateSessionsMsg{sessions}:
-			case <-ctx.Done():
+			case <-e.done:
 			}
 		}()
 	}
@@ -91,8 +91,6 @@ func HandleSentinelClient(
 				return nil
 			}
 
-			log.Info("sentinel message", "msg", msg)
-
 			switch m := msg.PayloadOneof.(type) {
 			case *wsv1.SentinelToServer_Thumbnail:
 				Hub.lock.RLock()
@@ -103,15 +101,14 @@ func HandleSentinelClient(
 							fromSession: client.sessionId,
 							frameMsg:    m.Thumbnail,
 						}:
-						case <-ctx.Done():
+						case <-e.done:
 						}
 					}()
 				}
 				Hub.lock.RUnlock()
 			}
 
-		case imsg := <-client.ch:
-			log.Info("internal message to sentinel", "imsg", imsg)
+		case <-client.ch:
 
 		case <-ctx.Done():
 			return ctx.Err()

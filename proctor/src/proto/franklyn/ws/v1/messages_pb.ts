@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
-import type { Exam, ExamSession, UUID } from "../../common/v1/common_pb";
+import type { Exam, ExamSession, User, UUID } from "../../common/v1/common_pb";
 import { file_franklyn_common_v1_common } from "../../common/v1/common_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file franklyn/ws/v1/messages.proto.
  */
 export const file_franklyn_ws_v1_messages: GenFile = /*@__PURE__*/
-  fileDesc("Ch1mcmFua2x5bi93cy92MS9tZXNzYWdlcy5wcm90bxIOZnJhbmtseW4ud3MudjEimQEKEFNlcnZlclRvU2VudGluZWwSJgoFZXJyb3IYASABKAsyFS5mcmFua2x5bi53cy52MS5FcnJvckgAEkwKGXJlZ2lzdGVyX2FwcHJvdmVfc2VudGluZWwYAiABKAsyJy5mcmFua2x5bi53cy52MS5SZWdpc3RlckFwcHJvdmVTZW50aW5lbEgAQg8KDXBheWxvYWRfb25lb2YilgEKD1NlcnZlclRvUHJvY3RvchImCgVlcnJvchgBIAEoCzIVLmZyYW5rbHluLndzLnYxLkVycm9ySAASSgoYcmVnaXN0ZXJfYXBwcm92ZV9wcm9jdG9yGAIgASgLMiYuZnJhbmtseW4ud3MudjEuUmVnaXN0ZXJBcHByb3ZlUHJvY3RvckgAQg8KDXBheWxvYWRfb25lb2YieQoQU2VudGluZWxUb1NlcnZlchImCgVlcnJvchgBIAEoCzIVLmZyYW5rbHluLndzLnYxLkVycm9ySAASLAoIcmVnaXN0ZXIYAiABKAsyGC5mcmFua2x5bi53cy52MS5SZWdpc3RlckgAQg8KDXBheWxvYWRfb25lb2YieAoPUHJvY3RvclRvU2VydmVyEiYKBWVycm9yGAEgASgLMhUuZnJhbmtseW4ud3MudjEuRXJyb3JIABIsCghyZWdpc3RlchgCIAEoCzIYLmZyYW5rbHluLndzLnYxLlJlZ2lzdGVySABCDwoNcGF5bG9hZF9vbmVvZiIkCghSZWdpc3RlchILCgNqd3QYASABKAkSCwoDcGluGAIgASgFIksKF1JlZ2lzdGVyQXBwcm92ZVNlbnRpbmVsEjAKB3Nlc3Npb24YASABKAsyHy5mcmFua2x5bi5jb21tb24udjEuRXhhbVNlc3Npb24iQAoWUmVnaXN0ZXJBcHByb3ZlUHJvY3RvchImCgRleGFtGAEgASgLMhguZnJhbmtseW4uY29tbW9uLnYxLkV4YW0ihQEKCVRodW1ibmFpbBIsCgpzZXNzaW9uX2lkGAEgASgLMhguZnJhbmtseW4uY29tbW9uLnYxLlVVSUQSDQoFaW5kZXgYAiABKAUSLQoJY3JlYXRlX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIMCgRkYXRhGAQgASgMIjsKDlVwZGF0ZVNlc3Npb25zEikKCHNlc3Npb25zGAEgAygLMhcuZnJhbmtseW4ud3MudjEuU2Vzc2lvbiKVAQoHU2Vzc2lvbhIsCgpzZXNzaW9uX2lkGAEgASgLMhguZnJhbmtseW4uY29tbW9uLnYxLlVVSUQSLQoJam9pbmVkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBItCglsYXN0X3NlZW4YAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIiYKBUVycm9yEgwKBGNvZGUYASABKAUSDwoHbWVzc2FnZRgCIAEoCWIGcHJvdG8z", [file_franklyn_common_v1_common, file_google_protobuf_timestamp]);
+  fileDesc("Ch1mcmFua2x5bi93cy92MS9tZXNzYWdlcy5wcm90bxIOZnJhbmtseW4ud3MudjEimQEKEFNlcnZlclRvU2VudGluZWwSJgoFZXJyb3IYASABKAsyFS5mcmFua2x5bi53cy52MS5FcnJvckgAEkwKGXJlZ2lzdGVyX2FwcHJvdmVfc2VudGluZWwYAiABKAsyJy5mcmFua2x5bi53cy52MS5SZWdpc3RlckFwcHJvdmVTZW50aW5lbEgAQg8KDXBheWxvYWRfb25lb2YigQIKD1NlcnZlclRvUHJvY3RvchImCgVlcnJvchgBIAEoCzIVLmZyYW5rbHluLndzLnYxLkVycm9ySAASSgoYcmVnaXN0ZXJfYXBwcm92ZV9wcm9jdG9yGAIgASgLMiYuZnJhbmtseW4ud3MudjEuUmVnaXN0ZXJBcHByb3ZlUHJvY3RvckgAEjkKD3VwZGF0ZV9zZXNzaW9ucxgDIAEoCzIeLmZyYW5rbHluLndzLnYxLlVwZGF0ZVNlc3Npb25zSAASLgoJdGh1bWJuYWlsGAQgASgLMhkuZnJhbmtseW4ud3MudjEuVGh1bWJuYWlsSABCDwoNcGF5bG9hZF9vbmVvZiKpAQoQU2VudGluZWxUb1NlcnZlchImCgVlcnJvchgBIAEoCzIVLmZyYW5rbHluLndzLnYxLkVycm9ySAASLAoIcmVnaXN0ZXIYAiABKAsyGC5mcmFua2x5bi53cy52MS5SZWdpc3RlckgAEi4KCXRodW1ibmFpbBgDIAEoCzIZLmZyYW5rbHluLndzLnYxLlRodW1ibmFpbEgAQg8KDXBheWxvYWRfb25lb2YiiAIKD1Byb2N0b3JUb1NlcnZlchImCgVlcnJvchgBIAEoCzIVLmZyYW5rbHluLndzLnYxLkVycm9ySAASLAoIcmVnaXN0ZXIYAiABKAsyGC5mcmFua2x5bi53cy52MS5SZWdpc3RlckgAEkIKFHN1YnNjcmliZV90b19zZXNzaW9uGAMgASgLMiIuZnJhbmtseW4ud3MudjEuU3Vic2NyaWJlVG9TZXNzaW9uSAASSgoYdW5zdWJzY3JpYmVfZnJvbV9zZXNzaW9uGAQgASgLMiYuZnJhbmtseW4ud3MudjEuVW5zdWJzY3JpYmVGcm9tU2Vzc2lvbkgAQg8KDXBheWxvYWRfb25lb2YiJAoIUmVnaXN0ZXISCwoDand0GAEgASgJEgsKA3BpbhgCIAEoBSJLChdSZWdpc3RlckFwcHJvdmVTZW50aW5lbBIwCgdzZXNzaW9uGAEgASgLMh8uZnJhbmtseW4uY29tbW9uLnYxLkV4YW1TZXNzaW9uIkAKFlJlZ2lzdGVyQXBwcm92ZVByb2N0b3ISJgoEZXhhbRgBIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5FeGFtIoUBCglUaHVtYm5haWwSLAoKc2Vzc2lvbl9pZBgBIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5VVUlEEg0KBWluZGV4GAIgASgFEi0KCWNyZWF0ZV9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDAoEZGF0YRgEIAEoDCI7Cg5VcGRhdGVTZXNzaW9ucxIpCghzZXNzaW9ucxgBIAMoCzIXLmZyYW5rbHluLndzLnYxLlNlc3Npb24iXwoHU2Vzc2lvbhIsCgpzZXNzaW9uX2lkGAEgASgLMhguZnJhbmtseW4uY29tbW9uLnYxLlVVSUQSJgoEdXNlchgCIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5Vc2VyIkIKElN1YnNjcmliZVRvU2Vzc2lvbhIsCgpzZXNzaW9uX2lkGAEgASgLMhguZnJhbmtseW4uY29tbW9uLnYxLlVVSUQiRgoWVW5zdWJzY3JpYmVGcm9tU2Vzc2lvbhIsCgpzZXNzaW9uX2lkGAEgASgLMhguZnJhbmtseW4uY29tbW9uLnYxLlVVSUQiJgoFRXJyb3ISDAoEY29kZRgBIAEoBRIPCgdtZXNzYWdlGAIgASgJYgZwcm90bzM", [file_franklyn_common_v1_common, file_google_protobuf_timestamp]);
 
 /**
  * message being sent from the server to the sentinel
@@ -68,6 +68,18 @@ export type ServerToProctor = Message<"franklyn.ws.v1.ServerToProctor"> & {
      */
     value: RegisterApproveProctor;
     case: "registerApproveProctor";
+  } | {
+    /**
+     * @generated from field: franklyn.ws.v1.UpdateSessions update_sessions = 3;
+     */
+    value: UpdateSessions;
+    case: "updateSessions";
+  } | {
+    /**
+     * @generated from field: franklyn.ws.v1.Thumbnail thumbnail = 4;
+     */
+    value: Thumbnail;
+    case: "thumbnail";
   } | { case: undefined; value?: undefined };
 };
 
@@ -99,6 +111,12 @@ export type SentinelToServer = Message<"franklyn.ws.v1.SentinelToServer"> & {
      */
     value: Register;
     case: "register";
+  } | {
+    /**
+     * @generated from field: franklyn.ws.v1.Thumbnail thumbnail = 3;
+     */
+    value: Thumbnail;
+    case: "thumbnail";
   } | { case: undefined; value?: undefined };
 };
 
@@ -130,6 +148,18 @@ export type ProctorToServer = Message<"franklyn.ws.v1.ProctorToServer"> & {
      */
     value: Register;
     case: "register";
+  } | {
+    /**
+     * @generated from field: franklyn.ws.v1.SubscribeToSession subscribe_to_session = 3;
+     */
+    value: SubscribeToSession;
+    case: "subscribeToSession";
+  } | {
+    /**
+     * @generated from field: franklyn.ws.v1.UnsubscribeFromSession unsubscribe_from_session = 4;
+     */
+    value: UnsubscribeFromSession;
+    case: "unsubscribeFromSession";
   } | { case: undefined; value?: undefined };
 };
 
@@ -257,14 +287,9 @@ export type Session = Message<"franklyn.ws.v1.Session"> & {
   sessionId?: UUID | undefined;
 
   /**
-   * @generated from field: google.protobuf.Timestamp joined_at = 2;
+   * @generated from field: franklyn.common.v1.User user = 2;
    */
-  joinedAt?: Timestamp | undefined;
-
-  /**
-   * @generated from field: google.protobuf.Timestamp last_seen = 3;
-   */
-  lastSeen?: Timestamp | undefined;
+  user?: User | undefined;
 };
 
 /**
@@ -273,6 +298,40 @@ export type Session = Message<"franklyn.ws.v1.Session"> & {
  */
 export const SessionSchema: GenMessage<Session> = /*@__PURE__*/
   messageDesc(file_franklyn_ws_v1_messages, 9);
+
+/**
+ * @generated from message franklyn.ws.v1.SubscribeToSession
+ */
+export type SubscribeToSession = Message<"franklyn.ws.v1.SubscribeToSession"> & {
+  /**
+   * @generated from field: franklyn.common.v1.UUID session_id = 1;
+   */
+  sessionId?: UUID | undefined;
+};
+
+/**
+ * Describes the message franklyn.ws.v1.SubscribeToSession.
+ * Use `create(SubscribeToSessionSchema)` to create a new message.
+ */
+export const SubscribeToSessionSchema: GenMessage<SubscribeToSession> = /*@__PURE__*/
+  messageDesc(file_franklyn_ws_v1_messages, 10);
+
+/**
+ * @generated from message franklyn.ws.v1.UnsubscribeFromSession
+ */
+export type UnsubscribeFromSession = Message<"franklyn.ws.v1.UnsubscribeFromSession"> & {
+  /**
+   * @generated from field: franklyn.common.v1.UUID session_id = 1;
+   */
+  sessionId?: UUID | undefined;
+};
+
+/**
+ * Describes the message franklyn.ws.v1.UnsubscribeFromSession.
+ * Use `create(UnsubscribeFromSessionSchema)` to create a new message.
+ */
+export const UnsubscribeFromSessionSchema: GenMessage<UnsubscribeFromSession> = /*@__PURE__*/
+  messageDesc(file_franklyn_ws_v1_messages, 11);
 
 /**
  * @generated from message franklyn.ws.v1.Error
@@ -294,5 +353,5 @@ export type Error = Message<"franklyn.ws.v1.Error"> & {
  * Use `create(ErrorSchema)` to create a new message.
  */
 export const ErrorSchema: GenMessage<Error> = /*@__PURE__*/
-  messageDesc(file_franklyn_ws_v1_messages, 10);
+  messageDesc(file_franklyn_ws_v1_messages, 12);
 

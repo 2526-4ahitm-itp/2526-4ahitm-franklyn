@@ -64,12 +64,18 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 		Hub.waitGroupMutex.Unlock()
 		defer Hub.waitGroup.Done()
 
-		c, err := websocket.Accept(w, r, nil)
+		c, err := websocket.Accept(w, r, &websocket.AcceptOptions{
+			// allow all origins: auth is the JWT in the Register message, not cookies
+			InsecureSkipVerify: true,
+		})
 
 		if err != nil {
 			http.Error(w, "failed to connect websocket", 400)
 			return
 		}
+
+		// default is 32 KiB per message; thumbnails exceed it
+		c.SetReadLimit(8 << 20)
 
 		connectionId, err := uuid.NewV7()
 		if err != nil {
@@ -287,6 +293,8 @@ func (s *WebsocketServer) RegisterClient[R ProtoToServerMessage, W ProtoToClient
 
 		user: user,
 		exam: exam,
+
+		done: ctx.Done(),
 	}
 
 	client.SetBaseClient(baseClient)

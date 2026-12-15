@@ -1,28 +1,23 @@
 import type { MaybeRefOrGetter } from 'vue'
 import { useQuery, type UseQueryReturn } from '@pinia/colada'
-import { executeQuery, type NormalizedError } from './graphql'
+import { ServerInformationService } from '@/proto/franklyn/server/v1/server_pb'
+import { required, rpcClient } from './rpc'
 
 export interface ServerInfo {
   version: string
 }
 
-const SERVER_INFO_QUERY = /* GraphQL */ `
-  query ServerInfo {
-    serverInfo {
-      version
-    }
-  }
-`
+const client = rpcClient(ServerInformationService)
 
 export function useServerInfo(
   enabled: MaybeRefOrGetter<boolean> = true,
-): UseQueryReturn<ServerInfo, NormalizedError> {
-  return useQuery<ServerInfo, NormalizedError>({
+): UseQueryReturn<ServerInfo> {
+  return useQuery({
     key: ['serverInfo'],
     enabled,
     query: async () => {
-      const data = await executeQuery<{ serverInfo: ServerInfo }>(SERVER_INFO_QUERY)
-      return data.serverInfo
+      const information = required((await client.getInformation({})).information, 'information')
+      return { version: information.version }
     },
   })
 }

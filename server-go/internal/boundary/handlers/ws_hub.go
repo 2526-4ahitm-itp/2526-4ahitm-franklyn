@@ -130,23 +130,6 @@ func (h *hub) Unregister(ctx context.Context, client WebsocketClient) error {
 	h.lock.Lock()
 	defer h.lock.Unlock()
 
-	switch sc := client.(type) {
-	case *SentinelClient:
-		// notify all listening proctors
-		Hub.lock.RLock()
-		sessions := BuildSentinelSessions(&sc.exam.ID)
-
-		for e := range Hub.examProctors[sc.exam.ID] {
-			go func() {
-				select {
-				case e.ch <- &UpdateSessionsMsg{sessions}:
-				case <-ctx.Done():
-				}
-			}()
-		}
-		Hub.lock.RUnlock()
-	}
-
 	switch c := client.(type) {
 	case *ProctorClient:
 		h.cleanupSubscriptions(c)
@@ -165,6 +148,17 @@ func (h *hub) Unregister(ctx context.Context, client WebsocketClient) error {
 			delete(h.examSentinels, c.exam.ID)
 		}
 		delete(h.clients, *c.connectionId)
+
+		// notify all proctors of the exam; already under h.lock
+		sessions := BuildSentinelSessions(&c.exam.ID)
+		for e := range h.examProctors[c.exam.ID] {
+			go func() {
+				select {
+				case e.ch <- &UpdateSessionsMsg{sessions}:
+				case <-e.done:
+				}
+			}()
+		}
 	}
 
 	return nil

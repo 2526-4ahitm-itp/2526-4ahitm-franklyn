@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { User } from "../../common/v1/common_pb";
+import type { User, UUID } from "../../common/v1/common_pb";
 import { file_franklyn_common_v1_common } from "../../common/v1/common_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file franklyn/user/v1/user.proto.
  */
 export const file_franklyn_user_v1_user: GenFile = /*@__PURE__*/
-  fileDesc("ChtmcmFua2x5bi91c2VyL3YxL3VzZXIucHJvdG8SEGZyYW5rbHluLnVzZXIudjEiDgoMR2V0TWVSZXF1ZXN0IjcKDUdldE1lUmVzcG9uc2USJgoEdXNlchgBIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5Vc2VyMlcKC1VzZXJTZXJ2aWNlEkgKBUdldE1lEh4uZnJhbmtseW4udXNlci52MS5HZXRNZVJlcXVlc3QaHy5mcmFua2x5bi51c2VyLnYxLkdldE1lUmVzcG9uc2ViBnByb3RvMw", [file_franklyn_common_v1_common]);
+  fileDesc("ChtmcmFua2x5bi91c2VyL3YxL3VzZXIucHJvdG8SEGZyYW5rbHluLnVzZXIudjEiDgoMR2V0TWVSZXF1ZXN0IjcKDUdldE1lUmVzcG9uc2USJgoEdXNlchgBIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5Vc2VyIjoKEkdldFVzZXJCeUlkUmVxdWVzdBIkCgJpZBgBIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5VVUlEIj0KE0dldFVzZXJCeUlkUmVzcG9uc2USJgoEdXNlchgBIAEoCzIYLmZyYW5rbHluLmNvbW1vbi52MS5Vc2VyMrMBCgtVc2VyU2VydmljZRJICgVHZXRNZRIeLmZyYW5rbHluLnVzZXIudjEuR2V0TWVSZXF1ZXN0Gh8uZnJhbmtseW4udXNlci52MS5HZXRNZVJlc3BvbnNlEloKC0dldFVzZXJCeUlkEiQuZnJhbmtseW4udXNlci52MS5HZXRVc2VyQnlJZFJlcXVlc3QaJS5mcmFua2x5bi51c2VyLnYxLkdldFVzZXJCeUlkUmVzcG9uc2ViBnByb3RvMw", [file_franklyn_common_v1_common]);
 
 /**
  * @generated from message franklyn.user.v1.GetMeRequest
@@ -45,6 +45,40 @@ export const GetMeResponseSchema: GenMessage<GetMeResponse> = /*@__PURE__*/
   messageDesc(file_franklyn_user_v1_user, 1);
 
 /**
+ * @generated from message franklyn.user.v1.GetUserByIdRequest
+ */
+export type GetUserByIdRequest = Message<"franklyn.user.v1.GetUserByIdRequest"> & {
+  /**
+   * @generated from field: franklyn.common.v1.UUID id = 1;
+   */
+  id?: UUID | undefined;
+};
+
+/**
+ * Describes the message franklyn.user.v1.GetUserByIdRequest.
+ * Use `create(GetUserByIdRequestSchema)` to create a new message.
+ */
+export const GetUserByIdRequestSchema: GenMessage<GetUserByIdRequest> = /*@__PURE__*/
+  messageDesc(file_franklyn_user_v1_user, 2);
+
+/**
+ * @generated from message franklyn.user.v1.GetUserByIdResponse
+ */
+export type GetUserByIdResponse = Message<"franklyn.user.v1.GetUserByIdResponse"> & {
+  /**
+   * @generated from field: franklyn.common.v1.User user = 1;
+   */
+  user?: User | undefined;
+};
+
+/**
+ * Describes the message franklyn.user.v1.GetUserByIdResponse.
+ * Use `create(GetUserByIdResponseSchema)` to create a new message.
+ */
+export const GetUserByIdResponseSchema: GenMessage<GetUserByIdResponse> = /*@__PURE__*/
+  messageDesc(file_franklyn_user_v1_user, 3);
+
+/**
  * @generated from service franklyn.user.v1.UserService
  */
 export const UserService: GenService<{
@@ -55,6 +89,21 @@ export const UserService: GenService<{
     methodKind: "unary";
     input: typeof GetMeRequestSchema;
     output: typeof GetMeResponseSchema;
+  },
+  /**
+   * Returns the user with the given id.
+   * Requires authentication; any authenticated user may read any user.
+   * Errors:
+   *   - missing or invalid token: Unauthenticated
+   *   - malformed id: InvalidArgument
+   *   - unknown id: NotFound
+   *
+   * @generated from rpc franklyn.user.v1.UserService.GetUserById
+   */
+  getUserById: {
+    methodKind: "unary";
+    input: typeof GetUserByIdRequestSchema;
+    output: typeof GetUserByIdResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_franklyn_user_v1_user, 0);

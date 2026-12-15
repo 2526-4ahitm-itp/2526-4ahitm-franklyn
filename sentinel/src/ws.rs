@@ -1,22 +1,26 @@
 use anyhow::anyhow;
 use anyhow::{Context, Ok, bail};
-use chrono::Utc;
-use futures_util::stream::{Next, SplitSink};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use futures_util::stream::SplitSink;
 use futures_util::{SinkExt, StreamExt};
-use serde::{Deserialize, Serialize};
+use prost::Message as _;
 use tokio::net::TcpStream;
 use tokio::select;
 use tokio::sync::watch;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+use tokio_tungstenite::tungstenite::protocol::CloseFrame;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
-use tracing::{debug, error, info, instrument};
-use uuid::Uuid;
+use tracing::{debug, error, info, instrument, warn};
 
 use crate::config::CONFIG;
+use crate::proto::franklyn::common::v1::Uuid;
+use crate::proto::franklyn::ws::v1::{
+    Register, SentinelToServer, ServerToSentinel, Thumbnail, sentinel_to_server, server_to_sentinel,
+};
 use crate::recorder_v3::{JPegBase64, Recorder};
 
-static WEBSOCKET_MAX_FRAME_SIZE: usize = 2usize.pow(16) - 1;
+type WsWrite = SplitSink<WebSocketStream<MaybeTlsStream<TcpStream>>, Message>;
 
 #[tracing::instrument(skip_all)]
 pub(crate) async fn connect_to_server_async(
@@ -64,18 +68,21 @@ pub(crate) async fn connect_to_server_async(
 
     let (mut ws_write, mut ws_read) = stream.split();
 
-    let mut frame_index: u32 = 1;
+    let mut frame_index: i32 = 1;
 
-    let mut sentinel_id: Option<Uuid> = None;
+    // session id assigned by the server on RegisterApproveSentinel
+    let mut session_id: Option<Uuid> = None;
 
-    let register_message = SentinelMessage {
-        timestamp: Utc::now().timestamp(),
-        payload: SentinelPayload::Register { pin, auth: jwt },
+    let register_message = SentinelToServer {
+        payload_oneof: Some(sentinel_to_server::PayloadOneof::Register(Register {
+            jwt,
+            pin: i32::try_from(pin).context("pin does not fit into i32")?,
+        })),
     };
 
-    let payload = serde_json::to_string(&register_message).unwrap();
-
-    ws_write.send(Message::Text(payload.into())).await?;
+    ws_write
+        .send(Message::Binary(register_message.encode_to_vec().into()))
+        .await?;
 
     let res: anyhow::Result<()> = loop {
         select! {
@@ -83,7 +90,7 @@ pub(crate) async fn connect_to_server_async(
                 if let Err(err) = handle_frame(
                     &mut capture_rx,
                     &mut ws_write,
-                    &sentinel_id,
+                    &session_id,
                     &mut frame_index,
                 ).await.context("frame handling failed") {
                     break Err(err);
@@ -93,7 +100,7 @@ pub(crate) async fn connect_to_server_async(
             response = ws_read.next() => {
                 match response {
                     Some(Result::Ok(msg)) => {
-                       match handle_message(msg, &mut sentinel_id, &mut ws_write).await {
+                       match handle_message(msg, &mut session_id, &mut ws_write).await {
                            Result::Ok(_) => {}
                            Result::Err(err) => break Err(err)
                        }
@@ -117,36 +124,41 @@ pub(crate) async fn connect_to_server_async(
     res
 }
 
-/// Handles a WebSocket Message from the server, if the sentinel_id was updated
-/// or sent it is returned as `Ok(Uuid)`
-#[instrument]
+/// Handles a WebSocket Message from the server, storing the session id once
+/// the server approves the registration
+#[instrument(skip(ws_write))]
 async fn handle_message(
     msg: Message,
-    sentinel_id: &mut Option<Uuid>,
-    ws_write: &mut SplitSink<WebSocketStream<MaybeTlsStream<TcpStream>>, Message>,
+    session_id: &mut Option<Uuid>,
+    ws_write: &mut WsWrite,
 ) -> anyhow::Result<()> {
     match msg {
-        Message::Text(msg) => {
-            let payload = serde_json::from_str::<ServerMessage>(msg.as_str())?;
-            debug!(
-                "websocket message received at {}: {:?}",
-                payload.timestamp, payload.payload
-            );
+        Message::Binary(bytes) => {
+            let payload = ServerToSentinel::decode(bytes)?;
+            debug!("websocket message received: {:?}", payload);
 
-            match payload.payload {
-                ServerPayload::RegistrationReject { reason } => {
-                    bail!("got rejected from the server because of: {}", reason);
-                }
-                ServerPayload::RegistrationAck { sentinel_id: id } => {
-                    info!("received sentinel_id, now sending as {}", id.braced());
-                    *sentinel_id = Some(id);
+            match payload.payload_oneof {
+                Some(server_to_sentinel::PayloadOneof::Error(err)) => {
+                    error!(code = err.code, "server sent error: {}", err.message);
                     Ok(())
                 }
-                ServerPayload::Resolution { max_side_px: _ } => Ok(()),
+                Some(server_to_sentinel::PayloadOneof::RegisterApproveSentinel(approve)) => {
+                    let id = approve
+                        .session
+                        .and_then(|session| session.id)
+                        .context("registration approved without a session id")?;
+                    info!("received session id, now sending as {}", id.id);
+                    *session_id = Some(id);
+                    Ok(())
+                }
+                None => {
+                    warn!("server message without payload");
+                    Ok(())
+                }
             }
         }
         Message::Close(close_data) => {
-            bail!("websocket closed: {:?}", close_data)
+            bail!("websocket closed: {}", describe_close(close_data.as_ref()))
         }
         Message::Ping(bytes) => {
             debug!("ping received. sending {:?}", Message::Pong(bytes.clone()));
@@ -160,113 +172,56 @@ async fn handle_message(
     }
 }
 
-#[instrument(skip(capture_rx))]
+/// Maps the server's register close codes to a readable reason
+fn describe_close(close_data: Option<&CloseFrame>) -> String {
+    let Some(frame) = close_data else {
+        return "no close frame".to_string();
+    };
+
+    let meaning = match u16::from(frame.code) {
+        1008 => "policy violation (first message was not a register)",
+        4400 => "bad request",
+        4401 => "unauthenticated",
+        4403 => "unauthorized",
+        4404 => "exam not found",
+        4409 => "conflict (exam not open or session already has a connected sentinel)",
+        4500 => "internal server error",
+        _ => "unknown",
+    };
+
+    format!("{} {} ({})", u16::from(frame.code), meaning, frame.reason)
+}
+
+#[instrument(skip(capture_rx, ws_write))]
 async fn handle_frame(
     capture_rx: &mut watch::Receiver<Option<JPegBase64>>,
-    ws_write: &mut SplitSink<WebSocketStream<MaybeTlsStream<TcpStream>>, Message>,
-    sentinel_id: &Option<Uuid>,
-    frame_index: &mut u32,
+    ws_write: &mut WsWrite,
+    session_id: &Option<Uuid>,
+    frame_index: &mut i32,
 ) -> anyhow::Result<()> {
-    if let Some(sentinel_id) = &sentinel_id {
+    if let Some(session_id) = &session_id {
         let frame = capture_rx.borrow_and_update().clone();
 
         if let Some(jpeg) = frame {
-            let frame_message = SentinelMessage {
-                timestamp: Utc::now().timestamp(),
-                payload: SentinelPayload::Frame {
-                    frames: vec![Frame {
-                        frame_id: Uuid::new_v4(),
-                        sentinel_id: *sentinel_id,
-                        index: *frame_index as i64,
-                        data: jpeg.data,
-                    }],
-                },
+            let data = STANDARD
+                .decode(jpeg.data)
+                .context("failed to decode jpeg base64")?;
+
+            let frame_message = SentinelToServer {
+                payload_oneof: Some(sentinel_to_server::PayloadOneof::Thumbnail(Thumbnail {
+                    session_id: Some(session_id.clone()),
+                    index: *frame_index,
+                    create_at: Some(std::time::SystemTime::now().into()),
+                    data: data.into(),
+                })),
             };
 
-            let frame_payload = serde_json::to_string(&frame_message)?;
-            ws_write.send(Message::Text(frame_payload.into())).await?;
+            ws_write
+                .send(Message::Binary(frame_message.encode_to_vec().into()))
+                .await?;
 
             *frame_index += 1;
         };
     }
     Ok(())
-}
-
-async fn send_large_string(
-    ws_write: &mut SplitSink<WebSocketStream<MaybeTlsStream<TcpStream>>, Message>,
-    data: String,
-) -> Result<(), tokio_tungstenite::tungstenite::Error> {
-    use tokio_tungstenite::tungstenite::Message;
-    use tokio_tungstenite::tungstenite::protocol::frame::{
-        Frame, coding::Data as OpData, coding::OpCode,
-    };
-
-    let bytes = data.into_bytes();
-    let chunks: Vec<&[u8]> = bytes.chunks(WEBSOCKET_MAX_FRAME_SIZE).collect();
-    let total = chunks.len();
-    debug!("sending large websocket message as multiple: {}", total);
-    for (i, chunk) in chunks.iter().enumerate() {
-        let is_first = i == 0;
-        let is_last = i == total - 1;
-        let opcode = if is_first {
-            OpCode::Data(OpData::Text) // first frame: Text opcode
-        } else {
-            OpCode::Data(OpData::Continue) // subsequent frames: Continue opcode
-        };
-        let frame = Frame::message(chunk.to_vec(), opcode, is_last);
-        ws_write.send(Message::Frame(frame)).await?;
-    }
-    Result::Ok(())
-}
-
-#[derive(Serialize, Deserialize, Debug)]
-pub struct SentinelMessage {
-    #[serde(flatten)]
-    pub payload: SentinelPayload,
-    pub timestamp: i64,
-}
-
-#[derive(Serialize, Deserialize, Debug)]
-pub struct ServerMessage {
-    #[serde(flatten)]
-    pub payload: ServerPayload,
-    pub timestamp: i64,
-}
-
-#[derive(Serialize, Deserialize, Debug)]
-#[serde(tag = "type", content = "payload")]
-pub enum SentinelPayload {
-    #[serde(rename = "sentinel.register")]
-    Register { pin: u32, auth: String },
-
-    #[serde(rename = "sentinel.frame")]
-    Frame { frames: Vec<Frame> },
-}
-
-#[derive(Serialize, Deserialize, Debug)]
-#[serde(tag = "type", content = "payload")]
-pub enum ServerPayload {
-    #[serde(rename = "server.registration.ack")]
-    #[serde(rename_all = "camelCase")]
-    RegistrationAck { sentinel_id: Uuid },
-
-    #[serde(rename = "server.registration.reject")]
-    RegistrationReject { reason: String },
-
-    #[serde(rename = "server.set-resolution")]
-    #[serde(rename_all = "camelCase")]
-    Resolution { max_side_px: u32 },
-}
-
-#[derive(Serialize, Deserialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct Frame {
-    /// UUID of the sentinel that the Frame belongs to
-    pub sentinel_id: Uuid,
-    /// UUID of the frame itself
-    pub frame_id: Uuid,
-    /// Index of the frame in the order it was created relative to other frames
-    pub index: i64,
-    /// Base64 encoded data of the image
-    pub data: String,
 }

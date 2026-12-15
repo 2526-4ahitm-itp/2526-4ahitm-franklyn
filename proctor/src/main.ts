@@ -13,7 +13,6 @@ import { noticeSanitizeConfig } from '@/utils/noticeMarkdown'
 import router from './router'
 import { useKeycloakStore } from './stores/KeycloakStore'
 import { i18n } from './i18n.ts'
-import { installVillus } from './services/graphql'
 import { initTheme } from './services/theme'
 import { initTelemetry, setTelemetryUser } from './services/telemetry'
 import { useRoles } from './services/user'
@@ -53,7 +52,6 @@ setTelemetryUser({
   role: isAdmin.value ? 'admin' : isTeacher.value ? 'teacher' : 'unknown',
 })
 
-installVillus(app)
 app.use(PiniaColada)
 app.use(i18n)
 app.use(router)

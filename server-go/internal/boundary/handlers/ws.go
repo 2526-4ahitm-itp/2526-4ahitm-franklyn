@@ -15,6 +15,10 @@ type BaseClient struct {
 
 	exam *db.FrExam
 	user *db.FrUser
+
+	// closed when this connection ends; senders select on it so they never
+	// block forever on a client that is gone
+	done <-chan struct{}
 }
 
 type WebsocketClient interface {

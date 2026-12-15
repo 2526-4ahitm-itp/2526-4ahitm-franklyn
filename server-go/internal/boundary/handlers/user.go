@@ -11,6 +11,7 @@ import (
 	"github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/internal/service"
 	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/common/v1"
 	userv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/user/v1"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -71,6 +72,40 @@ func (s *UserService) GetMe(ctx context.Context, req *userv1.GetMeRequest) (*use
 	}
 
 	return &userv1.GetMeResponse{
+		User: protoUser,
+	}, nil
+}
+
+func (s *UserService) GetUserById(ctx context.Context, req *userv1.GetUserByIdRequest) (*userv1.GetUserByIdResponse, error) {
+	if req.GetId() == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "bad request")
+	}
+
+	id, err := uuid.Parse(req.GetId().GetId())
+
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "bad request")
+	}
+
+	if _, err = middleware.User(ctx); err != nil {
+		return nil, wrapErr(err, s.logger)
+	}
+
+	user, err := db.InTxV(ctx, s.pool, func(q *db.Queries) (*db.FrUser, error) {
+		return q.FindUserByID(ctx, id)
+	})
+
+	if err != nil {
+		return nil, wrapErr(err, s.logger)
+	}
+
+	protoUser, err := mapDbUserToProtoUser(user)
+
+	if err != nil {
+		return nil, wrapErr(err, s.logger)
+	}
+
+	return &userv1.GetUserByIdResponse{
 		User: protoUser,
 	}, nil
 }

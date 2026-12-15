@@ -60,7 +60,7 @@ func HandleProctorClient(
 		go func() {
 			select {
 			case e.ch <- &UpdateSessionsMsg{sessions}:
-			case <-ctx.Done():
+			case <-e.done:
 			}
 		}()
 	}
@@ -91,10 +91,8 @@ func HandleProctorClient(
 			case *wsv1.ProctorToServer_Error:
 				log.Info("error received from proctor", "error", m.Error.GetCode())
 			}
-			log.Info("message from proctor", "msg", msg)
 
 		case imsg := <-client.ch:
-			log.Info("internal message to proctor", "imsg", imsg)
 
 			switch im := imsg.(type) {
 			case *ThumbnailMsg:

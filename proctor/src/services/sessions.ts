@@ -1,79 +1,66 @@
-import {
-  useQuery,
-  useMutation,
-  useQueryCache,
-  type UseQueryReturn,
-  type UseMutationReturn,
-} from '@pinia/colada'
-import { executeQuery, executeMutation, type NormalizedError } from './graphql'
+import { useQuery, useQueryCache, type UseQueryReturn } from '@pinia/colada'
 import type { MaybeRefOrGetter } from 'vue'
 import { toValue } from 'vue'
-
-export type VideoStatus = 'PENDING' | 'DONE' | 'FAILED'
+import { ExamSessionService } from '@/proto/franklyn/exam_session/v1/exam_session_pb'
+import { UserService } from '@/proto/franklyn/user/v1/user_pb'
+import type { User } from '@/proto/franklyn/common/v1/common_pb'
+import { required, rpcClient, uuid } from './rpc'
 
 export interface ExamSession {
   studentId: string
+  // The exam session id; the websocket reports online sentinels by this same id.
   sentinelId: string
   examId: string
-  videoFilePath: string | null
-  videoStatus: VideoStatus | null
-  user: {
-    preferredUsername: string
-    givenName: string | null
-    familyName: string | null
-  }
+  // The student; null while unknown or when the lookup failed.
+  user: User | null
 }
 
-const ALL_STUDENTS_QUERY = /* GraphQL */ `
-  query AllStudents($examId: String!) {
-    allStudents(examId: $examId) {
-      studentId
-      sentinelId
-      examId
-      videoFilePath
-      videoStatus
-      user {
-        preferredUsername
-        givenName
-        familyName
-      }
+const client = rpcClient(ExamSessionService)
+const userClient = rpcClient(UserService)
+
+export function useExamSessions(examId: MaybeRefOrGetter<string>): UseQueryReturn<ExamSession[]> {
+  const queryCache = useQueryCache()
+
+  // Users never change during an exam, so each student is fetched once and served from the
+  // query cache afterwards.
+  async function fetchStudent(studentId: string): Promise<User | null> {
+    const entry = queryCache.ensure({
+      key: ['users', studentId],
+      query: async () =>
+        required((await userClient.getUserById({ id: uuid(studentId) })).user, 'user'),
+      staleTime: Infinity,
+    })
+    try {
+      return (await queryCache.refresh(entry)).data ?? null
+    } catch (err) {
+      console.error('Failed to load student', studentId, err)
+      return null
     }
   }
-`
 
-const GENERATE_VIDEO_MUTATION = /* GraphQL */ `
-  mutation GenerateSentinelVideo($sentinelId: String!) {
-    generateSentinelVideo(sentinelId: $sentinelId)
-  }
-`
-
-export function useExamSessions(
-  examId: MaybeRefOrGetter<string>,
-): UseQueryReturn<ExamSession[], NormalizedError> {
-  return useQuery<ExamSession[], NormalizedError>({
+  return useQuery({
     key: () => ['sessions', toValue(examId)],
     query: async () => {
-      const data = await executeQuery<{ allStudents: ExamSession[] }, { examId: string }>(
-        ALL_STUDENTS_QUERY,
-        { examId: toValue(examId) },
-      )
-      return data.allStudents
-    },
-  })
-}
-
-export function useGenerateSentinelVideo(
-  examId: string,
-): UseMutationReturn<null, string, NormalizedError> {
-  const queryCache = useQueryCache()
-  return useMutation<null, string, NormalizedError>({
-    mutation: async (sentinelId) => {
-      await executeMutation<unknown, { sentinelId: string }>(GENERATE_VIDEO_MUTATION, {
-        sentinelId,
+      const { examSessions } = await client.findExamSessionsByExam({
+        examId: uuid(toValue(examId)),
       })
-      return null
+      const sessions = examSessions.flatMap((session) =>
+        session.id && session.studentId && session.examId
+          ? [
+              {
+                studentId: session.studentId.id,
+                sentinelId: session.id.id,
+                examId: session.examId.id,
+              },
+            ]
+          : [],
+      )
+      const studentIds = [...new Set(sessions.map((s) => s.studentId))]
+      const users = new Map(
+        await Promise.all(studentIds.map(async (id) => [id, await fetchStudent(id)] as const)),
+      )
+      return sessions.map((s) => ({ ...s, user: users.get(s.studentId) ?? null }))
     },
-    onSettled: () => queryCache.invalidateQueries({ key: ['sessions', examId] }),
   })
 }
 

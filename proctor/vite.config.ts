@@ -23,6 +23,13 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      // server-go serves the websocket under /api/ws, so this must match before '/api' and
+      // keep the prefix.
+      '/api/ws': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        ws: true,
+      },
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,

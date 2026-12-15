@@ -134,6 +134,142 @@ func (b0 GetMeResponse_builder) Build() *GetMeResponse {
 	return m0
 }
 
+type GetUserByIdRequest struct {
+	state         protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Id *v1.UUID               `protobuf:"bytes,1,opt,name=id,proto3"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserByIdRequest) Reset() {
+	*x = GetUserByIdRequest{}
+	mi := &file_franklyn_user_v1_user_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserByIdRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserByIdRequest) ProtoMessage() {}
+
+func (x *GetUserByIdRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_franklyn_user_v1_user_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *GetUserByIdRequest) GetId() *v1.UUID {
+	if x != nil {
+		return x.xxx_hidden_Id
+	}
+	return nil
+}
+
+func (x *GetUserByIdRequest) SetId(v *v1.UUID) {
+	x.xxx_hidden_Id = v
+}
+
+func (x *GetUserByIdRequest) HasId() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Id != nil
+}
+
+func (x *GetUserByIdRequest) ClearId() {
+	x.xxx_hidden_Id = nil
+}
+
+type GetUserByIdRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Id *v1.UUID
+}
+
+func (b0 GetUserByIdRequest_builder) Build() *GetUserByIdRequest {
+	m0 := &GetUserByIdRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Id = b.Id
+	return m0
+}
+
+type GetUserByIdResponse struct {
+	state           protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_User *v1.User               `protobuf:"bytes,1,opt,name=user,proto3"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *GetUserByIdResponse) Reset() {
+	*x = GetUserByIdResponse{}
+	mi := &file_franklyn_user_v1_user_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserByIdResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserByIdResponse) ProtoMessage() {}
+
+func (x *GetUserByIdResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_franklyn_user_v1_user_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *GetUserByIdResponse) GetUser() *v1.User {
+	if x != nil {
+		return x.xxx_hidden_User
+	}
+	return nil
+}
+
+func (x *GetUserByIdResponse) SetUser(v *v1.User) {
+	x.xxx_hidden_User = v
+}
+
+func (x *GetUserByIdResponse) HasUser() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_User != nil
+}
+
+func (x *GetUserByIdResponse) ClearUser() {
+	x.xxx_hidden_User = nil
+}
+
+type GetUserByIdResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	User *v1.User
+}
+
+func (b0 GetUserByIdResponse_builder) Build() *GetUserByIdResponse {
+	m0 := &GetUserByIdResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_User = b.User
+	return m0
+}
+
 var File_franklyn_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_franklyn_user_v1_user_proto_rawDesc = "" +
@@ -141,26 +277,38 @@ const file_franklyn_user_v1_user_proto_rawDesc = "" +
 	"\x1bfranklyn/user/v1/user.proto\x12\x10franklyn.user.v1\x1a\x1ffranklyn/common/v1/common.proto\"\x0e\n" +
 	"\fGetMeRequest\"=\n" +
 	"\rGetMeResponse\x12,\n" +
-	"\x04user\x18\x01 \x01(\v2\x18.franklyn.common.v1.UserR\x04user2W\n" +
+	"\x04user\x18\x01 \x01(\v2\x18.franklyn.common.v1.UserR\x04user\">\n" +
+	"\x12GetUserByIdRequest\x12(\n" +
+	"\x02id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\x02id\"C\n" +
+	"\x13GetUserByIdResponse\x12,\n" +
+	"\x04user\x18\x01 \x01(\v2\x18.franklyn.common.v1.UserR\x04user2\xb3\x01\n" +
 	"\vUserService\x12H\n" +
-	"\x05GetMe\x12\x1e.franklyn.user.v1.GetMeRequest\x1a\x1f.franklyn.user.v1.GetMeResponseB\xd9\x01\n" +
+	"\x05GetMe\x12\x1e.franklyn.user.v1.GetMeRequest\x1a\x1f.franklyn.user.v1.GetMeResponse\x12Z\n" +
+	"\vGetUserById\x12$.franklyn.user.v1.GetUserByIdRequest\x1a%.franklyn.user.v1.GetUserByIdResponseB\xd9\x01\n" +
 	"\x14com.franklyn.user.v1B\tUserProtoP\x01ZTgithub.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/user/v1;userv1\xa2\x02\x03FUX\xaa\x02\x10Franklyn.User.V1\xca\x02\x10Franklyn\\User\\V1\xe2\x02\x1cFranklyn\\User\\V1\\GPBMetadata\xea\x02\x12Franklyn::User::V1b\x06proto3"
 
-var file_franklyn_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_franklyn_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_franklyn_user_v1_user_proto_goTypes = []any{
-	(*GetMeRequest)(nil),  // 0: franklyn.user.v1.GetMeRequest
-	(*GetMeResponse)(nil), // 1: franklyn.user.v1.GetMeResponse
-	(*v1.User)(nil),       // 2: franklyn.common.v1.User
+	(*GetMeRequest)(nil),        // 0: franklyn.user.v1.GetMeRequest
+	(*GetMeResponse)(nil),       // 1: franklyn.user.v1.GetMeResponse
+	(*GetUserByIdRequest)(nil),  // 2: franklyn.user.v1.GetUserByIdRequest
+	(*GetUserByIdResponse)(nil), // 3: franklyn.user.v1.GetUserByIdResponse
+	(*v1.User)(nil),             // 4: franklyn.common.v1.User
+	(*v1.UUID)(nil),             // 5: franklyn.common.v1.UUID
 }
 var file_franklyn_user_v1_user_proto_depIdxs = []int32{
-	2, // 0: franklyn.user.v1.GetMeResponse.user:type_name -> franklyn.common.v1.User
-	0, // 1: franklyn.user.v1.UserService.GetMe:input_type -> franklyn.user.v1.GetMeRequest
-	1, // 2: franklyn.user.v1.UserService.GetMe:output_type -> franklyn.user.v1.GetMeResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	4, // 0: franklyn.user.v1.GetMeResponse.user:type_name -> franklyn.common.v1.User
+	5, // 1: franklyn.user.v1.GetUserByIdRequest.id:type_name -> franklyn.common.v1.UUID
+	4, // 2: franklyn.user.v1.GetUserByIdResponse.user:type_name -> franklyn.common.v1.User
+	0, // 3: franklyn.user.v1.UserService.GetMe:input_type -> franklyn.user.v1.GetMeRequest
+	2, // 4: franklyn.user.v1.UserService.GetUserById:input_type -> franklyn.user.v1.GetUserByIdRequest
+	1, // 5: franklyn.user.v1.UserService.GetMe:output_type -> franklyn.user.v1.GetMeResponse
+	3, // 6: franklyn.user.v1.UserService.GetUserById:output_type -> franklyn.user.v1.GetUserByIdResponse
+	5, // [5:7] is the sub-list for method output_type
+	3, // [3:5] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_franklyn_user_v1_user_proto_init() }
@@ -174,7 +322,7 @@ func file_franklyn_user_v1_user_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_franklyn_user_v1_user_proto_rawDesc), len(file_franklyn_user_v1_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

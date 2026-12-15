@@ -26,6 +26,8 @@ const (
 const (
 	// UserServiceGetMeProcedure is the procedure name of the UserService's GetMe RPC.
 	UserServiceGetMeProcedure = "/franklyn.user.v1.UserService/GetMe"
+	// UserServiceGetUserByIdProcedure is the procedure name of the UserService's GetUserById RPC.
+	UserServiceGetUserByIdProcedure = "/franklyn.user.v1.UserService/GetUserById"
 )
 
 var (
@@ -36,11 +38,25 @@ var (
 			Procedure:  UserServiceGetMeProcedure,
 		}
 	})
+	userServiceGetUserByIdSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_franklyn_user_v1_user_proto.Services().ByName("UserService").Methods().ByName("GetUserById"),
+			Procedure:  UserServiceGetUserByIdProcedure,
+		}
+	})
 )
 
 // UserServiceClient is a client for the franklyn.user.v1.UserService service.
 type UserServiceClient interface {
 	GetMe(context.Context, *v1.GetMeRequest) (*v1.GetMeResponse, error)
+	// Returns the user with the given id.
+	// Requires authentication; any authenticated user may read any user.
+	// Errors:
+	//   - missing or invalid token: Unauthenticated
+	//   - malformed id: InvalidArgument
+	//   - unknown id: NotFound
+	GetUserById(context.Context, *v1.GetUserByIdRequest) (*v1.GetUserByIdResponse, error)
 }
 
 // NewUserServiceClient constructs a client for the franklyn.user.v1.UserService service. Multiple
@@ -52,6 +68,13 @@ func NewUserServiceClient(client *connect.Client) UserServiceClient {
 // UserServiceHandler is an implementation of the franklyn.user.v1.UserService service.
 type UserServiceHandler interface {
 	GetMe(context.Context, *v1.GetMeRequest) (*v1.GetMeResponse, error)
+	// Returns the user with the given id.
+	// Requires authentication; any authenticated user may read any user.
+	// Errors:
+	//   - missing or invalid token: Unauthenticated
+	//   - malformed id: InvalidArgument
+	//   - unknown id: NotFound
+	GetUserById(context.Context, *v1.GetUserByIdRequest) (*v1.GetUserByIdResponse, error)
 }
 
 // RegisterUserServiceHandler registers svc as the franklyn.user.v1.UserService implementation on
@@ -60,6 +83,7 @@ func RegisterUserServiceHandler(server *connect.Server, svc UserServiceHandler) 
 	adapter := userServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: userServiceGetMeSpec(), Handler: adapter.getMe},
+		connect.Method{Spec: userServiceGetUserByIdSpec(), Handler: adapter.getUserById},
 	)
 }
 
@@ -68,6 +92,10 @@ type UnimplementedUserServiceHandler struct{}
 
 func (UnimplementedUserServiceHandler) GetMe(context.Context, *v1.GetMeRequest) (*v1.GetMeResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "franklyn.user.v1.UserService.GetMe is not implemented")
+}
+
+func (UnimplementedUserServiceHandler) GetUserById(context.Context, *v1.GetUserByIdRequest) (*v1.GetUserByIdResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "franklyn.user.v1.UserService.GetUserById is not implemented")
 }
 
 type userServiceClient struct {
@@ -82,6 +110,14 @@ func (c *userServiceClient) GetMe(ctx context.Context, req *v1.GetMeRequest) (*v
 	return &res, nil
 }
 
+func (c *userServiceClient) GetUserById(ctx context.Context, req *v1.GetUserByIdRequest) (*v1.GetUserByIdResponse, error) {
+	var res v1.GetUserByIdResponse
+	if err := c.client.CallUnary(ctx, userServiceGetUserByIdSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 type userServiceHandler struct{ svc UserServiceHandler }
 
 func (h userServiceHandler) getMe(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
@@ -90,6 +126,18 @@ func (h userServiceHandler) getMe(ctx context.Context, _ connect.Spec, stream co
 		return err
 	}
 	res, err := h.svc.GetMe(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h userServiceHandler) getUserById(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetUserByIdRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetUserById(ctx, &req)
 	if err != nil {
 		return err
 	}
