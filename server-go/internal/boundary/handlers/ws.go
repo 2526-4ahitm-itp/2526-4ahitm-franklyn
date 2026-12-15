@@ -48,3 +48,9 @@ type ThumbnailMsg struct {
 }
 
 func (m *ThumbnailMsg) isIProctorMsg() {}
+
+type UpdateSessionsMsg struct {
+	protoSessions []*wsv1.Session
+}
+
+func (m *UpdateSessionsMsg) isIProctorMsg() {}

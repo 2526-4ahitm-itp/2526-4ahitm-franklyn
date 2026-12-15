@@ -26,6 +26,7 @@ type WsHandler[R ProtoToServerMessage, W ProtoMessage, C WebsocketClient] func(
 	*slog.Logger,
 	C,
 	*hub,
+	*pgxpool.Pool,
 	*ProtoIO[R, W],
 	<-chan R,
 ) error
@@ -124,7 +125,7 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 
 			defer func(ctx context.Context) {
 				// cleanup
-				Hub.Unregister(client)
+				Hub.Unregister(context.WithoutCancel(ctx), client)
 				switch any(client).(type) {
 				case *SentinelClient:
 					noCancelCtx := context.WithoutCancel(ctx)
@@ -150,7 +151,7 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 		handleErr := make(chan error, 1)
 		if client.GetBaseClient() != nil {
 			go func() {
-				handleErr <- handle(ctx, log, client, Hub, &pIO, msgs)
+				handleErr <- handle(ctx, log, client, Hub, s.pool, &pIO, msgs)
 			}()
 		} else {
 			close(handleErr)

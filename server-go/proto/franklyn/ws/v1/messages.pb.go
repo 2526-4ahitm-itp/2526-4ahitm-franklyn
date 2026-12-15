@@ -214,6 +214,8 @@ type ServerToProctor struct {
 	//
 	//	*ServerToProctor_Error
 	//	*ServerToProctor_RegisterApproveProctor
+	//	*ServerToProctor_UpdateSessions
+	//	*ServerToProctor_Thumbnail
 	PayloadOneof  isServerToProctor_PayloadOneof `protobuf_oneof:"payload_oneof"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -269,6 +271,24 @@ func (x *ServerToProctor) GetRegisterApproveProctor() *RegisterApproveProctor {
 	return nil
 }
 
+func (x *ServerToProctor) GetUpdateSessions() *UpdateSessions {
+	if x != nil {
+		if x, ok := x.PayloadOneof.(*ServerToProctor_UpdateSessions); ok {
+			return x.UpdateSessions
+		}
+	}
+	return nil
+}
+
+func (x *ServerToProctor) GetThumbnail() *Thumbnail {
+	if x != nil {
+		if x, ok := x.PayloadOneof.(*ServerToProctor_Thumbnail); ok {
+			return x.Thumbnail
+		}
+	}
+	return nil
+}
+
 func (x *ServerToProctor) SetError(v *Error) {
 	if v == nil {
 		x.PayloadOneof = nil
@@ -283,6 +303,22 @@ func (x *ServerToProctor) SetRegisterApproveProctor(v *RegisterApproveProctor) {
 		return
 	}
 	x.PayloadOneof = &ServerToProctor_RegisterApproveProctor{v}
+}
+
+func (x *ServerToProctor) SetUpdateSessions(v *UpdateSessions) {
+	if v == nil {
+		x.PayloadOneof = nil
+		return
+	}
+	x.PayloadOneof = &ServerToProctor_UpdateSessions{v}
+}
+
+func (x *ServerToProctor) SetThumbnail(v *Thumbnail) {
+	if v == nil {
+		x.PayloadOneof = nil
+		return
+	}
+	x.PayloadOneof = &ServerToProctor_Thumbnail{v}
 }
 
 func (x *ServerToProctor) HasPayloadOneof() bool {
@@ -308,6 +344,22 @@ func (x *ServerToProctor) HasRegisterApproveProctor() bool {
 	return ok
 }
 
+func (x *ServerToProctor) HasUpdateSessions() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.PayloadOneof.(*ServerToProctor_UpdateSessions)
+	return ok
+}
+
+func (x *ServerToProctor) HasThumbnail() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.PayloadOneof.(*ServerToProctor_Thumbnail)
+	return ok
+}
+
 func (x *ServerToProctor) ClearPayloadOneof() {
 	x.PayloadOneof = nil
 }
@@ -324,9 +376,23 @@ func (x *ServerToProctor) ClearRegisterApproveProctor() {
 	}
 }
 
+func (x *ServerToProctor) ClearUpdateSessions() {
+	if _, ok := x.PayloadOneof.(*ServerToProctor_UpdateSessions); ok {
+		x.PayloadOneof = nil
+	}
+}
+
+func (x *ServerToProctor) ClearThumbnail() {
+	if _, ok := x.PayloadOneof.(*ServerToProctor_Thumbnail); ok {
+		x.PayloadOneof = nil
+	}
+}
+
 const ServerToProctor_PayloadOneof_not_set_case case_ServerToProctor_PayloadOneof = 0
 const ServerToProctor_Error_case case_ServerToProctor_PayloadOneof = 1
 const ServerToProctor_RegisterApproveProctor_case case_ServerToProctor_PayloadOneof = 2
+const ServerToProctor_UpdateSessions_case case_ServerToProctor_PayloadOneof = 3
+const ServerToProctor_Thumbnail_case case_ServerToProctor_PayloadOneof = 4
 
 func (x *ServerToProctor) WhichPayloadOneof() case_ServerToProctor_PayloadOneof {
 	if x == nil {
@@ -337,6 +403,10 @@ func (x *ServerToProctor) WhichPayloadOneof() case_ServerToProctor_PayloadOneof 
 		return ServerToProctor_Error_case
 	case *ServerToProctor_RegisterApproveProctor:
 		return ServerToProctor_RegisterApproveProctor_case
+	case *ServerToProctor_UpdateSessions:
+		return ServerToProctor_UpdateSessions_case
+	case *ServerToProctor_Thumbnail:
+		return ServerToProctor_Thumbnail_case
 	default:
 		return ServerToProctor_PayloadOneof_not_set_case
 	}
@@ -348,6 +418,8 @@ type ServerToProctor_builder struct {
 	// Fields of oneof PayloadOneof:
 	Error                  *Error
 	RegisterApproveProctor *RegisterApproveProctor
+	UpdateSessions         *UpdateSessions
+	Thumbnail              *Thumbnail
 	// -- end of PayloadOneof
 }
 
@@ -360,6 +432,12 @@ func (b0 ServerToProctor_builder) Build() *ServerToProctor {
 	}
 	if b.RegisterApproveProctor != nil {
 		x.PayloadOneof = &ServerToProctor_RegisterApproveProctor{b.RegisterApproveProctor}
+	}
+	if b.UpdateSessions != nil {
+		x.PayloadOneof = &ServerToProctor_UpdateSessions{b.UpdateSessions}
+	}
+	if b.Thumbnail != nil {
+		x.PayloadOneof = &ServerToProctor_Thumbnail{b.Thumbnail}
 	}
 	return m0
 }
@@ -386,9 +464,21 @@ type ServerToProctor_RegisterApproveProctor struct {
 	RegisterApproveProctor *RegisterApproveProctor `protobuf:"bytes,2,opt,name=register_approve_proctor,json=registerApproveProctor,proto3,oneof"`
 }
 
+type ServerToProctor_UpdateSessions struct {
+	UpdateSessions *UpdateSessions `protobuf:"bytes,3,opt,name=update_sessions,json=updateSessions,proto3,oneof"`
+}
+
+type ServerToProctor_Thumbnail struct {
+	Thumbnail *Thumbnail `protobuf:"bytes,4,opt,name=thumbnail,proto3,oneof"`
+}
+
 func (*ServerToProctor_Error) isServerToProctor_PayloadOneof() {}
 
 func (*ServerToProctor_RegisterApproveProctor) isServerToProctor_PayloadOneof() {}
+
+func (*ServerToProctor_UpdateSessions) isServerToProctor_PayloadOneof() {}
+
+func (*ServerToProctor_Thumbnail) isServerToProctor_PayloadOneof() {}
 
 // message being sent from the sentinel to the server
 type SentinelToServer struct {
@@ -397,6 +487,7 @@ type SentinelToServer struct {
 	//
 	//	*SentinelToServer_Error
 	//	*SentinelToServer_Register
+	//	*SentinelToServer_Thumbnail
 	PayloadOneof  isSentinelToServer_PayloadOneof `protobuf_oneof:"payload_oneof"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -452,6 +543,15 @@ func (x *SentinelToServer) GetRegister() *Register {
 	return nil
 }
 
+func (x *SentinelToServer) GetThumbnail() *Thumbnail {
+	if x != nil {
+		if x, ok := x.PayloadOneof.(*SentinelToServer_Thumbnail); ok {
+			return x.Thumbnail
+		}
+	}
+	return nil
+}
+
 func (x *SentinelToServer) SetError(v *Error) {
 	if v == nil {
 		x.PayloadOneof = nil
@@ -466,6 +566,14 @@ func (x *SentinelToServer) SetRegister(v *Register) {
 		return
 	}
 	x.PayloadOneof = &SentinelToServer_Register{v}
+}
+
+func (x *SentinelToServer) SetThumbnail(v *Thumbnail) {
+	if v == nil {
+		x.PayloadOneof = nil
+		return
+	}
+	x.PayloadOneof = &SentinelToServer_Thumbnail{v}
 }
 
 func (x *SentinelToServer) HasPayloadOneof() bool {
@@ -491,6 +599,14 @@ func (x *SentinelToServer) HasRegister() bool {
 	return ok
 }
 
+func (x *SentinelToServer) HasThumbnail() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.PayloadOneof.(*SentinelToServer_Thumbnail)
+	return ok
+}
+
 func (x *SentinelToServer) ClearPayloadOneof() {
 	x.PayloadOneof = nil
 }
@@ -507,9 +623,16 @@ func (x *SentinelToServer) ClearRegister() {
 	}
 }
 
+func (x *SentinelToServer) ClearThumbnail() {
+	if _, ok := x.PayloadOneof.(*SentinelToServer_Thumbnail); ok {
+		x.PayloadOneof = nil
+	}
+}
+
 const SentinelToServer_PayloadOneof_not_set_case case_SentinelToServer_PayloadOneof = 0
 const SentinelToServer_Error_case case_SentinelToServer_PayloadOneof = 1
 const SentinelToServer_Register_case case_SentinelToServer_PayloadOneof = 2
+const SentinelToServer_Thumbnail_case case_SentinelToServer_PayloadOneof = 3
 
 func (x *SentinelToServer) WhichPayloadOneof() case_SentinelToServer_PayloadOneof {
 	if x == nil {
@@ -520,6 +643,8 @@ func (x *SentinelToServer) WhichPayloadOneof() case_SentinelToServer_PayloadOneo
 		return SentinelToServer_Error_case
 	case *SentinelToServer_Register:
 		return SentinelToServer_Register_case
+	case *SentinelToServer_Thumbnail:
+		return SentinelToServer_Thumbnail_case
 	default:
 		return SentinelToServer_PayloadOneof_not_set_case
 	}
@@ -529,8 +654,9 @@ type SentinelToServer_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// Fields of oneof PayloadOneof:
-	Error    *Error
-	Register *Register
+	Error     *Error
+	Register  *Register
+	Thumbnail *Thumbnail
 	// -- end of PayloadOneof
 }
 
@@ -543,6 +669,9 @@ func (b0 SentinelToServer_builder) Build() *SentinelToServer {
 	}
 	if b.Register != nil {
 		x.PayloadOneof = &SentinelToServer_Register{b.Register}
+	}
+	if b.Thumbnail != nil {
+		x.PayloadOneof = &SentinelToServer_Thumbnail{b.Thumbnail}
 	}
 	return m0
 }
@@ -569,9 +698,15 @@ type SentinelToServer_Register struct {
 	Register *Register `protobuf:"bytes,2,opt,name=register,proto3,oneof"`
 }
 
+type SentinelToServer_Thumbnail struct {
+	Thumbnail *Thumbnail `protobuf:"bytes,3,opt,name=thumbnail,proto3,oneof"`
+}
+
 func (*SentinelToServer_Error) isSentinelToServer_PayloadOneof() {}
 
 func (*SentinelToServer_Register) isSentinelToServer_PayloadOneof() {}
+
+func (*SentinelToServer_Thumbnail) isSentinelToServer_PayloadOneof() {}
 
 // message being sent from the proctor to the server
 type ProctorToServer struct {
@@ -580,6 +715,8 @@ type ProctorToServer struct {
 	//
 	//	*ProctorToServer_Error
 	//	*ProctorToServer_Register
+	//	*ProctorToServer_SubscribeToSession
+	//	*ProctorToServer_UnsubscribeFromSession
 	PayloadOneof  isProctorToServer_PayloadOneof `protobuf_oneof:"payload_oneof"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -635,6 +772,24 @@ func (x *ProctorToServer) GetRegister() *Register {
 	return nil
 }
 
+func (x *ProctorToServer) GetSubscribeToSession() *SubscribeToSession {
+	if x != nil {
+		if x, ok := x.PayloadOneof.(*ProctorToServer_SubscribeToSession); ok {
+			return x.SubscribeToSession
+		}
+	}
+	return nil
+}
+
+func (x *ProctorToServer) GetUnsubscribeFromSession() *UnsubscribeFromSession {
+	if x != nil {
+		if x, ok := x.PayloadOneof.(*ProctorToServer_UnsubscribeFromSession); ok {
+			return x.UnsubscribeFromSession
+		}
+	}
+	return nil
+}
+
 func (x *ProctorToServer) SetError(v *Error) {
 	if v == nil {
 		x.PayloadOneof = nil
@@ -649,6 +804,22 @@ func (x *ProctorToServer) SetRegister(v *Register) {
 		return
 	}
 	x.PayloadOneof = &ProctorToServer_Register{v}
+}
+
+func (x *ProctorToServer) SetSubscribeToSession(v *SubscribeToSession) {
+	if v == nil {
+		x.PayloadOneof = nil
+		return
+	}
+	x.PayloadOneof = &ProctorToServer_SubscribeToSession{v}
+}
+
+func (x *ProctorToServer) SetUnsubscribeFromSession(v *UnsubscribeFromSession) {
+	if v == nil {
+		x.PayloadOneof = nil
+		return
+	}
+	x.PayloadOneof = &ProctorToServer_UnsubscribeFromSession{v}
 }
 
 func (x *ProctorToServer) HasPayloadOneof() bool {
@@ -674,6 +845,22 @@ func (x *ProctorToServer) HasRegister() bool {
 	return ok
 }
 
+func (x *ProctorToServer) HasSubscribeToSession() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.PayloadOneof.(*ProctorToServer_SubscribeToSession)
+	return ok
+}
+
+func (x *ProctorToServer) HasUnsubscribeFromSession() bool {
+	if x == nil {
+		return false
+	}
+	_, ok := x.PayloadOneof.(*ProctorToServer_UnsubscribeFromSession)
+	return ok
+}
+
 func (x *ProctorToServer) ClearPayloadOneof() {
 	x.PayloadOneof = nil
 }
@@ -690,9 +877,23 @@ func (x *ProctorToServer) ClearRegister() {
 	}
 }
 
+func (x *ProctorToServer) ClearSubscribeToSession() {
+	if _, ok := x.PayloadOneof.(*ProctorToServer_SubscribeToSession); ok {
+		x.PayloadOneof = nil
+	}
+}
+
+func (x *ProctorToServer) ClearUnsubscribeFromSession() {
+	if _, ok := x.PayloadOneof.(*ProctorToServer_UnsubscribeFromSession); ok {
+		x.PayloadOneof = nil
+	}
+}
+
 const ProctorToServer_PayloadOneof_not_set_case case_ProctorToServer_PayloadOneof = 0
 const ProctorToServer_Error_case case_ProctorToServer_PayloadOneof = 1
 const ProctorToServer_Register_case case_ProctorToServer_PayloadOneof = 2
+const ProctorToServer_SubscribeToSession_case case_ProctorToServer_PayloadOneof = 3
+const ProctorToServer_UnsubscribeFromSession_case case_ProctorToServer_PayloadOneof = 4
 
 func (x *ProctorToServer) WhichPayloadOneof() case_ProctorToServer_PayloadOneof {
 	if x == nil {
@@ -703,6 +904,10 @@ func (x *ProctorToServer) WhichPayloadOneof() case_ProctorToServer_PayloadOneof 
 		return ProctorToServer_Error_case
 	case *ProctorToServer_Register:
 		return ProctorToServer_Register_case
+	case *ProctorToServer_SubscribeToSession:
+		return ProctorToServer_SubscribeToSession_case
+	case *ProctorToServer_UnsubscribeFromSession:
+		return ProctorToServer_UnsubscribeFromSession_case
 	default:
 		return ProctorToServer_PayloadOneof_not_set_case
 	}
@@ -712,8 +917,10 @@ type ProctorToServer_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// Fields of oneof PayloadOneof:
-	Error    *Error
-	Register *Register
+	Error                  *Error
+	Register               *Register
+	SubscribeToSession     *SubscribeToSession
+	UnsubscribeFromSession *UnsubscribeFromSession
 	// -- end of PayloadOneof
 }
 
@@ -726,6 +933,12 @@ func (b0 ProctorToServer_builder) Build() *ProctorToServer {
 	}
 	if b.Register != nil {
 		x.PayloadOneof = &ProctorToServer_Register{b.Register}
+	}
+	if b.SubscribeToSession != nil {
+		x.PayloadOneof = &ProctorToServer_SubscribeToSession{b.SubscribeToSession}
+	}
+	if b.UnsubscribeFromSession != nil {
+		x.PayloadOneof = &ProctorToServer_UnsubscribeFromSession{b.UnsubscribeFromSession}
 	}
 	return m0
 }
@@ -752,9 +965,21 @@ type ProctorToServer_Register struct {
 	Register *Register `protobuf:"bytes,2,opt,name=register,proto3,oneof"`
 }
 
+type ProctorToServer_SubscribeToSession struct {
+	SubscribeToSession *SubscribeToSession `protobuf:"bytes,3,opt,name=subscribe_to_session,json=subscribeToSession,proto3,oneof"`
+}
+
+type ProctorToServer_UnsubscribeFromSession struct {
+	UnsubscribeFromSession *UnsubscribeFromSession `protobuf:"bytes,4,opt,name=unsubscribe_from_session,json=unsubscribeFromSession,proto3,oneof"`
+}
+
 func (*ProctorToServer_Error) isProctorToServer_PayloadOneof() {}
 
 func (*ProctorToServer_Register) isProctorToServer_PayloadOneof() {}
+
+func (*ProctorToServer_SubscribeToSession) isProctorToServer_PayloadOneof() {}
+
+func (*ProctorToServer_UnsubscribeFromSession) isProctorToServer_PayloadOneof() {}
 
 // must be the first message sent from the client to the server
 type Register struct {
@@ -1148,8 +1373,7 @@ func (b0 UpdateSessions_builder) Build() *UpdateSessions {
 type Session struct {
 	state         protoimpl.MessageState `protogen:"hybrid.v1"`
 	SessionId     *v1.UUID               `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	JoinedAt      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=joined_at,json=joinedAt,proto3" json:"joined_at,omitempty"`
-	LastSeen      *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=last_seen,json=lastSeen,proto3" json:"last_seen,omitempty"`
+	User          *v1.User               `protobuf:"bytes,2,opt,name=user,proto3" json:"user,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1186,16 +1410,9 @@ func (x *Session) GetSessionId() *v1.UUID {
 	return nil
 }
 
-func (x *Session) GetJoinedAt() *timestamppb.Timestamp {
+func (x *Session) GetUser() *v1.User {
 	if x != nil {
-		return x.JoinedAt
-	}
-	return nil
-}
-
-func (x *Session) GetLastSeen() *timestamppb.Timestamp {
-	if x != nil {
-		return x.LastSeen
+		return x.User
 	}
 	return nil
 }
@@ -1204,12 +1421,8 @@ func (x *Session) SetSessionId(v *v1.UUID) {
 	x.SessionId = v
 }
 
-func (x *Session) SetJoinedAt(v *timestamppb.Timestamp) {
-	x.JoinedAt = v
-}
-
-func (x *Session) SetLastSeen(v *timestamppb.Timestamp) {
-	x.LastSeen = v
+func (x *Session) SetUser(v *v1.User) {
+	x.User = v
 }
 
 func (x *Session) HasSessionId() bool {
@@ -1219,38 +1432,26 @@ func (x *Session) HasSessionId() bool {
 	return x.SessionId != nil
 }
 
-func (x *Session) HasJoinedAt() bool {
+func (x *Session) HasUser() bool {
 	if x == nil {
 		return false
 	}
-	return x.JoinedAt != nil
-}
-
-func (x *Session) HasLastSeen() bool {
-	if x == nil {
-		return false
-	}
-	return x.LastSeen != nil
+	return x.User != nil
 }
 
 func (x *Session) ClearSessionId() {
 	x.SessionId = nil
 }
 
-func (x *Session) ClearJoinedAt() {
-	x.JoinedAt = nil
-}
-
-func (x *Session) ClearLastSeen() {
-	x.LastSeen = nil
+func (x *Session) ClearUser() {
+	x.User = nil
 }
 
 type Session_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	SessionId *v1.UUID
-	JoinedAt  *timestamppb.Timestamp
-	LastSeen  *timestamppb.Timestamp
+	User      *v1.User
 }
 
 func (b0 Session_builder) Build() *Session {
@@ -1258,8 +1459,143 @@ func (b0 Session_builder) Build() *Session {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.SessionId = b.SessionId
-	x.JoinedAt = b.JoinedAt
-	x.LastSeen = b.LastSeen
+	x.User = b.User
+	return m0
+}
+
+type SubscribeToSession struct {
+	state         protoimpl.MessageState `protogen:"hybrid.v1"`
+	SessionId     *v1.UUID               `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SubscribeToSession) Reset() {
+	*x = SubscribeToSession{}
+	mi := &file_franklyn_ws_v1_messages_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubscribeToSession) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubscribeToSession) ProtoMessage() {}
+
+func (x *SubscribeToSession) ProtoReflect() protoreflect.Message {
+	mi := &file_franklyn_ws_v1_messages_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SubscribeToSession) GetSessionId() *v1.UUID {
+	if x != nil {
+		return x.SessionId
+	}
+	return nil
+}
+
+func (x *SubscribeToSession) SetSessionId(v *v1.UUID) {
+	x.SessionId = v
+}
+
+func (x *SubscribeToSession) HasSessionId() bool {
+	if x == nil {
+		return false
+	}
+	return x.SessionId != nil
+}
+
+func (x *SubscribeToSession) ClearSessionId() {
+	x.SessionId = nil
+}
+
+type SubscribeToSession_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	SessionId *v1.UUID
+}
+
+func (b0 SubscribeToSession_builder) Build() *SubscribeToSession {
+	m0 := &SubscribeToSession{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.SessionId = b.SessionId
+	return m0
+}
+
+type UnsubscribeFromSession struct {
+	state         protoimpl.MessageState `protogen:"hybrid.v1"`
+	SessionId     *v1.UUID               `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnsubscribeFromSession) Reset() {
+	*x = UnsubscribeFromSession{}
+	mi := &file_franklyn_ws_v1_messages_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnsubscribeFromSession) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnsubscribeFromSession) ProtoMessage() {}
+
+func (x *UnsubscribeFromSession) ProtoReflect() protoreflect.Message {
+	mi := &file_franklyn_ws_v1_messages_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *UnsubscribeFromSession) GetSessionId() *v1.UUID {
+	if x != nil {
+		return x.SessionId
+	}
+	return nil
+}
+
+func (x *UnsubscribeFromSession) SetSessionId(v *v1.UUID) {
+	x.SessionId = v
+}
+
+func (x *UnsubscribeFromSession) HasSessionId() bool {
+	if x == nil {
+		return false
+	}
+	return x.SessionId != nil
+}
+
+func (x *UnsubscribeFromSession) ClearSessionId() {
+	x.SessionId = nil
+}
+
+type UnsubscribeFromSession_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	SessionId *v1.UUID
+}
+
+func (b0 UnsubscribeFromSession_builder) Build() *UnsubscribeFromSession {
+	m0 := &UnsubscribeFromSession{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.SessionId = b.SessionId
 	return m0
 }
 
@@ -1273,7 +1609,7 @@ type Error struct {
 
 func (x *Error) Reset() {
 	*x = Error{}
-	mi := &file_franklyn_ws_v1_messages_proto_msgTypes[10]
+	mi := &file_franklyn_ws_v1_messages_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1285,7 +1621,7 @@ func (x *Error) String() string {
 func (*Error) ProtoMessage() {}
 
 func (x *Error) ProtoReflect() protoreflect.Message {
-	mi := &file_franklyn_ws_v1_messages_proto_msgTypes[10]
+	mi := &file_franklyn_ws_v1_messages_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1342,18 +1678,23 @@ const file_franklyn_ws_v1_messages_proto_rawDesc = "" +
 	"\x10ServerToSentinel\x12-\n" +
 	"\x05error\x18\x01 \x01(\v2\x15.franklyn.ws.v1.ErrorH\x00R\x05error\x12e\n" +
 	"\x19register_approve_sentinel\x18\x02 \x01(\v2'.franklyn.ws.v1.RegisterApproveSentinelH\x00R\x17registerApproveSentinelB\x0f\n" +
-	"\rpayload_oneof\"\xb5\x01\n" +
+	"\rpayload_oneof\"\xbb\x02\n" +
 	"\x0fServerToProctor\x12-\n" +
 	"\x05error\x18\x01 \x01(\v2\x15.franklyn.ws.v1.ErrorH\x00R\x05error\x12b\n" +
-	"\x18register_approve_proctor\x18\x02 \x01(\v2&.franklyn.ws.v1.RegisterApproveProctorH\x00R\x16registerApproveProctorB\x0f\n" +
-	"\rpayload_oneof\"\x8a\x01\n" +
+	"\x18register_approve_proctor\x18\x02 \x01(\v2&.franklyn.ws.v1.RegisterApproveProctorH\x00R\x16registerApproveProctor\x12I\n" +
+	"\x0fupdate_sessions\x18\x03 \x01(\v2\x1e.franklyn.ws.v1.UpdateSessionsH\x00R\x0eupdateSessions\x129\n" +
+	"\tthumbnail\x18\x04 \x01(\v2\x19.franklyn.ws.v1.ThumbnailH\x00R\tthumbnailB\x0f\n" +
+	"\rpayload_oneof\"\xc5\x01\n" +
 	"\x10SentinelToServer\x12-\n" +
 	"\x05error\x18\x01 \x01(\v2\x15.franklyn.ws.v1.ErrorH\x00R\x05error\x126\n" +
-	"\bregister\x18\x02 \x01(\v2\x18.franklyn.ws.v1.RegisterH\x00R\bregisterB\x0f\n" +
-	"\rpayload_oneof\"\x89\x01\n" +
+	"\bregister\x18\x02 \x01(\v2\x18.franklyn.ws.v1.RegisterH\x00R\bregister\x129\n" +
+	"\tthumbnail\x18\x03 \x01(\v2\x19.franklyn.ws.v1.ThumbnailH\x00R\tthumbnailB\x0f\n" +
+	"\rpayload_oneof\"\xc5\x02\n" +
 	"\x0fProctorToServer\x12-\n" +
 	"\x05error\x18\x01 \x01(\v2\x15.franklyn.ws.v1.ErrorH\x00R\x05error\x126\n" +
-	"\bregister\x18\x02 \x01(\v2\x18.franklyn.ws.v1.RegisterH\x00R\bregisterB\x0f\n" +
+	"\bregister\x18\x02 \x01(\v2\x18.franklyn.ws.v1.RegisterH\x00R\bregister\x12V\n" +
+	"\x14subscribe_to_session\x18\x03 \x01(\v2\".franklyn.ws.v1.SubscribeToSessionH\x00R\x12subscribeToSession\x12b\n" +
+	"\x18unsubscribe_from_session\x18\x04 \x01(\v2&.franklyn.ws.v1.UnsubscribeFromSessionH\x00R\x16unsubscribeFromSessionB\x0f\n" +
 	"\rpayload_oneof\".\n" +
 	"\bRegister\x12\x10\n" +
 	"\x03jwt\x18\x01 \x01(\tR\x03jwt\x12\x10\n" +
@@ -1369,18 +1710,23 @@ const file_franklyn_ws_v1_messages_proto_rawDesc = "" +
 	"\tcreate_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bcreateAt\x12\x12\n" +
 	"\x04data\x18\x04 \x01(\fR\x04data\"E\n" +
 	"\x0eUpdateSessions\x123\n" +
-	"\bsessions\x18\x01 \x03(\v2\x17.franklyn.ws.v1.SessionR\bsessions\"\xb4\x01\n" +
+	"\bsessions\x18\x01 \x03(\v2\x17.franklyn.ws.v1.SessionR\bsessions\"p\n" +
 	"\aSession\x127\n" +
 	"\n" +
-	"session_id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\tsessionId\x127\n" +
-	"\tjoined_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bjoinedAt\x127\n" +
-	"\tlast_seen\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\blastSeen\"5\n" +
+	"session_id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\tsessionId\x12,\n" +
+	"\x04user\x18\x02 \x01(\v2\x18.franklyn.common.v1.UserR\x04user\"M\n" +
+	"\x12SubscribeToSession\x127\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\tsessionId\"Q\n" +
+	"\x16UnsubscribeFromSession\x127\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\v2\x18.franklyn.common.v1.UUIDR\tsessionId\"5\n" +
 	"\x05Error\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\x05R\x04code\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessageB\xcf\x01\n" +
 	"\x12com.franklyn.ws.v1B\rMessagesProtoP\x01ZPgithub.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/ws/v1;wsv1\xa2\x02\x03FWX\xaa\x02\x0eFranklyn.Ws.V1\xca\x02\x0eFranklyn\\Ws\\V1\xe2\x02\x1aFranklyn\\Ws\\V1\\GPBMetadata\xea\x02\x10Franklyn::Ws::V1b\x06proto3"
 
-var file_franklyn_ws_v1_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_franklyn_ws_v1_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_franklyn_ws_v1_messages_proto_goTypes = []any{
 	(*ServerToSentinel)(nil),        // 0: franklyn.ws.v1.ServerToSentinel
 	(*ServerToProctor)(nil),         // 1: franklyn.ws.v1.ServerToProctor
@@ -1392,34 +1738,43 @@ var file_franklyn_ws_v1_messages_proto_goTypes = []any{
 	(*Thumbnail)(nil),               // 7: franklyn.ws.v1.Thumbnail
 	(*UpdateSessions)(nil),          // 8: franklyn.ws.v1.UpdateSessions
 	(*Session)(nil),                 // 9: franklyn.ws.v1.Session
-	(*Error)(nil),                   // 10: franklyn.ws.v1.Error
-	(*v1.ExamSession)(nil),          // 11: franklyn.common.v1.ExamSession
-	(*v1.Exam)(nil),                 // 12: franklyn.common.v1.Exam
-	(*v1.UUID)(nil),                 // 13: franklyn.common.v1.UUID
-	(*timestamppb.Timestamp)(nil),   // 14: google.protobuf.Timestamp
+	(*SubscribeToSession)(nil),      // 10: franklyn.ws.v1.SubscribeToSession
+	(*UnsubscribeFromSession)(nil),  // 11: franklyn.ws.v1.UnsubscribeFromSession
+	(*Error)(nil),                   // 12: franklyn.ws.v1.Error
+	(*v1.ExamSession)(nil),          // 13: franklyn.common.v1.ExamSession
+	(*v1.Exam)(nil),                 // 14: franklyn.common.v1.Exam
+	(*v1.UUID)(nil),                 // 15: franklyn.common.v1.UUID
+	(*timestamppb.Timestamp)(nil),   // 16: google.protobuf.Timestamp
+	(*v1.User)(nil),                 // 17: franklyn.common.v1.User
 }
 var file_franklyn_ws_v1_messages_proto_depIdxs = []int32{
-	10, // 0: franklyn.ws.v1.ServerToSentinel.error:type_name -> franklyn.ws.v1.Error
+	12, // 0: franklyn.ws.v1.ServerToSentinel.error:type_name -> franklyn.ws.v1.Error
 	5,  // 1: franklyn.ws.v1.ServerToSentinel.register_approve_sentinel:type_name -> franklyn.ws.v1.RegisterApproveSentinel
-	10, // 2: franklyn.ws.v1.ServerToProctor.error:type_name -> franklyn.ws.v1.Error
+	12, // 2: franklyn.ws.v1.ServerToProctor.error:type_name -> franklyn.ws.v1.Error
 	6,  // 3: franklyn.ws.v1.ServerToProctor.register_approve_proctor:type_name -> franklyn.ws.v1.RegisterApproveProctor
-	10, // 4: franklyn.ws.v1.SentinelToServer.error:type_name -> franklyn.ws.v1.Error
-	4,  // 5: franklyn.ws.v1.SentinelToServer.register:type_name -> franklyn.ws.v1.Register
-	10, // 6: franklyn.ws.v1.ProctorToServer.error:type_name -> franklyn.ws.v1.Error
-	4,  // 7: franklyn.ws.v1.ProctorToServer.register:type_name -> franklyn.ws.v1.Register
-	11, // 8: franklyn.ws.v1.RegisterApproveSentinel.session:type_name -> franklyn.common.v1.ExamSession
-	12, // 9: franklyn.ws.v1.RegisterApproveProctor.exam:type_name -> franklyn.common.v1.Exam
-	13, // 10: franklyn.ws.v1.Thumbnail.session_id:type_name -> franklyn.common.v1.UUID
-	14, // 11: franklyn.ws.v1.Thumbnail.create_at:type_name -> google.protobuf.Timestamp
-	9,  // 12: franklyn.ws.v1.UpdateSessions.sessions:type_name -> franklyn.ws.v1.Session
-	13, // 13: franklyn.ws.v1.Session.session_id:type_name -> franklyn.common.v1.UUID
-	14, // 14: franklyn.ws.v1.Session.joined_at:type_name -> google.protobuf.Timestamp
-	14, // 15: franklyn.ws.v1.Session.last_seen:type_name -> google.protobuf.Timestamp
-	16, // [16:16] is the sub-list for method output_type
-	16, // [16:16] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	8,  // 4: franklyn.ws.v1.ServerToProctor.update_sessions:type_name -> franklyn.ws.v1.UpdateSessions
+	7,  // 5: franklyn.ws.v1.ServerToProctor.thumbnail:type_name -> franklyn.ws.v1.Thumbnail
+	12, // 6: franklyn.ws.v1.SentinelToServer.error:type_name -> franklyn.ws.v1.Error
+	4,  // 7: franklyn.ws.v1.SentinelToServer.register:type_name -> franklyn.ws.v1.Register
+	7,  // 8: franklyn.ws.v1.SentinelToServer.thumbnail:type_name -> franklyn.ws.v1.Thumbnail
+	12, // 9: franklyn.ws.v1.ProctorToServer.error:type_name -> franklyn.ws.v1.Error
+	4,  // 10: franklyn.ws.v1.ProctorToServer.register:type_name -> franklyn.ws.v1.Register
+	10, // 11: franklyn.ws.v1.ProctorToServer.subscribe_to_session:type_name -> franklyn.ws.v1.SubscribeToSession
+	11, // 12: franklyn.ws.v1.ProctorToServer.unsubscribe_from_session:type_name -> franklyn.ws.v1.UnsubscribeFromSession
+	13, // 13: franklyn.ws.v1.RegisterApproveSentinel.session:type_name -> franklyn.common.v1.ExamSession
+	14, // 14: franklyn.ws.v1.RegisterApproveProctor.exam:type_name -> franklyn.common.v1.Exam
+	15, // 15: franklyn.ws.v1.Thumbnail.session_id:type_name -> franklyn.common.v1.UUID
+	16, // 16: franklyn.ws.v1.Thumbnail.create_at:type_name -> google.protobuf.Timestamp
+	9,  // 17: franklyn.ws.v1.UpdateSessions.sessions:type_name -> franklyn.ws.v1.Session
+	15, // 18: franklyn.ws.v1.Session.session_id:type_name -> franklyn.common.v1.UUID
+	17, // 19: franklyn.ws.v1.Session.user:type_name -> franklyn.common.v1.User
+	15, // 20: franklyn.ws.v1.SubscribeToSession.session_id:type_name -> franklyn.common.v1.UUID
+	15, // 21: franklyn.ws.v1.UnsubscribeFromSession.session_id:type_name -> franklyn.common.v1.UUID
+	22, // [22:22] is the sub-list for method output_type
+	22, // [22:22] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_franklyn_ws_v1_messages_proto_init() }
@@ -1434,14 +1789,19 @@ func file_franklyn_ws_v1_messages_proto_init() {
 	file_franklyn_ws_v1_messages_proto_msgTypes[1].OneofWrappers = []any{
 		(*ServerToProctor_Error)(nil),
 		(*ServerToProctor_RegisterApproveProctor)(nil),
+		(*ServerToProctor_UpdateSessions)(nil),
+		(*ServerToProctor_Thumbnail)(nil),
 	}
 	file_franklyn_ws_v1_messages_proto_msgTypes[2].OneofWrappers = []any{
 		(*SentinelToServer_Error)(nil),
 		(*SentinelToServer_Register)(nil),
+		(*SentinelToServer_Thumbnail)(nil),
 	}
 	file_franklyn_ws_v1_messages_proto_msgTypes[3].OneofWrappers = []any{
 		(*ProctorToServer_Error)(nil),
 		(*ProctorToServer_Register)(nil),
+		(*ProctorToServer_SubscribeToSession)(nil),
+		(*ProctorToServer_UnsubscribeFromSession)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -1449,7 +1809,7 @@ func file_franklyn_ws_v1_messages_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_franklyn_ws_v1_messages_proto_rawDesc), len(file_franklyn_ws_v1_messages_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

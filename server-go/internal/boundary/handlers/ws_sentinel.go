@@ -62,6 +62,7 @@ func HandleSentinelClient(
 	log *slog.Logger,
 	client *SentinelClient,
 	hub *hub,
+	pool *pgxpool.Pool,
 	pIO *ProtoIO[
 		*wsv1.SentinelToServer,
 		*wsv1.ServerToSentinel,
@@ -70,15 +71,48 @@ func HandleSentinelClient(
 ) error {
 	log = log.WithGroup("sentinel")
 
+	Hub.lock.RLock()
+	sessions := BuildSentinelSessions(&client.exam.ID)
+
+	for e := range Hub.examProctors[client.exam.ID] {
+		go func() {
+			select {
+			case e.ch <- &UpdateSessionsMsg{sessions}:
+			case <-ctx.Done():
+			}
+		}()
+	}
+	Hub.lock.RUnlock()
+
 	for {
 		select {
 		case msg, ok := <-msgs:
 			if !ok {
 				return nil
 			}
+
 			log.Info("sentinel message", "msg", msg)
+
+			switch m := msg.PayloadOneof.(type) {
+			case *wsv1.SentinelToServer_Thumbnail:
+				Hub.lock.RLock()
+				for _, e := range Hub.subs[*client.sessionId] {
+					go func() {
+						select {
+						case e.ch <- &ThumbnailMsg{
+							fromSession: client.sessionId,
+							frameMsg:    m.Thumbnail,
+						}:
+						case <-ctx.Done():
+						}
+					}()
+				}
+				Hub.lock.RUnlock()
+			}
+
 		case imsg := <-client.ch:
 			log.Info("internal message to sentinel", "imsg", imsg)
+
 		case <-ctx.Done():
 			return ctx.Err()
 		}

@@ -18,6 +18,8 @@ message ServerToProctor {
   oneof payload_oneof {
     Error error = 1;
     RegisterApproveProctor register_approve_proctor = 2;
+    UpdateSessions update_sessions = 3;
+    Thumbnail thumbnail = 4;
   }
 }
 
@@ -26,6 +28,7 @@ message SentinelToServer {
   oneof payload_oneof {
     Error error = 1;
     Register register = 2;
+    Thumbnail thumbnail = 3;
   }
 }
 
@@ -34,6 +37,8 @@ message ProctorToServer {
   oneof payload_oneof {
     Error error = 1;
     Register register = 2;
+    SubscribeToSession subscribe_to_session = 3;
+    UnsubscribeFromSession unsubscribe_from_session = 4;
   }
 }
 
@@ -64,8 +69,15 @@ message UpdateSessions {
 
 message Session {
   franklyn.common.v1.UUID session_id = 1;
-  google.protobuf.Timestamp joined_at = 2;
-  google.protobuf.Timestamp last_seen = 3;
+  franklyn.common.v1.User user = 2;
+}
+
+message SubscribeToSession {
+  franklyn.common.v1.UUID session_id = 1;
+}
+
+message UnsubscribeFromSession {
+  franklyn.common.v1.UUID session_id = 1;
 }
 
 message Error {
