@@ -45,7 +45,10 @@ It sends one binary protobuf per frame.
 1. `git diff <synced-at> -- protobuf/franklyn/ws/v1/messages.proto`
 2. For each changed client->server oneof case: add/fix its `builder` in `main.go`
    and its row below. Server->client messages need no code, because they are decoded generically.
-3. Update `synced-at` to the commit you synced against.
+   A builder exists only once it is an entry in its role's `builders` list in `roles`.
+   Field/build funcs alone still compile (Go allows unused funcs), so a passing build proves nothing.
+3. Check that every `done` row below has an entry in `roles`: `grep -n '^\t\t\t{"' main.go` lists them.
+4. Update `synced-at` to the commit you synced against.
 
 ## Rules for this file
 
@@ -57,24 +60,27 @@ It sends one binary protobuf per frame.
 
 ## State
 
-synced-at: `0bb3c4a` + uncommitted `messages.proto` changes (approve split per role, reject removed)
+synced-at: `10cc031`
 
 Client -> server (each case needs a builder):
 
-| envelope         | case     | builder | fields          |
-|------------------|----------|---------|-----------------|
-| SentinelToServer | register | done    | jwt, pin        |
-| SentinelToServer | register | done    | user, pin (Register as) |
-| SentinelToServer | error    | done    | code, message   |
-| ProctorToServer  | register | done    | jwt, pin        |
-| ProctorToServer  | register | done    | user, pin (Register as) |
-| ProctorToServer  | error    | done    | code, message   |
+| envelope         | case                     | builder | fields                              |
+|------------------|--------------------------|---------|-------------------------------------|
+| SentinelToServer | register                 | done    | jwt, pin                            |
+| SentinelToServer | register                 | done    | user, pin (Register as)             |
+| SentinelToServer | error                    | done    | code, message                       |
+| SentinelToServer | thumbnail                | done    | session_id, index, create_at, data  |
+| ProctorToServer  | register                 | done    | jwt, pin                            |
+| ProctorToServer  | register                 | done    | user, pin (Register as)             |
+| ProctorToServer  | error                    | done    | code, message                       |
+| ProctorToServer  | subscribe_to_session     | done    | session_id (Subscribe)              |
+| ProctorToServer  | unsubscribe_from_session | done    | session_id (Unsubscribe)            |
+
+Thumbnail: `create_at` is RFC3339, empty = now; `data` is the typed text as bytes.
 
 Server -> client (generic decode, no code needed):
 
-| envelope         | cases                                    |
-|------------------|------------------------------------------|
-| ServerToSentinel | error, register_approve_sentinel           |
-| ServerToProctor  | error, register_approve_proctor            |
-
-Defined but not in any envelope (nothing to do until they are): `Thumbnail`, `UpdateSessions`, `Session`.
+| envelope         | cases                                                    |
+|------------------|----------------------------------------------------------|
+| ServerToSentinel | error, register_approve_sentinel                         |
+| ServerToProctor  | error, register_approve_proctor, update_sessions, thumbnail |

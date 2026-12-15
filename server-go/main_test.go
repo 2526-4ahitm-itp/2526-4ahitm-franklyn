@@ -136,8 +136,7 @@ func TestMain(t *testing.T) {
 	defer provider.Server.Close()
 
 	go func() {
-		code := run(ctx, os.Stdout, os.Args, &cfg)
-		t.Logf("run() failed with code %d", code)
+		_ = run(ctx, os.Stdout, os.Args, &cfg)
 		cancel()
 	}()
 

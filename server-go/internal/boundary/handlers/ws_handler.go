@@ -23,9 +23,11 @@ type RegisterGate func(context.Context, *db.FrUser) bool
 
 type WsHandler[R ProtoToServerMessage, W ProtoMessage, C WebsocketClient] func(
 	context.Context,
+	context.CancelFunc,
 	*slog.Logger,
 	C,
 	*hub,
+	*pgxpool.Pool,
 	*ProtoIO[R, W],
 	<-chan R,
 ) error
@@ -63,12 +65,17 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 		Hub.waitGroupMutex.Unlock()
 		defer Hub.waitGroup.Done()
 
-		c, err := websocket.Accept(w, r, nil)
+		c, err := websocket.Accept(w, r, &websocket.AcceptOptions{
+			InsecureSkipVerify: true,
+		})
 
 		if err != nil {
 			http.Error(w, "failed to connect websocket", 400)
 			return
 		}
+
+		// sets the message limit to 8MiB
+		c.SetReadLimit(8 << 20)
 
 		connectionId, err := uuid.NewV7()
 		if err != nil {
@@ -124,7 +131,13 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 
 			defer func(ctx context.Context) {
 				// cleanup
-				Hub.Unregister(client)
+				cleanupCtx, cancel := context.WithTimeout(context.Background(), time.Second*10)
+				time.AfterFunc(10*time.Second, cancel)
+
+				_ = Hub.Unregister(client)
+				close(client.GetBaseClient().Done)
+				CollectAndBroadcastSentinelSessions(cleanupCtx, client.GetBaseClient().exam.ID)
+
 				switch any(client).(type) {
 				case *SentinelClient:
 					noCancelCtx := context.WithoutCancel(ctx)
@@ -150,7 +163,7 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 		handleErr := make(chan error, 1)
 		if client.GetBaseClient() != nil {
 			go func() {
-				handleErr <- handle(ctx, log, client, Hub, &pIO, msgs)
+				handleErr <- handle(ctx, cancel, log, client, Hub, s.pool, &pIO, msgs)
 			}()
 		} else {
 			close(handleErr)
@@ -171,7 +184,8 @@ func (s *WebsocketServer) HandleWebsocket[R ProtoToServerMessage, W ProtoToClien
 			} else {
 				_ = c.Close(websocket.StatusNormalClosure, "bye")
 			}
-			<-handleErr
+			err = <-handleErr
+			log.Error("handler error", "error", err)
 		}
 	}
 }
@@ -286,11 +300,13 @@ func (s *WebsocketServer) RegisterClient[R ProtoToServerMessage, W ProtoToClient
 
 		user: user,
 		exam: exam,
+
+		Done: make(chan struct{}),
 	}
 
 	client.SetBaseClient(baseClient)
 
-	err = Hub.Register(client)
+	err = Hub.Register(ctx, client)
 
 	if err != nil {
 		return zero, err

@@ -15,6 +15,8 @@ type BaseClient struct {
 
 	exam *db.FrExam
 	user *db.FrUser
+
+	Done chan struct{}
 }
 
 type WebsocketClient interface {
@@ -30,7 +32,7 @@ func (c *BaseClient) SetBaseClient(oc *BaseClient) {
 	*c = *oc
 }
 
-// === Sentinel Message
+// === Code Message
 
 type ISentinelMsg interface {
 	isISentinelMsg()
@@ -43,8 +45,24 @@ type IProctorMsg interface {
 }
 
 type ThumbnailMsg struct {
-	fromSession *uuid.UUID
-	frameMsg    *wsv1.Thumbnail
+	FromSession *uuid.UUID
+	FrameMsg    *wsv1.Thumbnail
 }
 
 func (m *ThumbnailMsg) isIProctorMsg() {}
+
+type UpdateSessionsMsg struct {
+	ProtoSessions []*wsv1.Session
+}
+
+func (m *UpdateSessionsMsg) isIProctorMsg() {}
+
+// === All messages
+
+type IClose struct {
+	Code   int
+	Reason string
+}
+
+func (m *IClose) isIProctorMsg()  {}
+func (m *IClose) isISentinelMsg() {}

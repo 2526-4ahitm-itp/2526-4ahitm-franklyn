@@ -46,8 +46,6 @@ var bannerRed string
 // var bannerMagenta string
 
 func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) (code int) {
-	code = 0
-
 	fmt.Println(bannerRed)
 
 	var options charmlog.Options
@@ -180,7 +178,7 @@ func run(ctx context.Context, w io.Writer, args []string, cfg *config.Config) (c
 			return 1
 		}
 		log.Info("[SHUTDOWN] successfully shut down Franklyn Server. Bye!")
-		return
+		return 0
 	}
 }
 

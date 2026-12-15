@@ -57,11 +57,15 @@ func ConstructSentinelClient(
 
 }
 
+// HandleSentinelClient must never call Hub.lock.Lock() or Hub.lock.RLock().
+// These methods are reserved for sepcific functions
 func HandleSentinelClient(
 	ctx context.Context,
+	cancel context.CancelFunc,
 	log *slog.Logger,
 	client *SentinelClient,
 	hub *hub,
+	pool *pgxpool.Pool,
 	pIO *ProtoIO[
 		*wsv1.SentinelToServer,
 		*wsv1.ServerToSentinel,
@@ -70,15 +74,41 @@ func HandleSentinelClient(
 ) error {
 	log = log.WithGroup("sentinel")
 
+	CollectAndBroadcastSentinelSessions(ctx, client.exam.ID)
+
 	for {
 		select {
 		case msg, ok := <-msgs:
 			if !ok {
 				return nil
 			}
-			log.Info("sentinel message", "msg", msg)
+
+			switch m := msg.PayloadOneof.(type) {
+			case *wsv1.SentinelToServer_Thumbnail:
+				Hub.lock.RLock()
+				for _, e := range Hub.subs[*client.sessionId] {
+					go func() {
+						select {
+						case e.ch <- &ThumbnailMsg{
+							FromSession: client.sessionId,
+							FrameMsg:    m.Thumbnail,
+						}:
+						case <-ctx.Done():
+						}
+					}()
+				}
+				Hub.lock.RUnlock()
+			}
+
 		case imsg := <-client.ch:
 			log.Info("internal message to sentinel", "imsg", imsg)
+
+			switch im := imsg.(type) {
+			case *IClose:
+				log.Info("sentinel got IClose message, now closing.", "im", im)
+				cancel()
+			}
+
 		case <-ctx.Done():
 			return ctx.Err()
 		}

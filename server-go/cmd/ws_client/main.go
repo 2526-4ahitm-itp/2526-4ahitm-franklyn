@@ -27,7 +27,9 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
+	commonv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/common/v1"
 	wsv1 "github.com/2526-4ahitm-itp/2526-4ahitm-franklyn/server/proto/franklyn/ws/v1"
 )
 
@@ -159,6 +161,42 @@ func buildError(v vals) *wsv1.Error {
 	return &wsv1.Error{Code: v.int32("code"), Message: v.str("message")}
 }
 
+func validTime(s string) error {
+	if s == "" {
+		return nil
+	}
+	_, err := time.Parse(time.RFC3339, s)
+	return err
+}
+
+func uuid(s string) *commonv1.UUID { return &commonv1.UUID{Id: s} }
+
+func thumbnailFields(v vals) []huh.Field {
+	return []huh.Field{
+		input(v, "session_id", nil),
+		input(v, "index", validInt32),
+		input(v, "create_at", validTime).Placeholder("now"),
+		input(v, "data", nil),
+	}
+}
+
+func buildThumbnail(v vals) *wsv1.Thumbnail {
+	at := time.Now()
+	if s := v.str("create_at"); s != "" {
+		at, _ = time.Parse(time.RFC3339, s) // already validated by validTime
+	}
+	return &wsv1.Thumbnail{
+		SessionId: uuid(v.str("session_id")),
+		Index:     v.int32("index"),
+		CreateAt:  timestamppb.New(at),
+		Data:      []byte(v.str("data")),
+	}
+}
+
+func sessionIDFields(v vals) []huh.Field {
+	return []huh.Field{input(v, "session_id", nil)}
+}
+
 // role describes one endpoint: what the client may send and what the server sends back.
 type role struct {
 	name     string
@@ -186,6 +224,9 @@ var roles = []role{
 			{"Error", errorFields, func(v vals) proto.Message {
 				return &wsv1.SentinelToServer{PayloadOneof: &wsv1.SentinelToServer_Error{Error: buildError(v)}}
 			}, false},
+			{"Thumbnail", thumbnailFields, func(v vals) proto.Message {
+				return &wsv1.SentinelToServer{PayloadOneof: &wsv1.SentinelToServer_Thumbnail{Thumbnail: buildThumbnail(v)}}
+			}, false},
 		},
 	},
 	{
@@ -203,6 +244,14 @@ var roles = []role{
 			}, true},
 			{"Error", errorFields, func(v vals) proto.Message {
 				return &wsv1.ProctorToServer{PayloadOneof: &wsv1.ProctorToServer_Error{Error: buildError(v)}}
+			}, false},
+			{"Subscribe", sessionIDFields, func(v vals) proto.Message {
+				return &wsv1.ProctorToServer{PayloadOneof: &wsv1.ProctorToServer_SubscribeToSession{
+					SubscribeToSession: &wsv1.SubscribeToSession{SessionId: uuid(v.str("session_id"))}}}
+			}, false},
+			{"Unsubscribe", sessionIDFields, func(v vals) proto.Message {
+				return &wsv1.ProctorToServer{PayloadOneof: &wsv1.ProctorToServer_UnsubscribeFromSession{
+					UnsubscribeFromSession: &wsv1.UnsubscribeFromSession{SessionId: uuid(v.str("session_id"))}}}
 			}, false},
 		},
 	},
