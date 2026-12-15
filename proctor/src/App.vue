@@ -3,6 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import NavComponent from './components/NavComponent.vue'
 import NoticeBanner from '@/components/notice/NoticeBanner.vue'
 import TelemetryBlockedDialog from '@/components/TelemetryBlockedDialog.vue'
+import ServerDownScreen from '@/components/ServerDownScreen.vue'
+import { useServerStatus } from '@/services/serverStatus'
 import { useResolvedTheme } from '@/services/theme'
 import { useCurrentUser, useRoles } from '@/services/user'
 import { useWebsocketStore } from '@/stores/WebsocketStore.ts'
@@ -17,6 +19,8 @@ import { renderNoticeMarkdown } from '@/utils/noticeMarkdown'
 
 // Centralized theme resolution
 useResolvedTheme()
+
+const { serverDown, checking, retry } = useServerStatus()
 
 const { data: user } = useCurrentUser()
 const { data: noticesData } = useNotices()
@@ -121,11 +125,12 @@ onMounted(async () => {
         @dismiss="dismissNotice(notice)"
       />
     </transition-group>
-    <NavComponent v-if="!$route.meta.hideNav" />
-    <main class="app-main">
+    <NavComponent v-if="!$route.meta.hideNav" :inert="serverDown" />
+    <main class="app-main" :inert="serverDown">
       <RouterView />
     </main>
     <TelemetryBlockedDialog v-model:open="showTelemetryBlocked" @dismiss-forever="dismissForever" />
+    <ServerDownScreen v-if="serverDown" :checking="checking" @retry="retry" />
   </div>
 </template>
 
