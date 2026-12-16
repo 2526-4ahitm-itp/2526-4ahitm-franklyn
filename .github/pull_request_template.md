@@ -29,6 +29,7 @@ Fixes #
 - [ ] I have performed a self-review of my code
 - [ ] I have run the tests using the dedicated test scripts
 - [ ] I have updated the documentation (if applicable)
+- [ ] I have added my changes to the `changelog.yaml`
 - [ ] I have verified that my changes work correctly:
   - [ ] **Server (GraphQL API):** I have tested affected queries/mutations using the [Bruno](https://www.usebruno.com/) collection (`server/http/franklyn/`) or the GraphQL Dev UI (`/q/graphql-ui`) and confirmed correct responses
   - [ ] **Server (WebSocket):** If WebSocket behavior was changed, I have verified real-time communication between Sentinel and Proctor works as expected
