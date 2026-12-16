@@ -104,6 +104,13 @@
     "fullscreen": "Vollbild",
     "exit_fullscreen": "Vollbild beenden"
   },
+  "server_down": {
+    "title": "Server nicht verfügbar",
+    "info": "Der Franklyn-Server ist nicht erreichbar. Bitte wenden Sie sich an Ihren Systemadministrator.",
+    "reconnecting": "Verbindung wird automatisch wiederhergestellt.",
+    "retry": "Erneut versuchen",
+    "still_down": "Der Server ist weiterhin nicht erreichbar."
+  },
   "not_allowed": {
     "title": "Zugriff nicht gestattet",
     "info": "Nur Lehrer dürfen auf diese Seite zugreifen.",

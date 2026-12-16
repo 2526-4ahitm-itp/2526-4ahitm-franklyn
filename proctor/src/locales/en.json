@@ -104,6 +104,13 @@
     "fullscreen": "Fullscreen",
     "exit_fullscreen": "Exit fullscreen"
   },
+  "server_down": {
+    "title": "Server unavailable",
+    "info": "The Franklyn server is unreachable. Please contact your system administrator.",
+    "reconnecting": "Reconnecting automatically.",
+    "retry": "Try again",
+    "still_down": "The server is still unreachable."
+  },
   "not_allowed": {
     "title": "Access Denied",
     "info": "Only teachers are allowed to access this page.",

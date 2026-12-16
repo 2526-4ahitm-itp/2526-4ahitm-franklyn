@@ -181,6 +181,16 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     }, RECONNECT_DELAY_MS)
   }
 
+  // Retries may have given up during a long outage; start over with a fresh budget.
+  function reconnect(): void {
+    if (reconnectTimeout) {
+      clearTimeout(reconnectTimeout)
+      reconnectTimeout = null
+    }
+    reconnectAttempts = 0
+    connect()
+  }
+
   async function disconnect(): Promise<void> {
     if (reconnectTimeout) {
       clearTimeout(reconnectTimeout)
@@ -451,6 +461,7 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     setProfile,
     setPin,
     connect,
+    reconnect,
     disconnect,
     prevPage,
     nextPage,
