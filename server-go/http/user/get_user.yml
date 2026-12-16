@@ -1,0 +1,13 @@
+info:
+  name: get_user
+  type: grpc
+  seq: 4
+
+grpc:
+  url: grpc://{{BASE_DOMAIN}}
+  method: /franklyn.user.v1.UserService/GetUser
+  methodType: unary
+  message:
+    - title: message 1
+      message: "{}"
+  auth: inherit

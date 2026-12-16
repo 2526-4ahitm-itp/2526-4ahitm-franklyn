@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"path"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -58,11 +59,15 @@ func NewServer(
 
 	mux := http.NewServeMux()
 
-	connecthttp.Mount(mux, server)
+	apiPrefix := path.Join("/", cfg.PathPrefix, "api")
+
+	rpcMux := http.NewServeMux()
+
+	connecthttp.Mount(rpcMux, server)
 
 	wsServer := handlers.NewWebsocketServer(ctx, cfg, pool, oidc, logger.WithGroup("ws_handle"))
 
-	mux.HandleFunc("/api/ws/sentinel", wsServer.HandleWebsocket(
+	mux.HandleFunc(apiPrefix+"/ws/sentinel", wsServer.HandleWebsocket(
 		handlers.HandleSentinelClient,
 		func(ctx context.Context, fu *db.FrUser) bool {
 			return true
@@ -70,7 +75,7 @@ func NewServer(
 		handlers.ConstructSentinelClient,
 	))
 
-	mux.HandleFunc("/api/ws/proctor", wsServer.HandleWebsocket(
+	mux.HandleFunc(apiPrefix+"/ws/proctor", wsServer.HandleWebsocket(
 		handlers.HandleProctorClient,
 		func(ctx context.Context, user *db.FrUser) bool {
 			err := middleware.RequireUserType(user, db.FrUserTypeTEACHER)
@@ -79,9 +84,8 @@ func NewServer(
 		handlers.ConstructProctorClient,
 	))
 
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET "+apiPrefix+"/health", func(w http.ResponseWriter, r *http.Request) {
 		err := pool.Ping(r.Context())
-
 		enc := json.NewEncoder(w)
 
 		w.Header().Set("Content-Type", "application/health+json")
@@ -98,6 +102,12 @@ func NewServer(
 			})
 		}
 	})
+
+	mux.Handle(apiPrefix+"/", http.StripPrefix(apiPrefix, rpcMux))
+
+	if cfg.Dev {
+		mux.Handle("/", rpcMux)
+	}
 
 	p := new(http.Protocols)
 	p.SetHTTP1(true)

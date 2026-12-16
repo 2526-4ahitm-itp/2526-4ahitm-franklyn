@@ -81,4 +81,34 @@ func TestAuth(t *testing.T, tcc *util.TestContextContainer) {
 
 		assert.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
 	})
+
+	t.Run("student can not get general user information", func(t *testing.T) {
+		client := newUserClient(tcc, tcc.KcStudentToken)
+
+		_, err := client.GetUser(t.Context(), &userv1.GetUserRequest{
+			Id: &commonv1.UUID{Id: "7ab8262c-9f1d-42a8-ad8a-2636502b38a8"},
+		})
+
+		assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+	})
+
+	t.Run("student admin allowed with user not found", func(t *testing.T) {
+		client := newUserClient(tcc, tcc.KcStudentAdminToken)
+
+		_, err := client.GetUser(t.Context(), &userv1.GetUserRequest{
+			Id: &commonv1.UUID{Id: "7ab8262c-9f1d-42a8-ad8a-2636502b38a8"},
+		})
+
+		assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
+	})
+
+	t.Run("teacher allowed with user not found", func(t *testing.T) {
+		client := newUserClient(tcc, tcc.KcTeacherToken)
+
+		_, err := client.GetUser(t.Context(), &userv1.GetUserRequest{
+			Id: &commonv1.UUID{Id: "7ab8262c-9f1d-42a8-ad8a-2636502b38a8"},
+		})
+
+		assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
+	})
 }

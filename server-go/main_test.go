@@ -115,6 +115,8 @@ func TestMain(t *testing.T) {
 
 		PinMin: 1337,
 		PinMax: 4200,
+
+		Dev: false,
 	}
 
 	tcc := util.TestContextContainer{

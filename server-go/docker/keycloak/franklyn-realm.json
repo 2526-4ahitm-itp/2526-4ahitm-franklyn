@@ -61,18 +61,6 @@
           }
         },
         {
-          "name": "backend-audience",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-audience-mapper",
-          "consentRequired": false,
-          "config": {
-            "included.client.audience": "backend",
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "introspection.token.claim": "true"
-          }
-        },
-        {
           "name": "distinguished_name",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usermodel-attribute-mapper",
@@ -97,8 +85,8 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
       "redirectUris": [
-        "http://127.0.0.1:*/callback",
-        "http://localhost:*/callback"
+        "http://127.0.0.1/callback",
+        "http://localhost/callback"
       ],
       "webOrigins": [
         "*"
@@ -114,18 +102,6 @@
           "consentRequired": false,
           "config": {
             "included.client.audience": "server",
-            "id.token.claim": "true",
-            "access.token.claim": "true",
-            "introspection.token.claim": "true"
-          }
-        },
-        {
-          "name": "backend-audience",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-audience-mapper",
-          "consentRequired": false,
-          "config": {
-            "included.client.audience": "backend",
             "id.token.claim": "true",
             "access.token.claim": "true",
             "introspection.token.claim": "true"
@@ -171,6 +147,7 @@
   ],
   "users": [
     {
+      "id": "2037bee8-8f26-41f4-9350-02510afb105b",
       "username": "teacher",
       "enabled": true,
       "emailVerified": true,
@@ -194,6 +171,7 @@
       ]
     },
     {
+      "id": "1636f6c4-86e0-4cb4-a168-675ddca0595b",
       "username": "student",
       "enabled": true,
       "emailVerified": true,
@@ -217,6 +195,7 @@
       ]
     },
     {
+      "id": "e28ca0ee-2a9e-421f-b71b-099b7803db5a",
       "username": "franklyn-admin",
       "enabled": true,
       "emailVerified": true,

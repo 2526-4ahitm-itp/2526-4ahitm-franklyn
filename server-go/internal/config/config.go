@@ -21,8 +21,9 @@ type Config struct {
 	KCClientId    string `env:"KC_CLIENT_ID" envDefault:"server"`
 	KCProviderURL string `env:"KC_PROVIDER_URL,required,notEmpty"`
 
-	Host string `env:"HOST" envDefault:"localhost"`
-	Port int    `env:"PORT" envDefault:"8080"`
+	Host       string `env:"HOST" envDefault:"localhost"`
+	Port       int    `env:"PORT" envDefault:"8080"`
+	PathPrefix string `env:"PATH_PREFIX" envDefault:"/"`
 
 	LogLevel slog.Level `env:"LOG_LEVEL" envDefault:"warn"`
 

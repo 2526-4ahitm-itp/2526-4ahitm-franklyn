@@ -26,6 +26,8 @@ const (
 const (
 	// UserServiceGetMeProcedure is the procedure name of the UserService's GetMe RPC.
 	UserServiceGetMeProcedure = "/franklyn.user.v1.UserService/GetMe"
+	// UserServiceGetUserProcedure is the procedure name of the UserService's GetUser RPC.
+	UserServiceGetUserProcedure = "/franklyn.user.v1.UserService/GetUser"
 )
 
 var (
@@ -36,11 +38,19 @@ var (
 			Procedure:  UserServiceGetMeProcedure,
 		}
 	})
+	userServiceGetUserSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_franklyn_user_v1_user_proto.Services().ByName("UserService").Methods().ByName("GetUser"),
+			Procedure:  UserServiceGetUserProcedure,
+		}
+	})
 )
 
 // UserServiceClient is a client for the franklyn.user.v1.UserService service.
 type UserServiceClient interface {
 	GetMe(context.Context, *v1.GetMeRequest) (*v1.GetMeResponse, error)
+	GetUser(context.Context, *v1.GetUserRequest) (*v1.GetUserResponse, error)
 }
 
 // NewUserServiceClient constructs a client for the franklyn.user.v1.UserService service. Multiple
@@ -52,6 +62,7 @@ func NewUserServiceClient(client *connect.Client) UserServiceClient {
 // UserServiceHandler is an implementation of the franklyn.user.v1.UserService service.
 type UserServiceHandler interface {
 	GetMe(context.Context, *v1.GetMeRequest) (*v1.GetMeResponse, error)
+	GetUser(context.Context, *v1.GetUserRequest) (*v1.GetUserResponse, error)
 }
 
 // RegisterUserServiceHandler registers svc as the franklyn.user.v1.UserService implementation on
@@ -60,6 +71,7 @@ func RegisterUserServiceHandler(server *connect.Server, svc UserServiceHandler) 
 	adapter := userServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: userServiceGetMeSpec(), Handler: adapter.getMe},
+		connect.Method{Spec: userServiceGetUserSpec(), Handler: adapter.getUser},
 	)
 }
 
@@ -68,6 +80,10 @@ type UnimplementedUserServiceHandler struct{}
 
 func (UnimplementedUserServiceHandler) GetMe(context.Context, *v1.GetMeRequest) (*v1.GetMeResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "franklyn.user.v1.UserService.GetMe is not implemented")
+}
+
+func (UnimplementedUserServiceHandler) GetUser(context.Context, *v1.GetUserRequest) (*v1.GetUserResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "franklyn.user.v1.UserService.GetUser is not implemented")
 }
 
 type userServiceClient struct {
@@ -82,6 +98,14 @@ func (c *userServiceClient) GetMe(ctx context.Context, req *v1.GetMeRequest) (*v
 	return &res, nil
 }
 
+func (c *userServiceClient) GetUser(ctx context.Context, req *v1.GetUserRequest) (*v1.GetUserResponse, error) {
+	var res v1.GetUserResponse
+	if err := c.client.CallUnary(ctx, userServiceGetUserSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 type userServiceHandler struct{ svc UserServiceHandler }
 
 func (h userServiceHandler) getMe(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
@@ -90,6 +114,18 @@ func (h userServiceHandler) getMe(ctx context.Context, _ connect.Spec, stream co
 		return err
 	}
 	res, err := h.svc.GetMe(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h userServiceHandler) getUser(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetUserRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetUser(ctx, &req)
 	if err != nil {
 		return err
 	}
