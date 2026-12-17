@@ -1,0 +1,15 @@
+version: v2
+clean: true
+
+inputs:
+  - directory: .
+  - module: buf.build/googleapis/googleapis:8ac61b9e502343289c8c42b17aa5b245
+    paths:
+      - google/rpc/error_details.proto
+
+plugins:
+  - local: protoc-gen-es
+    out: ../proctor/src/proto
+    include_imports: true
+    opt:
+      - target=ts

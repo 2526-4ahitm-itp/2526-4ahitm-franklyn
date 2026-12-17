@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package franklyn.settings.v1;
+
+import "franklyn/common/v1/common.proto";
+
+service SettingsService {
+  rpc GetSettings(GetSettingsRequest) returns (GetSettingsResponse);
+  rpc SetSettings(SetSettingsRequest) returns (SetSettingsResponse);
+}
+
+message GetSettingsRequest {}
+
+message GetSettingsResponse {
+  franklyn.common.v1.Settings settings = 1;
+}
+
+message SetSettingsRequest {
+  string language = 1;
+  franklyn.common.v1.SettingsTheme theme = 2;
+}
+
+message SetSettingsResponse {
+  franklyn.common.v1.Settings settings = 1;
+}

@@ -10,7 +10,6 @@ use serde_yaml_ng::{Mapping, Value};
 fn main() {
     set_version();
     build_changelog();
-    build_proto();
     bundle_licenses();
 }
 
@@ -31,47 +30,6 @@ struct Library {
 #[derive(Deserialize)]
 struct LicenseText {
     text: String,
-}
-
-fn build_proto() {
-    let manifest_dir = env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR not set");
-
-    let protobuf_gen_path = env::var("PROTOBUF_GEN_PATH");
-
-    let protobuf_location = match protobuf_gen_path {
-        Ok(path) => PathBuf::from(path),
-        Err(_) => {
-            let protobuf_root = env::var("PROTOBUF_PATH").map_or_else(
-                |_| Path::new(&manifest_dir).join("../protobuf"),
-                PathBuf::from,
-            );
-
-            Command::new("buf")
-                .current_dir(&protobuf_root)
-                .args(["generate", "."])
-                .status()
-                .expect("failed to run 'buf generate .'");
-
-            protobuf_root.join("gen")
-        }
-    };
-
-    let gen_src_path = protobuf_location.join("rust");
-    let out_path = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
-
-    fs::read_dir(&gen_src_path)
-        .expect("Failed to read generated src dir")
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .for_each(|path| {
-            println!("cargo:rerun-if-changed={}", path.to_string_lossy());
-
-            let file_name = path
-                .file_name()
-                .expect("Generated src entry missing filename");
-
-            fs::write(out_path.join(file_name), fs::read(&path).unwrap()).unwrap();
-        });
 }
 
 fn bundle_licenses() {

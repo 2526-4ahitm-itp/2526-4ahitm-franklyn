@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package franklyn.ws.v1;
+
+import "franklyn/common/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+// message being sent from the server to the sentinel
+message ServerToSentinel {
+  oneof payload_oneof {
+    Error error = 1;
+    RegisterApproveSentinel register_approve_sentinel = 2;
+  }
+}
+
+// message being sent from the server to the proctor
+message ServerToProctor {
+  oneof payload_oneof {
+    Error error = 1;
+    RegisterApproveProctor register_approve_proctor = 2;
+    UpdateSessions update_sessions = 3;
+    Thumbnail thumbnail = 4;
+  }
+}
+
+// message being sent from the sentinel to the server
+message SentinelToServer {
+  oneof payload_oneof {
+    Error error = 1;
+    Register register = 2;
+    Thumbnail thumbnail = 3;
+  }
+}
+
+// message being sent from the proctor to the server
+message ProctorToServer {
+  oneof payload_oneof {
+    Error error = 1;
+    Register register = 2;
+    SubscribeToSession subscribe_to_session = 3;
+    UnsubscribeFromSession unsubscribe_from_session = 4;
+  }
+}
+
+// must be the first message sent from the client to the server
+message Register {
+  string jwt = 1;
+  int32 pin = 2;
+}
+
+message RegisterApproveSentinel {
+  franklyn.common.v1.ExamSession session = 1;
+}
+
+message RegisterApproveProctor {
+  franklyn.common.v1.Exam exam = 1;
+}
+
+message Thumbnail {
+  franklyn.common.v1.UUID session_id = 1;
+  int32 index = 2;
+  google.protobuf.Timestamp create_at = 3;
+  bytes data = 4;
+}
+
+message UpdateSessions {
+  repeated Session sessions = 1;
+}
+
+message Session {
+  franklyn.common.v1.UUID session_id = 1;
+  franklyn.common.v1.User user = 2;
+}
+
+message SubscribeToSession {
+  franklyn.common.v1.UUID session_id = 1;
+}
+
+message UnsubscribeFromSession {
+  franklyn.common.v1.UUID session_id = 1;
+}
+
+message Error {
+  int32 code = 1;
+  string message = 2;
+}

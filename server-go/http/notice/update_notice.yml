@@ -1,0 +1,20 @@
+info:
+  name: update_notice
+  type: grpc
+  seq: 3
+
+grpc:
+  url: grpc://{{BASE_DOMAIN}}
+  method: /franklyn.notice.v1.NoticeService/UpdateNotice
+  methodType: unary
+  message:
+    - title: message 1
+      message: |-
+        {
+          "id": {
+            "id": "01a2297a-0437-710f-a36f-d9ae1bb55d50"
+          },
+          "type": "NOTICE_TYPE_ALERT",
+          "content": "asddssad"
+        }
+  auth: inherit

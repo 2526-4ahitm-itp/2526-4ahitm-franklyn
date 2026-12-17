@@ -7,13 +7,14 @@ import TelemetryBlockedDialog from '@/components/TelemetryBlockedDialog.vue'
 import ServerDownScreen from '@/components/ServerDownScreen.vue'
 import { useServerStatus } from '@/services/serverStatus'
 import { useResolvedTheme } from '@/services/theme'
-import { useCurrentUser, useRoles } from '@/services/user'
+import { useCurrentUser, useRoles, useSettings } from '@/services/user'
 import { useWebsocketStore } from '@/stores/WebsocketStore.ts'
 import { useNotices } from '@/services/notices'
 import { useDismissedNotices } from '@/services/dismissedNotices'
 import { useTelemetryBlockNotice } from '@/services/telemetryBlockNotice'
 import { detectTelemetryBlocked } from '@/services/telemetryBlock'
-import { resolveNoticeContent, type Notice, type NoticeType } from '@/types/Notice'
+import { resolveNoticeContent } from '@/types/Notice'
+import { NoticeType, type Notice } from '@/proto/franklyn/common/v1/common_pb'
 import { useI18n } from 'vue-i18n'
 import { toDate } from '@/lib/datetime'
 import { renderNoticeMarkdown } from '@/utils/noticeMarkdown'
@@ -24,14 +25,16 @@ useResolvedTheme()
 const { serverDown, checking, retry } = useServerStatus()
 
 const { data: user } = useCurrentUser()
+const { data: settings } = useSettings()
 const { data: noticesData } = useNotices()
 const { dismissedSingleIds, dismissedTimedIds, dismissSingle, dismissTimed } = useDismissedNotices()
 const { locale } = useI18n()
 
 const noticeOrder: Record<NoticeType, number> = {
-  ALERT: 0,
-  TIMED: 1,
-  SINGLE: 2,
+  [NoticeType.UNSPECIFIED]: 0,
+  [NoticeType.ALERT]: 0,
+  [NoticeType.TIMED]: 1,
+  [NoticeType.SINGLE]: 2,
 }
 
 const notices = computed<Notice[]>(() => noticesData.value ?? [])
@@ -43,9 +46,10 @@ const activeNotices = computed(() => {
 
   return notices.value
     .filter((notice) => {
-      if (notice.type === 'SINGLE' && storedSingles.has(notice.id)) return false
-      if (notice.type === 'TIMED' && dismissedTimed.has(notice.id)) return false
-      if (notice.type === 'TIMED') {
+      const id = notice.id?.id ?? ''
+      if (notice.type === NoticeType.SINGLE && storedSingles.has(id)) return false
+      if (notice.type === NoticeType.TIMED && dismissedTimed.has(id)) return false
+      if (notice.type === NoticeType.TIMED) {
         const start = toDate(notice.startTime)
         const end = toDate(notice.endTime)
         if (!start || !end) return false
@@ -63,16 +67,17 @@ const activeNotices = computed(() => {
 })
 
 function dismissNotice(notice: Notice) {
-  if (notice.type === 'ALERT') return
-  if (notice.type === 'TIMED') {
-    dismissTimed(notice.id)
+  const id = notice.id?.id ?? ''
+  if (notice.type === NoticeType.ALERT) return
+  if (notice.type === NoticeType.TIMED) {
+    dismissTimed(id)
     return
   }
-  dismissSingle(notice.id)
+  dismissSingle(id)
 }
 
 watch(
-  () => user.value?.settings?.language,
+  () => settings.value?.language,
   (nextLang) => {
     if (nextLang) locale.value = nextLang
   },
@@ -135,10 +140,10 @@ onMounted(async () => {
     >
       <NoticeBanner
         v-for="notice in activeNotices"
-        :key="notice.id"
+        :key="notice.id?.id"
         :type="notice.type"
         :content-html="renderNoticeMarkdown(resolveNoticeContent(notice.content, locale))"
-        :dismissible="notice.type !== 'ALERT'"
+        :dismissible="notice.type !== NoticeType.ALERT"
         @dismiss="dismissNotice(notice)"
       />
     </transition-group>

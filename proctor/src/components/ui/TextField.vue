@@ -10,12 +10,16 @@ interface Props {
   type?: 'text' | 'date' | 'time' | 'datetime-local' | 'email' | 'password' | 'number'
   multiline?: boolean
   modelValue?: string
+  error?: string
+  invalid?: boolean
 }
 
 withDefaults(defineProps<Props>(), {
   type: 'text',
   multiline: false,
   modelValue: '',
+  error: '',
+  invalid: false,
 })
 
 const emit = defineEmits<{
@@ -35,6 +39,9 @@ function onInput(event: Event): void {
       :id="id"
       :value="modelValue"
       class="field-input field-textarea"
+      :class="{ 'field-input--invalid': invalid || error }"
+      :aria-invalid="invalid || error ? true : undefined"
+      :aria-describedby="error ? `${id}-error` : undefined"
       v-bind="$attrs"
       @input="onInput"
     />
@@ -44,9 +51,13 @@ function onInput(event: Event): void {
       :type="type"
       :value="modelValue"
       class="field-input"
+      :class="{ 'field-input--invalid': invalid || error }"
+      :aria-invalid="invalid || error ? true : undefined"
+      :aria-describedby="error ? `${id}-error` : undefined"
       v-bind="$attrs"
       @input="onInput"
     />
+    <p v-if="error" :id="`${id}-error`" class="field-error">{{ error }}</p>
   </div>
 </template>
 
@@ -77,6 +88,20 @@ function onInput(event: Event): void {
 .field-input:focus {
   outline: 2px solid var(--primary);
   outline-offset: 1px;
+}
+
+.field-input--invalid {
+  border-color: var(--error);
+}
+
+.field-input--invalid:focus {
+  outline-color: var(--error);
+}
+
+.field-error {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--error);
 }
 
 .field-textarea {

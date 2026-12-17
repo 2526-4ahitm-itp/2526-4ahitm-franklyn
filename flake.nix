@@ -2,8 +2,8 @@
   description = "Franklyn all deps flake";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     # glibc 2.35: provides the runtime libraries bundled into the sentinel
     # portable/deb outputs.
     nixpkgs-compat.url = "github:NixOS/nixpkgs/nixos-22.11";
@@ -13,6 +13,7 @@
     rust-overlay.url = "github:oxalica/rust-overlay";
     flake-parts.url = "github:hercules-ci/flake-parts";
     crane.url = "github:ipetkov/crane";
+    go-overlay.url = "github:purpleclay/go-overlay";
   };
 
   nixConfig = {
@@ -37,6 +38,7 @@
           ./sentinel
           ./proctor
           ./server
+          ./server-go
           ./ios
         ];
         flake = {
@@ -83,6 +85,7 @@
 
           package-meta = {
             homepage = "https://2526-4ahitm-itp.github.io/2526-4ahitm-franklyn/";
+            repository = "https://github.com/2526-4ahitm-itp/2526-4ahitm-franklyn";
             license = pkgs.lib.licenses.mit;
             email = "franklyn@htl-leonding.ac.at";
           };
@@ -100,6 +103,7 @@
               inherit system;
               overlays = [
                 inputs.rust-overlay.overlays.default
+                inputs.go-overlay.overlays.default
               ];
             };
 
@@ -129,6 +133,8 @@
               pkgs.gnugrep
               pkgs.coreutils
               pkgs.gnused
+              pkgs.buf
+              pkgs-unstable.buf
             ];
           };
 
@@ -155,41 +161,12 @@
             installPhase = "mkdir -p $out";
           };
 
-          packages.protobuf-gen = pkgs.stdenvNoCC.mkDerivation {
-            name = "protobuf-gen";
-
-            version = "0.1.0";
-
-            src = pkgs.nix-gitignore.gitignoreSource [] ./protobuf;
-
-            nativeBuildInputs = with pkgs; [
-              buf
-
-              protoc-gen-prost
-              protoc-gen-prost-crate
-              protoc-gen-es
-            ];
-
-            buildPhase = ''
-              export HOME=$TMP
-              buf generate .
-            '';
-
-            installPhase = ''
-              mkdir $out/
-              cp -r gen/. $out/
-            '';
-
-            outputHashMode = "recursive";
-            outputHashAlgo = "sha256";
-            outputHash = "sha256-4AnkfbiK53q7MjX7EZHa6K02xR1V6rgI2qYVQvySeRc=";
-          };
-
           devShells.default = pkgs.mkShell {
             inputsFrom =
               [
                 self'.devShells.sentinel
                 self'.devShells.server
+                self'.devShells.server-go
                 self'.devShells.hugo
                 self'.devShells.proctor
                 self'.devShells.ci
@@ -197,8 +174,6 @@
               ++ pkgs.lib.optional pkgs.stdenv.isDarwin self'.devShells.ios;
 
             packages = with pkgs; [
-              protobuf
-              buf
               tokei
               pkgs-unstable.bruno
             ];

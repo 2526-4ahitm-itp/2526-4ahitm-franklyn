@@ -1,40 +1,33 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import UiDialog from './ui/Dialog.vue'
 import UiButton from './ui/Button.vue'
 import UiTextField from './ui/TextField.vue'
+import type { FieldErrors } from '@/services/rpc'
 
 defineOptions({
   name: 'NewExamDialog',
 })
 
 interface Props {
-  isEdit?: boolean
-  initialValues?: {
-    title?: string
-    date?: string
-    startTime?: string
-    endTime?: string
-  }
   error?: string
+  fieldErrors?: FieldErrors
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  isEdit: false,
-  initialValues: () => ({
-    title: '',
-    date: '',
-    startTime: '',
-    endTime: '',
-  }),
   error: '',
+  fieldErrors: () => ({}),
 })
+
+const scheduleErrors = computed(() =>
+  [props.fieldErrors.start_time, props.fieldErrors.end_time].filter(Boolean),
+)
 
 const open = defineModel<boolean>('open', { required: true })
 
 const emit = defineEmits<{
-  (e: 'submit', payload: { title?: string; date: string; startTime: string; endTime: string }): void
+  (e: 'submit', payload: { title: string; date: string; startTime: string; endTime: string }): void
 }>()
 
 const { t } = useI18n()
@@ -44,30 +37,26 @@ const dateVal = ref('')
 const startTimeVal = ref('')
 const endTimeVal = ref('')
 
-// Initialize or update fields when modal opens or props change
 watch(
-  [open, () => props.initialValues],
-  () => {
-    if (open.value) {
-      titleVal.value = props.initialValues.title ?? ''
-      dateVal.value = props.initialValues.date ?? ''
-      startTimeVal.value = props.initialValues.startTime ?? ''
-      endTimeVal.value = props.initialValues.endTime ?? ''
+  open,
+  (isOpen) => {
+    if (isOpen) {
+      titleVal.value = ''
+      dateVal.value = ''
+      startTimeVal.value = ''
+      endTimeVal.value = ''
     }
   },
   { immediate: true },
 )
 
 function handleSubmit() {
-  if (!dateVal.value || !startTimeVal.value || !endTimeVal.value) {
-    return
-  }
-  if (!props.isEdit && !titleVal.value.trim()) {
+  if (!titleVal.value.trim() || !dateVal.value || !startTimeVal.value || !endTimeVal.value) {
     return
   }
 
   emit('submit', {
-    title: props.isEdit ? undefined : titleVal.value,
+    title: titleVal.value,
     date: dateVal.value,
     startTime: startTimeVal.value,
     endTime: endTimeVal.value,
@@ -76,13 +65,13 @@ function handleSubmit() {
 </script>
 
 <template>
-  <UiDialog v-model:open="open" :title="isEdit ? t('detail.edit_exam') : t('exams.wizard.new')">
+  <UiDialog v-model:open="open" :title="t('exams.wizard.new')">
     <form class="form-body" @submit.prevent="handleSubmit">
       <UiTextField
-        v-if="!isEdit"
         id="examTitle"
         v-model="titleVal"
         :label="t('exams.wizard.title')"
+        :error="fieldErrors.title"
         required
       />
       <UiTextField
@@ -90,6 +79,7 @@ function handleSubmit() {
         v-model="dateVal"
         type="date"
         :label="t('exams.wizard.date')"
+        :invalid="scheduleErrors.length > 0"
         required
       />
       <div class="form-row">
@@ -98,6 +88,7 @@ function handleSubmit() {
           v-model="startTimeVal"
           type="time"
           :label="t('exams.wizard.start_time')"
+          :invalid="scheduleErrors.length > 0"
           required
         />
         <UiTextField
@@ -105,9 +96,13 @@ function handleSubmit() {
           v-model="endTimeVal"
           type="time"
           :label="t('exams.wizard.end_time')"
+          :invalid="scheduleErrors.length > 0"
           required
         />
       </div>
+      <p v-for="scheduleError in scheduleErrors" :key="scheduleError" class="form-error">
+        {{ scheduleError }}
+      </p>
       <p v-if="error" class="form-error">{{ error }}</p>
       <div class="modal-actions">
         <UiButton variant="secondary" @click="open = false">
@@ -116,9 +111,9 @@ function handleSubmit() {
         <UiButton
           variant="primary"
           type="submit"
-          :disabled="(!isEdit && !titleVal.trim()) || !dateVal || !startTimeVal || !endTimeVal"
+          :disabled="!titleVal.trim() || !dateVal || !startTimeVal || !endTimeVal"
         >
-          {{ isEdit ? t('detail.save') : t('exams.wizard.create') }}
+          {{ t('exams.wizard.create') }}
         </UiButton>
       </div>
     </form>
@@ -140,6 +135,7 @@ function handleSubmit() {
 
 .form-error {
   margin: 0;
+  white-space: pre-line;
   font-size: 0.85rem;
   color: var(--error);
 }

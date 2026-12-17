@@ -1,0 +1,16 @@
+{
+	"servers": [
+		{
+			"name": "HTL Leonding",
+			"schoolId": 410427,
+			"address": "Limesstraße 12-14, 4060 Leonding",
+			"host": "franklyn.htl-leonding.ac.at"
+		},
+		{
+			"name": "Linzer Technikum",
+			"schoolId": 401467,
+			"address": "Paul-Hahn-Strasse 4, 4020 Linz",
+			"host": "franklyn.litec.ac.at"
+		}
+	]
+}

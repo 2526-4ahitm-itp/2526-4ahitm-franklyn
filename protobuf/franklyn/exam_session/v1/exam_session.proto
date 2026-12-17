@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package franklyn.exam_session.v1;
+
+import "franklyn/common/v1/common.proto";
+
+service ExamSessionService {
+  rpc FindExamSessionById(FindExamSessionByIdRequest) returns (FindExamSessionByIdResponse);
+  rpc FindExamSessionsByExam(FindExamSessionsByExamRequest) returns (FindExamSessionsByExamResponse);
+}
+
+message FindExamSessionByIdRequest {
+  franklyn.common.v1.UUID id = 1;
+}
+
+message FindExamSessionByIdResponse {
+  franklyn.common.v1.ExamSession exam_session = 1;
+}
+
+message FindExamSessionsByExamRequest {
+  franklyn.common.v1.UUID exam_id = 1;
+}
+
+message FindExamSessionsByExamResponse {
+  repeated franklyn.common.v1.ExamSession exam_sessions = 1;
+}

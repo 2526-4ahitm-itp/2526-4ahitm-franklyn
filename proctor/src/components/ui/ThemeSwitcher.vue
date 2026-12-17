@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useThemeStore, type Theme } from '@/stores/ThemeStore'
+import { useThemeStore } from '@/stores/ThemeStore'
+import { SettingsTheme } from '@/proto/franklyn/common/v1/common_pb'
 import DropdownSelect, { type DropdownItem } from './DropdownSelect.vue'
 import { useI18n } from 'vue-i18n'
 
@@ -11,16 +12,16 @@ const { setTheme } = themeStore
 const { t } = useI18n()
 
 const emit = defineEmits<{
-  (e: 'change', theme: Theme): void
+  (e: 'change', theme: SettingsTheme): void
 }>()
 
-const themeItems = computed<DropdownItem<Theme>[]>(() => [
-  { value: 'LIGHT', label: t('settings.light'), icon: 'bi bi-sun' },
-  { value: 'DARK', label: t('settings.dark'), icon: 'bi bi-moon' },
-  { value: 'SYSTEM', label: t('settings.system'), icon: 'bi bi-display' },
+const themeItems = computed<DropdownItem<SettingsTheme>[]>(() => [
+  { value: SettingsTheme.LIGHT, label: t('settings.light'), icon: 'bi bi-sun' },
+  { value: SettingsTheme.DARK, label: t('settings.dark'), icon: 'bi bi-moon' },
+  { value: SettingsTheme.SYSTEM_UNSPECIFIED, label: t('settings.system'), icon: 'bi bi-display' },
 ])
 
-const selectedTheme = computed<Theme>({
+const selectedTheme = computed<SettingsTheme>({
   get: () => theme.value,
   set: (newTheme) => {
     setTheme(newTheme)

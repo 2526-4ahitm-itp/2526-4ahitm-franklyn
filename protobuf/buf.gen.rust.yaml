@@ -1,0 +1,15 @@
+version: v2
+clean: true
+
+plugins:
+  - local: protoc-gen-prost
+    out: ../sentinel/src/proto
+    opt:
+      - bytes=.
+      - file_descriptor_set
+
+  - local: protoc-gen-prost-crate
+    out: ../sentinel/src/proto
+    strategy: all
+    opt:
+      - no_features

@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import type { Exam } from '@/types/Exam'
-import { computed } from 'vue'
+import type { Exam } from '@/proto/franklyn/common/v1/common_pb'
 import { useI18n } from 'vue-i18n'
-import { getExamStatus, examStatusTranslated } from '@/lib/examStatus'
+import { examStateColor, examStateTranslated } from '@/lib/examState'
 import { formatExamRange } from '@/lib/datetime'
 import UiBadge from '@/components/ui/Badge.vue'
 
@@ -14,15 +13,13 @@ interface Props {
   exam: Exam
 }
 
-const props = defineProps<Props>()
+defineProps<Props>()
 
 const emit = defineEmits<{
   (e: 'click'): void
 }>()
 
 const { t } = useI18n()
-
-const examStatus = computed(() => getExamStatus(props.exam.startedAt, props.exam.endedAt))
 
 function handleClick() {
   emit('click')
@@ -54,8 +51,8 @@ function handleKeydown() {
         </div>
       </div>
       <div class="exam-status-badge">
-        <UiBadge :variant="examStatus">
-          {{ examStatusTranslated(examStatus) }}
+        <UiBadge :color="examStateColor(exam.state)">
+          {{ examStateTranslated(exam.state) }}
         </UiBadge>
       </div>
     </div>
@@ -122,5 +119,4 @@ function handleKeydown() {
 .exam-meta-pin {
   font-family: var(--font-mono);
 }
-
 </style>

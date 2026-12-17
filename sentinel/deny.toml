@@ -9,5 +9,6 @@ allow = [
     "ISC",
     "MPL-2.0",
     "CDLA-Permissive-2.0",
-    "Zlib"
+    "Zlib",
+    "CC0-1.0"
 ]

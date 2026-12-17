@@ -1,0 +1,17 @@
+info:
+  name: set_settings
+  type: grpc
+  seq: 3
+
+grpc:
+  url: grpc://{{BASE_DOMAIN}}
+  method: /franklyn.settings.v1.SettingsService/SetSettings
+  methodType: unary
+  message:
+    - title: message 1
+      message: |-
+        {
+          "language": "de",
+          "theme": "SETTINGS_THEME_LIGHT"
+        }
+  auth: inherit

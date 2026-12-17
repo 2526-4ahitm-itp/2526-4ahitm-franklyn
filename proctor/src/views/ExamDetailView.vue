@@ -5,13 +5,8 @@ import UiBadge from '@/components/ui/Badge.vue'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  useExam,
-  useUpdateExamSchedule,
-  useDeleteExam,
-  useStartExam,
-  useEndExam,
-} from '@/services/exams'
+import { useExam, useOpenExam, useStartExam, useEndExam } from '@/services/exams'
+import { describeError } from '@/services/rpc'
 import {
   compareStudentsByName,
   groupSessionsByStudent,
@@ -21,10 +16,10 @@ import {
 } from '@/services/sessions'
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
 import type { ExamSession } from '@/services/sessions'
-import NewExamDialog from '@/components/NewExamDialog.vue'
-import ConfirmDialog from '@/components/ConfirmDialog.vue'
-import { getExamStatus, examStatusTranslated } from '@/lib/examStatus'
-import { formatExamDate, formatExamTimeRange, toDate, formatTime } from '@/lib/datetime'
+import { examStateColor, examStateTranslated } from '@/lib/examState'
+import { ExamState } from '@/proto/franklyn/common/v1/common_pb'
+import type { Timestamp } from '@bufbuild/protobuf/wkt'
+import { formatExamDate, formatExamTimeRange, toDate } from '@/lib/datetime'
 import { downloadSentinelVideo } from '@/lib/videoDownload'
 import { useExamEvents } from '@/services/examEvents'
 
@@ -43,18 +38,10 @@ const sessionsQuery = useExamSessions(examId)
 const sessions = computed<ExamSession[]>(() => sessionsQuery.data.value ?? [])
 const generateVideoMutation = useGenerateSentinelVideo(examId)
 
-const showEditModal = ref(false)
-const showDeleteModal = ref(false)
-const editError = ref('')
+const transitionError = ref('')
 
 // sentinelIds that the user triggered download for (awaiting DONE)
 const pendingDownloads = ref(new Set<string>())
-
-watch(showEditModal, (newVal) => {
-  if (newVal) {
-    editError.value = ''
-  }
-})
 
 const hasPendingVideos = computed(() => sessions.value.some((s) => s.videoStatus === 'PENDING'))
 
@@ -90,14 +77,13 @@ watch(sessions, (next) => {
 
 onBeforeUnmount(stopPolling)
 
-const examStatus = computed(() => {
-  if (!examData.value) return 'scheduled'
-  return getExamStatus(examData.value.startedAt, examData.value.endedAt)
-})
+function formatLong(value: Timestamp | undefined): string {
+  const date = toDate(value)
+  return date ? d(date, 'long') : t('common.not_set')
+}
 
-const examStatusText = computed(() => {
-  return examStatusTranslated(examStatus.value)
-})
+const examState = computed(() => examData.value?.state ?? ExamState.UNSPECIFIED)
+const examEnded = computed(() => examState.value === ExamState.ENDED)
 
 const sessionList = computed(() => nameSessions(sessions.value))
 // Kept for its side effect: refetches sessions when unknown sentinels come online.
@@ -129,7 +115,7 @@ function buildFilename(sentinelId: string): string {
 }
 
 async function downloadSessions(targets: ExamSession[]) {
-  if (examStatus.value !== 'completed') return
+  if (!examEnded.value) return
   for (const s of targets.filter((x) => x.videoStatus === 'DONE')) {
     await downloadSentinelVideo(s.sentinelId, buildFilename(s.sentinelId))
   }
@@ -157,100 +143,26 @@ function downloadState(targets: ExamSession[]) {
   }
 }
 
-const editFormValues = computed(() => {
-  if (!examData.value) {
-    return {
-      title: '',
-      date: '',
-      startTime: '',
-      endTime: '',
-    }
+const { mutateAsync: openExamMutation, isLoading: opening } = useOpenExam()
+const { mutateAsync: startExamMutation, isLoading: starting } = useStartExam()
+const { mutateAsync: endExamMutation, isLoading: ending } = useEndExam()
+const transitioning = computed(() => opening.value || starting.value || ending.value)
+
+async function transition(run: (id: string) => Promise<unknown>) {
+  transitionError.value = ''
+  try {
+    await run(examId)
+  } catch (e) {
+    console.error('Failed to change exam state', e)
+    transitionError.value = describeError(e, t('exams.errors.update_failed'))
   }
-  const startDate = toDate(examData.value.startTime) ?? new Date()
-  const endDate = toDate(examData.value.endTime) ?? new Date()
-
-  // Format date as YYYY-MM-DD
-  const year = startDate.getFullYear()
-  const month = String(startDate.getMonth() + 1).padStart(2, '0')
-  const day = String(startDate.getDate()).padStart(2, '0')
-
-  return {
-    title: examData.value.title,
-    date: `${year}-${month}-${day}`,
-    startTime: formatTime(startDate),
-    endTime: formatTime(endDate),
-  }
-})
-
-const { mutateAsync: updateExamSchedule } = useUpdateExamSchedule()
-
-function saveEdit(payload: { date: string; startTime: string; endTime: string }) {
-  editError.value = ''
-  const [startHours = 0, startMinutes = 0] = payload.startTime.split(':').map(Number)
-  const [endHours = 0, endMinutes = 0] = payload.endTime.split(':').map(Number)
-
-  const dateParts = payload.date.split('-').map(Number)
-  const year = dateParts[0] ?? 0
-  const month = (dateParts[1] ?? 1) - 1
-  const day = dateParts[2] ?? 1
-
-  if (!year || isNaN(year) || isNaN(month) || isNaN(day)) {
-    editError.value = t('exams.errors.invalid_date_format')
-    return
-  }
-
-  const startDate = new Date(year, month, day, startHours, startMinutes, 0, 0)
-  const endDate = new Date(year, month, day, endHours, endMinutes, 0, 0)
-
-  if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-    editError.value = t('exams.errors.invalid_date_values')
-    return
-  }
-
-  if (endDate <= startDate) {
-    editError.value = t('exams.errors.end_after_start')
-    return
-  }
-
-  updateExamSchedule({
-    examId,
-    startTime: startDate,
-    endTime: endDate,
-  })
-    .then(() => {
-      showEditModal.value = false
-    })
-    .catch((e) => {
-      console.error('Failed to update exam', e)
-      editError.value = t('exams.errors.update_failed')
-    })
-}
-
-const { mutateAsync: deleteExamMutation } = useDeleteExam()
-
-async function confirmDelete() {
-  await deleteExamMutation(examId)
-  showDeleteModal.value = false
-  await router.push('/')
-}
-
-const { mutateAsync: startExamMutation } = useStartExam()
-
-async function startExam() {
-  await startExamMutation(examId)
-}
-
-const { mutateAsync: endExamMutation } = useEndExam()
-
-async function endExam() {
-  await endExamMutation(examId)
 }
 
 const copied = ref(false)
 
 async function copyUuid() {
   if (examData.value?.id) {
-    await navigator.clipboard.writeText(examData.value.id)
+    await navigator.clipboard.writeText(examData.value.id.id)
     copied.value = true
     setTimeout(() => {
       copied.value = false
@@ -280,7 +192,7 @@ async function copyUuid() {
           </svg>
         </button>
         <h1>{{ examData.title }}</h1>
-        <UiBadge :variant="examStatus">{{ examStatusText }}</UiBadge>
+        <UiBadge :color="examStateColor(examState)">{{ examStateTranslated(examState) }}</UiBadge>
       </div>
       <div class="header-meta">
         <span class="meta-item">PIN {{ examData.pin }}</span>
@@ -313,7 +225,7 @@ async function copyUuid() {
       <!-- Left: Students -->
       <UiCard class="sessions-card">
         <h3>{{ t('detail.students') }}</h3>
-        <p v-if="examStatus !== 'completed'" class="download-notice">
+        <p v-if="!examEnded" class="download-notice">
           <i class="bi bi-info-circle"></i>
           {{ t('detail.download_after_exam') }}
         </p>
@@ -337,8 +249,8 @@ async function copyUuid() {
               <UiButton
                 variant="secondary"
                 :class="downloadState(student.sessions).classes"
-                :disabled="examStatus !== 'completed' || downloadState(student.sessions).pending"
-                :title="examStatus !== 'completed' ? t('detail.download_after_exam') : undefined"
+                :disabled="!examEnded || downloadState(student.sessions).pending"
+                :title="!examEnded ? t('detail.download_after_exam') : undefined"
                 @click="downloadSessions(student.sessions)"
               >
                 <span v-if="downloadState(student.sessions).pending" class="spinner"></span>
@@ -357,8 +269,8 @@ async function copyUuid() {
                 <UiButton
                   variant="secondary"
                   :class="downloadState([session]).classes"
-                  :disabled="examStatus !== 'completed' || downloadState([session]).pending"
-                  :title="examStatus !== 'completed' ? t('detail.download_after_exam') : undefined"
+                  :disabled="!examEnded || downloadState([session]).pending"
+                  :title="!examEnded ? t('detail.download_after_exam') : undefined"
                   @click="downloadSessions([session])"
                 >
                   <span v-if="downloadState([session]).pending" class="spinner"></span>
@@ -374,37 +286,19 @@ async function copyUuid() {
       <div class="right-panel">
         <UiCard class="info-card">
           <h3>{{ t('detail.details') }}</h3>
-          <div class="info-row row-start">
+          <div class="info-row">
             <span class="info-label">{{ t('exams.wizard.start_time') }}</span>
-            <div class="info-dates">
-              <span class="date-scheduled">
-                {{ t('detail.scheduled') }}:
-                {{
-                  examData.startTime ? d(new Date(examData.startTime), 'long') : t('common.not_set')
-                }}
-              </span>
-              <span class="date-actual">
-                {{ t('detail.actual_start') }}:
-                {{ examData.startedAt ? d(new Date(examData.startedAt), 'long') : '—' }}
-              </span>
-            </div>
+            <span class="info-value">{{ formatLong(examData.startTime) }}</span>
           </div>
-          <div class="info-row row-end">
+          <div class="info-row">
             <span class="info-label">{{ t('exams.wizard.end_time') }}</span>
-            <div class="info-dates">
-              <span class="date-scheduled">
-                {{ t('detail.scheduled') }}:
-                {{ examData.endTime ? d(new Date(examData.endTime), 'long') : t('common.not_set') }}
-              </span>
-              <span class="date-actual">
-                {{ t('detail.actual_end') }}:
-                {{ examData.endedAt ? d(new Date(examData.endedAt), 'long') : '—' }}
-              </span>
-            </div>
+            <span class="info-value">{{ formatLong(examData.endTime) }}</span>
           </div>
           <div class="info-row">
             <span class="info-label">{{ t('detail.status') }}</span>
-            <UiBadge :variant="examStatus">{{ examStatusText }}</UiBadge>
+            <UiBadge :color="examStateColor(examState)">{{
+              examStateTranslated(examState)
+            }}</UiBadge>
           </div>
         </UiCard>
 
@@ -417,48 +311,46 @@ async function copyUuid() {
             <UiButton
               block
               variant="secondary"
-              :disabled="examStatus !== 'completed'"
-              :title="examStatus !== 'completed' ? t('detail.download_after_exam') : undefined"
+              :disabled="!examEnded"
+              :title="!examEnded ? t('detail.download_after_exam') : undefined"
               @click="downloadSessions(sessions)"
             >
               {{ t('detail.download_all') }}
             </UiButton>
-            <UiButton block variant="secondary" @click="showEditModal = true">{{
-              t('detail.edit')
-            }}</UiButton>
-            <UiButton v-if="examStatus === 'scheduled'" block variant="primary" @click="startExam">
+            <UiButton
+              v-if="examState === ExamState.SCHEDULED"
+              block
+              variant="primary"
+              :disabled="transitioning"
+              @click="transition(openExamMutation)"
+            >
+              {{ t('detail.open') }}
+            </UiButton>
+            <UiButton
+              v-if="examState === ExamState.OPEN"
+              block
+              variant="primary"
+              :disabled="transitioning"
+              @click="transition(startExamMutation)"
+            >
               {{ t('detail.start') }}
             </UiButton>
-            <UiButton v-if="examStatus === 'live'" block variant="primary" @click="endExam">{{
-              t('detail.end')
-            }}</UiButton>
-            <UiButton block variant="danger" @click="showDeleteModal = true">{{
-              t('detail.delete')
-            }}</UiButton>
+            <UiButton
+              v-if="examState === ExamState.LIVE"
+              block
+              variant="primary"
+              :disabled="transitioning"
+              @click="transition(endExamMutation)"
+            >
+              {{ t('detail.end') }}
+            </UiButton>
+            <p v-if="transitionError" class="transition-error" role="alert">
+              {{ transitionError }}
+            </p>
           </div>
         </UiCard>
       </div>
     </div>
-
-    <!-- Edit Modal -->
-    <NewExamDialog
-      v-model:open="showEditModal"
-      is-edit
-      :initial-values="editFormValues"
-      :error="editError"
-      @submit="saveEdit"
-    />
-
-    <!-- Delete Modal -->
-    <ConfirmDialog
-      v-model:open="showDeleteModal"
-      variant="danger"
-      :title="t('detail.delete_exam')"
-      :description="t('detail.delete_confirmation')"
-      :confirm-label="t('detail.delete')"
-      :cancel-label="t('exams.wizard.cancel')"
-      @confirm="confirmDelete"
-    />
   </div>
   <div v-else class="view-management loading-state">
     <p>{{ t('detail.loading') }}</p>
@@ -612,30 +504,11 @@ h1 {
   border-bottom: none;
 }
 
-.info-row.row-start,
-.info-row.row-end {
-  align-items: flex-start;
-}
-
-.info-dates {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  text-align: right;
-}
-
-.date-scheduled,
-.date-actual {
-  font-size: 0.8rem;
-}
-
-.date-scheduled {
-  color: var(--text-primary);
-}
-
-.date-actual {
-  color: var(--text-secondary);
-  font-size: 0.75rem;
+.transition-error {
+  margin: 0;
+  white-space: pre-line;
+  color: var(--error);
+  font-size: 0.85rem;
 }
 
 .info-label {

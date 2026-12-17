@@ -1,13 +1,3 @@
-export type NoticeType = 'ALERT' | 'TIMED' | 'SINGLE'
-
-export interface Notice {
-  id: string
-  type: NoticeType
-  startTime: Date | null
-  endTime: Date | null
-  content: string
-}
-
 /** Notice text per language code, stored as JSON in `Notice.content`. */
 export type NoticeTranslations = Record<string, string>
 
