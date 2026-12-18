@@ -22,6 +22,8 @@ export interface RegisterMessage {
   type: 'proctor.register'
   payload: {
     auth: string
+    minApiVersion?: string
+    apiVersion?: string
   }
 }
 
@@ -51,6 +53,7 @@ export interface AcknowledgmentMessage {
   type: 'server.registration.ack'
   payload: {
     proctorId: string
+    apiVersion?: string
   }
 }
 
@@ -104,7 +107,10 @@ export function isServerMessage(data: unknown): data is ServerMessage {
 
   switch (msg.type) {
     case 'server.registration.ack':
-      return typeof payload.proctorId === 'string'
+      return (
+        typeof payload.proctorId === 'string' &&
+        (payload.apiVersion === undefined || typeof payload.apiVersion === 'string')
+      )
     case 'server.registration.reject':
       return typeof payload.reason === 'string'
     case 'server.update-sentinels':

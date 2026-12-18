@@ -140,6 +140,13 @@ public class FranklynWebSocketServer {
                     rejectRegistration(connection, "Invalid registration payload");
                     break;
                 }
+                Optional<ApiVersion> sentinelApiVersion = ApiVersion.negotiateWithServer(
+                        registerPayload.minApiVersion(), registerPayload.apiVersion());
+                if (sentinelApiVersion.isEmpty()) {
+                    rejectRegistration(connection, incompatibleApiVersionReason(registerPayload.minApiVersion(),
+                            registerPayload.apiVersion()));
+                    break;
+                }
                 int pin = registerPayload.pin();
                 AuthenticatedUser authenticatedUser;
                 try {
@@ -185,7 +192,8 @@ public class FranklynWebSocketServer {
                     }
                 });
 
-                sendJson(connection, "server.registration.ack", new SentinelAckPayload(sentinelId));
+                sendJson(connection, "server.registration.ack",
+                        new SentinelAckPayload(sentinelId, sentinelApiVersion.get().wireValue()));
                 broadcastSentinelList();
                 break;
 
@@ -218,6 +226,13 @@ public class FranklynWebSocketServer {
                     rejectRegistration(connection, "Invalid registration payload");
                     break;
                 }
+                Optional<ApiVersion> proctorApiVersion = ApiVersion.negotiateWithServer(
+                        proctorRegisterPayload.minApiVersion(), proctorRegisterPayload.apiVersion());
+                if (proctorApiVersion.isEmpty()) {
+                    rejectRegistration(connection, incompatibleApiVersionReason(
+                            proctorRegisterPayload.minApiVersion(), proctorRegisterPayload.apiVersion()));
+                    break;
+                }
                 AuthenticatedUser authenticatedUser;
                 try {
                     authenticatedUser = authenticate(proctorAuthToken);
@@ -233,7 +248,8 @@ public class FranklynWebSocketServer {
 
                 authenticatedSessions.put(connection.id(), authenticatedUser);
                 proctorConnections.put(proctorId, connection);
-                sendJson(connection, "server.registration.ack", new RegistrationAckPayload(proctorId));
+                sendJson(connection, "server.registration.ack",
+                        new RegistrationAckPayload(proctorId, proctorApiVersion.get().wireValue()));
                 sendCurrentSentinelList(connection);
                 break;
 
@@ -452,6 +468,12 @@ public class FranklynWebSocketServer {
         }
         connection.closeAndAwait();
         return false;
+    }
+
+    private String incompatibleApiVersionReason(String clientMinApiVersion, String clientApiVersion) {
+        return String.format("Incompatible API version: client supports %s to %s, server supports %s to %s",
+                clientMinApiVersion, clientApiVersion, ApiVersion.MIN_API_VERSION.wireValue(),
+                ApiVersion.CURRENT_API_VERSION.wireValue());
     }
 
     private void rejectRegistration(WebSocketConnection connection, String reason) {

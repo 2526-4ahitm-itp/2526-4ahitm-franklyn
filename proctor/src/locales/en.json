@@ -219,5 +219,8 @@
     "iDisabledIt": "I disabled it",
     "stillBlocked": "Still blocked. Make sure your blocker is disabled for this domain, then try again.",
     "nowWorking": "Thank you! Telemetry is working again."
+  },
+  "api_version": {
+    "incompatible": "This Proctor version is not compatible with the server (Proctor API {proctor}, server API {server}). Please contact your system administrator."
   }
 }

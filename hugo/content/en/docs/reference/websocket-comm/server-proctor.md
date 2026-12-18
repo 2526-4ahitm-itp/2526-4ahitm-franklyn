@@ -28,9 +28,11 @@ If this message is sent in a registered connection it will just be ignored.
 
 **Payload:**
 
-| Field  | Type   | Required | Description          |
-|--------|--------|----------|----------------------|
-| `auth` | string | yes      | Authentication token |
+| Field           | Type   | Required | Description                                             |
+|-----------------|--------|----------|---------------------------------------------------------|
+| `auth`          | string | yes      | Authentication token                                    |
+| `minApiVersion` | string | no       | Oldest supported API version (`STACK.N`), default `0.0` |
+| `apiVersion`    | string | no       | Current API version (`STACK.N`), default `0.0`          |
 
 **Example:**
 
@@ -39,7 +41,9 @@ If this message is sent in a registered connection it will just be ignored.
   "type": "proctor.register",
   "timestamp": 1696969420,
   "payload": {
-    "auth": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    "auth": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "minApiVersion": "0.0",
+    "apiVersion": "0.1"
   }
 }
 ```
@@ -81,9 +85,10 @@ This message will be sent from the server to acknowledge a registration of a pro
 
 **Payload:**
 
-| Field       | Type   | Required | Description                      |
-| ----------- | ------ | -------- | -------------------------------- |
-| `proctorId` | string | yes      | The UUID assigned to the proctor |
+| Field        | Type   | Required | Description                           |
+| ------------ | ------ | -------- | ------------------------------------- |
+| `proctorId`  | string | yes      | The UUID assigned to the proctor      |
+| `apiVersion` | string | no       | The agreed API version, default `0.0` |
 
 **Example:**
 
@@ -92,7 +97,8 @@ This message will be sent from the server to acknowledge a registration of a pro
   "type": "server.registration.ack",
   "timestamp": 1696969420,
   "payload": {
-    "proctorId": "e0a1e92b-7aae-4885-b5f7-7f7a89fce101"
+    "proctorId": "e0a1e92b-7aae-4885-b5f7-7f7a89fce101",
+    "apiVersion": "0.1"
   }
 }
 ```

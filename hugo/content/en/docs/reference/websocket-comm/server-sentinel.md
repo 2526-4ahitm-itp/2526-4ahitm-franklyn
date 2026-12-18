@@ -27,10 +27,12 @@ This message must be the first message sent or the sentinel will be disconnected
 
 **Payload:**
 
-| Field | Type   | Required | Description                    |
-|-------|--------|----------|--------------------------------|
-| `pin` | integer| yes      | PIN code (1337-4200)         |
-| `auth`| string | yes      | Authentication token           |
+| Field           | Type    | Required | Description                                             |
+|-----------------|---------|----------|---------------------------------------------------------|
+| `pin`           | integer | yes      | PIN code (1337-4200)                                    |
+| `auth`          | string  | yes      | Authentication token                                    |
+| `minApiVersion` | string  | no       | Oldest supported API version (`STACK.N`), default `0.0` |
+| `apiVersion`    | string  | no       | Current API version (`STACK.N`), default `0.0`          |
 
 **Example:**
 
@@ -40,7 +42,9 @@ This message must be the first message sent or the sentinel will be disconnected
   "timestamp": 1696969420,
   "payload": {
     "pin": 2024,
-    "auth": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    "auth": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "minApiVersion": "0.0",
+    "apiVersion": "0.1"
   }
 }
 ```
@@ -55,9 +59,10 @@ This message will be sent from the server to acknowledge a registration of a sen
 
 **Payload:**
 
-| Field        | Type   | Required | Description                       |
-| ------------ | ------ | -------- | --------------------------------- |
-| `sentinelId` | string | yes      | The UUID assigned to the sentinel |
+| Field        | Type   | Required | Description                           |
+| ------------ | ------ | -------- | ------------------------------------- |
+| `sentinelId` | string | yes      | The UUID assigned to the sentinel     |
+| `apiVersion` | string | no       | The agreed API version, default `0.0` |
 
 **Example:**
 
@@ -66,7 +71,8 @@ This message will be sent from the server to acknowledge a registration of a sen
   "type": "server.registration.ack",
   "timestamp": 1696969420,
   "payload": {
-    "sentinelId": "e0a1e92b-7aae-4885-b5f7-7f7a89fce101"
+    "sentinelId": "e0a1e92b-7aae-4885-b5f7-7f7a89fce101",
+    "apiVersion": "0.1"
   }
 }
 ```

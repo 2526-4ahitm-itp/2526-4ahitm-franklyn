@@ -13,6 +13,7 @@ use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 use tracing::{debug, error, info, instrument};
 use uuid::Uuid;
 
+use crate::api_version::{ApiVersion, CURRENT_API_VERSION, MIN_API_VERSION};
 use crate::config::CONFIG;
 use crate::recorder_v3::{JPegBase64, Recorder};
 
@@ -70,7 +71,12 @@ pub(crate) async fn connect_to_server_async(
 
     let register_message = SentinelMessage {
         timestamp: Utc::now().timestamp(),
-        payload: SentinelPayload::Register { pin, auth: jwt },
+        payload: SentinelPayload::Register {
+            pin,
+            auth: jwt,
+            min_api_version: MIN_API_VERSION,
+            api_version: CURRENT_API_VERSION,
+        },
     };
 
     let payload = serde_json::to_string(&register_message).unwrap();
@@ -137,7 +143,11 @@ async fn handle_message(
                 ServerPayload::RegistrationReject { reason } => {
                     bail!("got rejected from the server because of: {}", reason);
                 }
-                ServerPayload::RegistrationAck { sentinel_id: id } => {
+                ServerPayload::RegistrationAck {
+                    sentinel_id: id,
+                    api_version,
+                } => {
+                    info!("server agreed on api version {api_version}");
                     info!("received sentinel_id, now sending as {}", id.braced());
                     *sentinel_id = Some(id);
                     Ok(())
@@ -237,7 +247,13 @@ pub struct ServerMessage {
 #[serde(tag = "type", content = "payload")]
 pub enum SentinelPayload {
     #[serde(rename = "sentinel.register")]
-    Register { pin: u32, auth: String },
+    #[serde(rename_all = "camelCase")]
+    Register {
+        pin: u32,
+        auth: String,
+        min_api_version: ApiVersion,
+        api_version: ApiVersion,
+    },
 
     #[serde(rename = "sentinel.frame")]
     Frame { frames: Vec<Frame> },
@@ -248,7 +264,11 @@ pub enum SentinelPayload {
 pub enum ServerPayload {
     #[serde(rename = "server.registration.ack")]
     #[serde(rename_all = "camelCase")]
-    RegistrationAck { sentinel_id: Uuid },
+    RegistrationAck {
+        sentinel_id: Uuid,
+        #[serde(default)]
+        api_version: ApiVersion,
+    },
 
     #[serde(rename = "server.registration.reject")]
     RegistrationReject { reason: String },

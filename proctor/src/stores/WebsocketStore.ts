@@ -10,6 +10,14 @@ import {
   type PresenceMark,
   type SentinelJournal,
 } from '@/lib/presenceTimeline'
+import {
+  CURRENT_API_VERSION,
+  MIN_API_VERSION,
+  formatApiVersion,
+  isCompatibleWithServer,
+} from '@/lib/apiVersion'
+import { fetchServerInfo, isLegacyServer, type ServerInfo } from '@/services/serverInfo'
+import { i18n } from '@/i18n'
 
 export const PAGE_SIZE = 6
 export const MAX_RECONNECT_ATTEMPTS = 5
@@ -100,15 +108,50 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
   let reconnectTimeout: ReturnType<typeof setTimeout> | null = null
   let reconnectAttempts = 0
   let currentPin: number | null = null
+  let pendingNegotiation: symbol | null = null
+  let apiIncompatible = false
 
   function connect(): void {
-    if (socket.value) return
+    if (socket.value || pendingNegotiation) return
 
     const token = keycloak.token
     if (token === undefined) {
       throw new Error('Keycloak token cannot be undefined')
     }
 
+    const negotiation = Symbol('api-negotiation')
+    pendingNegotiation = negotiation
+    void negotiateThenOpen(negotiation, token)
+  }
+
+  async function negotiateThenOpen(negotiation: symbol, tokenBeforeFetch: string): Promise<void> {
+    let serverInfo: ServerInfo
+    try {
+      serverInfo = await fetchServerInfo()
+    } catch (e) {
+      if (pendingNegotiation !== negotiation) return
+      pendingNegotiation = null
+      console.error('Failed to fetch server API version', e)
+      handleReconnect()
+      return
+    }
+    if (pendingNegotiation !== negotiation) return
+    pendingNegotiation = null
+
+    apiIncompatible = !isCompatibleWithServer(serverInfo.minApiVersion, serverInfo.apiVersion)
+    if (apiIncompatible) {
+      window.alert(
+        i18n.global.t('api_version.incompatible', {
+          proctor: `${formatApiVersion(MIN_API_VERSION)}–${formatApiVersion(CURRENT_API_VERSION)}`,
+          server: `${serverInfo.minApiVersion}–${serverInfo.apiVersion}`,
+        }),
+      )
+      return
+    }
+    openSocket(keycloak.token ?? tokenBeforeFetch)
+  }
+
+  function openSocket(token: string): void {
     const ws = new WebSocket('/api/ws/proctor')
 
     ws.addEventListener('open', () => {
@@ -117,6 +160,10 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
         type: 'proctor.register',
         payload: {
           auth: token,
+          ...(!isLegacyServer.value && {
+            minApiVersion: formatApiVersion(MIN_API_VERSION),
+            apiVersion: formatApiVersion(CURRENT_API_VERSION),
+          }),
         },
         timestamp: Math.floor(Date.now() / 1000),
       }
@@ -152,7 +199,7 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
         presenceKnown.value = false
         receivedInitialSentinels = false
       }
-      if (event.code !== 1000) {
+      if (event.code !== 1000 && !apiIncompatible) {
         console.error(
           `WebSocket closed unexpectedly (code: ${event.code}). Attempting reconnect...`,
         )
@@ -198,6 +245,7 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
     }
     reconnectAttempts = 0
     currentPin = null
+    pendingNegotiation = null
 
     const ws = socket.value
     if (ws) {
