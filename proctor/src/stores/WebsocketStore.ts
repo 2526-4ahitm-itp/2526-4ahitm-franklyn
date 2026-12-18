@@ -16,7 +16,7 @@ import {
   formatApiVersion,
   isCompatibleWithServer,
 } from '@/lib/apiVersion'
-import { fetchServerInfo, isLegacyServer, type ServerInfo } from '@/services/serverInfo'
+import { fetchServerInfo, type ServerInfo } from '@/services/serverInfo'
 import { i18n } from '@/i18n'
 
 export const PAGE_SIZE = 6
@@ -160,10 +160,8 @@ export const useWebsocketStore = defineStore('websocketStore', () => {
         type: 'proctor.register',
         payload: {
           auth: token,
-          ...(!isLegacyServer.value && {
-            minApiVersion: formatApiVersion(MIN_API_VERSION),
-            apiVersion: formatApiVersion(CURRENT_API_VERSION),
-          }),
+          minApiVersion: formatApiVersion(MIN_API_VERSION),
+          apiVersion: formatApiVersion(CURRENT_API_VERSION),
         },
         timestamp: Math.floor(Date.now() / 1000),
       }

@@ -5,7 +5,6 @@ interface ApiVersion {
 
 export const MIN_API_VERSION: ApiVersion = { stack: 0, level: 0 }
 export const CURRENT_API_VERSION: ApiVersion = { stack: 0, level: 1 }
-export const LEGACY_API_VERSION: ApiVersion = { stack: 0, level: 0 }
 
 const API_VERSION_PATTERN = /^(?<stack>\d+)\.(?<level>\d+)$/
 
