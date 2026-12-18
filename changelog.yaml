@@ -1,4 +1,4 @@
-"0.10.3":
+"0.11.0":
   proctor:
     features:
       - description: "You can now see the changelogs under your Profile dropdown."
@@ -13,6 +13,9 @@
     features:
       - description: "The server reports its version to the Proctor."
         pr: 489
+    changes:
+      - description: "The server now detects based on an internal API Version if the connected client is supported."
+        pr: 508
 
 "0.10.2":
   proctor:
