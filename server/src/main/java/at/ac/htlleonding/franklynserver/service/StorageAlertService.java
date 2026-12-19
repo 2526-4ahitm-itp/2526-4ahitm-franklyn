@@ -2,6 +2,8 @@ package at.ac.htlleonding.franklynserver.service;
 
 import at.ac.htlleonding.franklynserver.config.FranklynConfig;
 import io.quarkus.logging.Log;
+import io.quarkus.mailer.Mail;
+import io.quarkus.mailer.Mailer;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -14,7 +16,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Mails the configured recipients every day while the storage dir is running full.
+ * Mails the configured recipients every day while the storage dir is running full, through Microsoft Graph if its
+ * app is configured and through SMTP otherwise.
  */
 @ApplicationScoped
 public class StorageAlertService {
@@ -27,6 +30,9 @@ public class StorageAlertService {
 
     @Inject
     GraphMailService graphMail;
+
+    @Inject
+    Mailer mailer;
 
     @Scheduled(cron = "{franklyn.storage-alert.cron}", timeZone = "Europe/Vienna")
     void checkStorage() {
@@ -42,7 +48,9 @@ public class StorageAlertService {
             long usedPercent = Math.round((total - free) * PERCENT / total);
 
             if (usedPercent < config.storageAlert().warnPercent()) {
-                graphMail.refreshAccessToken();
+                if (useGraph()) {
+                    graphMail.refreshAccessToken();
+                }
                 return;
             }
 
@@ -58,10 +66,19 @@ public class StorageAlertService {
                     """.formatted(state, host, config.video().storageDir(), usedPercent,
                     (total - free) / GB, total / GB, free / GB);
 
-            graphMail.send(recipients, "Franklyn storage " + state + " on " + host, text);
+            String subject = "Franklyn storage " + state + " on " + host;
+            if (useGraph()) {
+                graphMail.send(recipients, subject, text);
+            } else {
+                mailer.send(new Mail().setTo(recipients).setSubject(subject).setText(text));
+            }
             Log.infof("[storage] %d%% used, sent alert to %s", usedPercent, recipients);
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             Log.errorf(e, "[storage] check failed");
         }
+    }
+
+    private boolean useGraph() {
+        return config.graph().clientId().isPresent();
     }
 }
