@@ -5,6 +5,7 @@ import org.eclipse.microprofile.graphql.GraphQLApi;
 import org.eclipse.microprofile.graphql.NonNull;
 import org.eclipse.microprofile.graphql.Query;
 
+import at.ac.htlleonding.franklynserver.model.ApiVersion;
 import at.ac.htlleonding.franklynserver.resource.info.model.ServerInfo;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -20,6 +21,7 @@ public class ServerInfoResource {
 
     @Query
     public @NonNull ServerInfo serverInfo() {
-        return new ServerInfo(version);
+        return new ServerInfo(version, ApiVersion.MIN_API_VERSION.wireValue(),
+                ApiVersion.CURRENT_API_VERSION.wireValue());
     }
 }

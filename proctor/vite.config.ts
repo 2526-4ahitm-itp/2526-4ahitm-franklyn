@@ -46,6 +46,7 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://localhost:5050',
+        // target: 'https://franklyn.htl-leonding.ac.at',
         changeOrigin: true,
         ws: true
       },

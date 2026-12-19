@@ -219,5 +219,8 @@
     "iDisabledIt": "Ich habe ihn deaktiviert",
     "stillBlocked": "Weiterhin blockiert. Stellen Sie sicher, dass Ihr Blocker für diese Domain deaktiviert ist, und versuchen Sie es erneut.",
     "nowWorking": "Danke! Die Telemetrie funktioniert wieder."
+  },
+  "api_version": {
+    "incompatible": "Diese Proctor-Version ist nicht mit dem Server kompatibel (Proctor-API {proctor}, Server-API {server}). Bitte wenden Sie sich an Ihren Systemadministrator."
   }
 }

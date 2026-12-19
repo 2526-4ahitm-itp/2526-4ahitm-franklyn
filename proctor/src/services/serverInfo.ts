@@ -4,15 +4,24 @@ import { executeQuery, type NormalizedError } from './graphql'
 
 export interface ServerInfo {
   version: string
+  minApiVersion: string
+  apiVersion: string
 }
 
 const SERVER_INFO_QUERY = /* GraphQL */ `
   query ServerInfo {
     serverInfo {
       version
+      minApiVersion
+      apiVersion
     }
   }
 `
+
+export async function fetchServerInfo(): Promise<ServerInfo> {
+  const data = await executeQuery<{ serverInfo: ServerInfo }>(SERVER_INFO_QUERY)
+  return data.serverInfo
+}
 
 export function useServerInfo(
   enabled: MaybeRefOrGetter<boolean> = true,
@@ -20,9 +29,6 @@ export function useServerInfo(
   return useQuery<ServerInfo, NormalizedError>({
     key: ['serverInfo'],
     enabled,
-    query: async () => {
-      const data = await executeQuery<{ serverInfo: ServerInfo }>(SERVER_INFO_QUERY)
-      return data.serverInfo
-    },
+    query: fetchServerInfo,
   })
 }
