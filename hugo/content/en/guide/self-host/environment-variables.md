@@ -41,7 +41,14 @@ Variables without a default are required; the container fails to start if they a
 | `FRANKLYN_STORAGE_WARN_PERCENT` | `75` | Used space of `FRANKLYN_STORAGE_DIR` in percent from which storage counts as low |
 | `FRANKLYN_STORAGE_CRITICAL_PERCENT` | `90` | Used space in percent from which storage counts as critically low |
 | `FRANKLYN_STORAGE_ALERT_CRON` | `0 0 3 * * ?` | When the storage is checked, as a [Quartz cron expression](https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html) in Europe/Vienna time |
-| `FRANKLYN_GRAPH_TENANT_ID` | none | Directory (tenant) ID of the Entra app that sends the emails |
+| `FRANKLYN_SMTP_HOST` | `localhost` | SMTP server that sends the emails, e.g. `smtp.gmail.com` |
+| `FRANKLYN_SMTP_PORT` | `587` | SMTP port, usually `587` with STARTTLS or `465` with TLS |
+| `FRANKLYN_SMTP_START_TLS` | `REQUIRED` | STARTTLS: `DISABLED`, `OPTIONAL` or `REQUIRED`; set `DISABLED` together with `FRANKLYN_SMTP_TLS=true` |
+| `FRANKLYN_SMTP_TLS` | `false` | `true` for TLS from the start (port 465) |
+| `FRANKLYN_SMTP_USERNAME` | none | SMTP login; no login when empty |
+| `FRANKLYN_SMTP_PASSWORD` | none | SMTP password, for Gmail an app password |
+| `FRANKLYN_SMTP_FROM` | none | Sender address |
+| `FRANKLYN_GRAPH_TENANT_ID` | none | Directory (tenant) ID of the Entra app; when the Graph app is set, emails go through Microsoft Graph instead of SMTP (for Microsoft 365 mailboxes without SMTP login) |
 | `FRANKLYN_GRAPH_CLIENT_ID` | none | Application (client) ID of that app |
 | `FRANKLYN_GRAPH_REFRESH_TOKEN` | none | Refresh token from `scripts/GraphLogin.java`; only read while `FRANKLYN_STORAGE_DIR/graph-refresh-token` does not exist |
 
