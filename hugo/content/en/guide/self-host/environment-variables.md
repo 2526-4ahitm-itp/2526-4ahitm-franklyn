@@ -33,6 +33,18 @@ Variables without a default are required; the container fails to start if they a
 | `FRANKLYN_STORAGE_DIR` | `/var/lib/franklyn` | Directory for all persistent data |
 | `FRANKLYN_RETENTION_DAYS` | `30` | Days after an exam ends before its recorded frames and videos are deleted (checked daily at 03:00 Europe/Vienna). Must be at least `1` |
 
+### Storage Alerts
+
+| Variable | Default | Description |
+|---|---|---|
+| `FRANKLYN_STORAGE_ALERT_RECIPIENTS` | none | Comma-separated addresses that get an email when storage is low; no emails when empty |
+| `FRANKLYN_STORAGE_WARN_PERCENT` | `75` | Used space of `FRANKLYN_STORAGE_DIR` in percent from which storage counts as low |
+| `FRANKLYN_STORAGE_CRITICAL_PERCENT` | `90` | Used space in percent from which storage counts as critically low |
+| `FRANKLYN_STORAGE_ALERT_CRON` | `0 0 3 * * ?` | When the storage is checked, as a [Quartz cron expression](https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html) in Europe/Vienna time |
+| `FRANKLYN_GRAPH_TENANT_ID` | none | Directory (tenant) ID of the Entra app that sends the emails |
+| `FRANKLYN_GRAPH_CLIENT_ID` | none | Application (client) ID of that app |
+| `FRANKLYN_GRAPH_REFRESH_TOKEN` | none | Refresh token from `scripts/GraphLogin.java`; only read while `FRANKLYN_STORAGE_DIR/graph-refresh-token` does not exist |
+
 ## Proctor
 
 | Variable | Default | Description |
