@@ -38,7 +38,7 @@
       then pkgs.lib.fakeHash
       else if pkgs.stdenv.isDarwin
       then "sha256-VgfxcOBgpDTkQ5meCkEaUOBuYCdPIckYUAvZoHoB3bw=" # darwin
-      else "sha256-1pXGsMSnj6TecpF/22Jxiu7qrECJjNd9kjONJIPO4Ys=""; # linux
+      else "sha256-1pXGsMSnj6TecpF/22Jxiu7qrECJjNd9kjONJIPO4Ys="; # linux
   in {
     devShells.server = pkgs.mkShell {
       name = "Franklyn Server DevShell";
