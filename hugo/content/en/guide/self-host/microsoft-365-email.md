@@ -16,25 +16,25 @@ In the [Entra admin center](https://entra.microsoft.com), open **App registratio
 
 After that, in the new app, set **Authentication → Allow public client flows** to **Yes**.
 
-Note the **Application (client) ID** and the **Directory (tenant) ID** from the app's Overview page.
+Copy the **Application (client) ID** and the **Directory (tenant) ID** from the app's Overview page.
 
 ## 2. Sign in once
 
-On a computer with a browser and Java 11 or newer, run in the repository:
+You need a computer with a browser and Java 11 or newer.
+
+Download the sign-in script and run it with the two IDs from step 1:
 
 ```shell
-java scripts/GraphLogin.java <tenant-id> <client-id>
+java GraphLogin.java <tenant-id> <client-id>
 ```
 
-Open the printed link, sign in with the mailbox that should send the alerts and accept the permissions `Mail.Send` and `offline_access`. The script then prints `FRANKLYN_GRAPH_REFRESH_TOKEN=...`.
+Open the printed link in the browser on the same computer, sign in with the mailbox that should send the alerts and accept the permissions `Mail.Send` and `offline_access`. The script then prints `FRANKLYN_GRAPH_REFRESH_TOKEN=...`.
 
 If Microsoft says an admin has to approve the app, ask an admin of your tenant to grant consent under **API permissions** of the app (Microsoft Graph, delegated: `Mail.Send`, `offline_access`).
 
-{{< callout type="warning" >}}
-This token lets anyone send email as the mailbox. Keep it out of the repository and chat messages.
-{{< /callout >}}
-
 ## 3. Configure the server
+
+Add these variables to the server's environment, e.g. the `.env` file of your Docker Compose setup:
 
 ```shell
 FRANKLYN_STORAGE_ALERT_RECIPIENTS=admin@example.org
@@ -46,4 +46,4 @@ FRANKLYN_GRAPH_REFRESH_TOKEN=<token>
 
 Restart the server. On every check it gets a new token from Microsoft and saves it to `FRANKLYN_STORAGE_DIR/graph-refresh-token`.
 
-If the token stops working, for example after a password change or after 90 days without a check, run step 2 again, set the new token and delete `graph-refresh-token`.
+If the token stops working, for example after a password change of the mailbox or when the server was off for more than 90 days, run step 2 again, set the new token and delete `graph-refresh-token`.

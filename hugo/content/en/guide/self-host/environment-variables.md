@@ -51,7 +51,7 @@ Variables without a default are required; the container fails to start if they a
 | `FRANKLYN_SMTP_FROM` | empty | Address the emails are sent from |
 | `FRANKLYN_GRAPH_TENANT_ID` | empty | Directory (tenant) ID of the Entra app. Required for `graph` |
 | `FRANKLYN_GRAPH_CLIENT_ID` | empty | Application (client) ID of the Entra app. Required for `graph` |
-| `FRANKLYN_GRAPH_REFRESH_TOKEN` | empty | Token printed by `scripts/GraphLogin.java`. Only used on the first start, after that the server keeps a newer one in `FRANKLYN_STORAGE_DIR/graph-refresh-token` |
+| `FRANKLYN_GRAPH_REFRESH_TOKEN` | empty | Token printed by the sign-in script, see [Email via Microsoft 365](../microsoft-365-email). Only used on the first start, after that the server keeps a newer one in `FRANKLYN_STORAGE_DIR/graph-refresh-token` |
 
 Example for Gmail:
 
