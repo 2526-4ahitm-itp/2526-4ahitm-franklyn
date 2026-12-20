@@ -37,20 +37,30 @@ Variables without a default are required; the container fails to start if they a
 
 | Variable | Default | Description |
 |---|---|---|
-| `FRANKLYN_STORAGE_ALERT_RECIPIENTS` | none | Comma-separated addresses that get an email when storage is low; no emails when empty |
-| `FRANKLYN_STORAGE_WARN_PERCENT` | `75` | Used space of `FRANKLYN_STORAGE_DIR` in percent from which storage counts as low |
-| `FRANKLYN_STORAGE_CRITICAL_PERCENT` | `90` | Used space in percent from which storage counts as critically low |
-| `FRANKLYN_STORAGE_ALERT_CRON` | `0 0 3 * * ?` | When the storage is checked, as a [Quartz cron expression](https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html) in Europe/Vienna time |
-| `FRANKLYN_SMTP_HOST` | `localhost` | SMTP server that sends the emails, e.g. `smtp.gmail.com` |
-| `FRANKLYN_SMTP_PORT` | `587` | SMTP port, usually `587` with STARTTLS or `465` with TLS |
-| `FRANKLYN_SMTP_START_TLS` | `REQUIRED` | STARTTLS: `DISABLED`, `OPTIONAL` or `REQUIRED`; set `DISABLED` together with `FRANKLYN_SMTP_TLS=true` |
-| `FRANKLYN_SMTP_TLS` | `false` | `true` for TLS from the start (port 465) |
-| `FRANKLYN_SMTP_USERNAME` | none | SMTP login; no login when empty |
-| `FRANKLYN_SMTP_PASSWORD` | none | SMTP password, for Gmail an app password |
-| `FRANKLYN_SMTP_FROM` | none | Sender address |
-| `FRANKLYN_GRAPH_TENANT_ID` | none | Directory (tenant) ID of the Entra app; when the Graph app is set, emails go through Microsoft Graph instead of SMTP (for Microsoft 365 mailboxes without SMTP login) |
-| `FRANKLYN_GRAPH_CLIENT_ID` | none | Application (client) ID of that app |
-| `FRANKLYN_GRAPH_REFRESH_TOKEN` | none | Refresh token from `scripts/GraphLogin.java`; only read while `FRANKLYN_STORAGE_DIR/graph-refresh-token` does not exist |
+| `FRANKLYN_STORAGE_ALERT_RECIPIENTS` | empty | Email addresses that get storage alerts, separated by commas. If empty, the storage is not checked |
+| `FRANKLYN_STORAGE_WARN_PERCENT` | `75` | Send a warning when this percentage of the storage is used |
+| `FRANKLYN_STORAGE_CRITICAL_PERCENT` | `90` | Send a critical alert when this percentage of the storage is used |
+| `FRANKLYN_STORAGE_ALERT_CRON` | `0 0 3 * * ?` | When the storage is checked, as a [Quartz cron expression](https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html) in Vienna time. The default is daily at 03:00. Every check above the warning percentage sends an email |
+| `FRANKLYN_SMTP_HOST` | `localhost` | Mail server, e.g. `smtp.gmail.com` |
+| `FRANKLYN_SMTP_PORT` | `587` | Port of the mail server |
+| `FRANKLYN_SMTP_START_TLS` | `REQUIRED` | Whether the connection is encrypted after connecting: `DISABLED`, `OPTIONAL` or `REQUIRED`. Port 587 needs `REQUIRED` |
+| `FRANKLYN_SMTP_TLS` | `false` | Set to `true` to encrypt from the start, as port 465 needs. Then set `FRANKLYN_SMTP_START_TLS` to `DISABLED` |
+| `FRANKLYN_SMTP_USERNAME` | empty | User name for signing in to the mail server. Leave empty if the server needs no sign-in |
+| `FRANKLYN_SMTP_PASSWORD` | empty | Password for signing in. For Gmail, use an [app password](https://support.google.com/accounts/answer/185833) |
+| `FRANKLYN_SMTP_FROM` | empty | Address the emails are sent from |
+| `FRANKLYN_GRAPH_TENANT_ID` | empty | Set this and the next two to send through a Microsoft 365 mailbox instead of SMTP, see [Email via Microsoft 365](../microsoft-365-email) |
+| `FRANKLYN_GRAPH_CLIENT_ID` | empty | Application (client) ID of the Entra app |
+| `FRANKLYN_GRAPH_REFRESH_TOKEN` | empty | Token printed by `scripts/GraphLogin.java`. Only used on the first start, after that the server keeps a newer one in `FRANKLYN_STORAGE_DIR/graph-refresh-token` |
+
+Example for Gmail:
+
+```shell
+FRANKLYN_STORAGE_ALERT_RECIPIENTS=admin@example.org
+FRANKLYN_SMTP_HOST=smtp.gmail.com
+FRANKLYN_SMTP_USERNAME=alerts@gmail.com
+FRANKLYN_SMTP_PASSWORD=<app password>
+FRANKLYN_SMTP_FROM=alerts@gmail.com
+```
 
 ## Proctor
 
