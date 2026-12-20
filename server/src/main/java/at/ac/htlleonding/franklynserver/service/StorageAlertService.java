@@ -1,11 +1,15 @@
 package at.ac.htlleonding.franklynserver.service;
 
 import at.ac.htlleonding.franklynserver.config.FranklynConfig;
+import at.ac.htlleonding.franklynserver.config.FranklynConfig.Mail.Transport;
 import io.quarkus.logging.Log;
-import io.quarkus.mailer.Mail;
-import io.quarkus.mailer.Mailer;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
+import io.vertx.ext.mail.LoginOption;
+import io.vertx.ext.mail.MailConfig;
+import io.vertx.ext.mail.MailMessage;
+import io.vertx.mutiny.core.Vertx;
+import io.vertx.mutiny.ext.mail.MailClient;
 import jakarta.inject.Inject;
 
 import java.io.IOException;
@@ -16,8 +20,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Mails the configured recipients every day while the storage dir is running full, through Microsoft Graph if its
- * app is configured and through SMTP otherwise.
+ * Mails the configured recipients every day while the storage dir is running full, through SMTP or Microsoft Graph.
  */
 @ApplicationScoped
 public class StorageAlertService {
@@ -32,7 +35,7 @@ public class StorageAlertService {
     GraphMailService graphMail;
 
     @Inject
-    Mailer mailer;
+    Vertx vertx;
 
     @Scheduled(cron = "{franklyn.storage-alert.cron}", timeZone = "Europe/Vienna")
     void checkStorage() {
@@ -67,18 +70,49 @@ public class StorageAlertService {
                     (total - free) / GB, total / GB, free / GB);
 
             String subject = "Franklyn storage " + state + " on " + host;
-            if (useGraph()) {
-                graphMail.send(recipients, subject, text);
-            } else {
-                mailer.send(new Mail().setTo(recipients).setSubject(subject).setText(text));
-            }
+            send(recipients, subject, text);
             Log.infof("[storage] %d%% used, sent alert to %s", usedPercent, recipients);
         } catch (IOException | RuntimeException e) {
             Log.errorf(e, "[storage] check failed");
         }
     }
 
+    private void send(List<String> recipients, String subject, String text) throws IOException {
+        Transport transport = config.mail().transport()
+                .orElseThrow(() -> new IOException("FRANKLYN_MAIL_TRANSPORT is not set, use smtp or graph"));
+        if (transport == Transport.GRAPH) {
+            graphMail.send(recipients, subject, text);
+        } else {
+            sendSmtp(recipients, subject, text);
+        }
+    }
+
+    private void sendSmtp(List<String> recipients, String subject, String text) throws IOException {
+        FranklynConfig.Smtp smtp = config.smtp();
+        MailConfig mailConfig = new MailConfig()
+                .setHostname(smtp.host().orElseThrow(() -> new IOException("FRANKLYN_SMTP_HOST is not set")))
+                .setPort(smtp.port())
+                .setStarttls(smtp.startTls())
+                .setSsl(smtp.tls())
+                .setLogin(smtp.username().isPresent() ? LoginOption.REQUIRED : LoginOption.DISABLED)
+                .setAuthMethods("PLAIN LOGIN")
+                .setUsername(smtp.username().orElse(null))
+                .setPassword(smtp.password().orElse(null));
+        MailMessage message = new MailMessage()
+                .setFrom(smtp.from().orElseThrow(() -> new IOException("FRANKLYN_SMTP_FROM is not set")))
+                .setTo(recipients)
+                .setSubject(subject)
+                .setText(text);
+
+        MailClient client = MailClient.create(vertx, mailConfig);
+        try {
+            client.sendMailAndAwait(message);
+        } finally {
+            client.closeAndAwait();
+        }
+    }
+
     private boolean useGraph() {
-        return config.graph().clientId().isPresent();
+        return config.mail().transport().orElse(null) == Transport.GRAPH;
     }
 }

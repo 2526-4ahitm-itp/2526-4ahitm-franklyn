@@ -39,6 +39,7 @@ This token lets anyone send email as the mailbox. Keep it out of the repository 
 
 ```shell
 FRANKLYN_STORAGE_ALERT_RECIPIENTS=admin@example.org
+FRANKLYN_MAIL_TRANSPORT=graph
 FRANKLYN_GRAPH_TENANT_ID=<tenant-id>
 FRANKLYN_GRAPH_CLIENT_ID=<client-id>
 FRANKLYN_GRAPH_REFRESH_TOKEN=<token>

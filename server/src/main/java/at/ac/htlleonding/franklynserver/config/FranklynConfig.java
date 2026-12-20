@@ -2,6 +2,7 @@ package at.ac.htlleonding.franklynserver.config;
 
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
+import io.vertx.ext.mail.StartTLSOptions;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
@@ -16,6 +17,10 @@ public interface FranklynConfig {
     Video video();
 
     StorageAlert storageAlert();
+
+    Mail mail();
+
+    Smtp smtp();
 
     Graph graph();
 
@@ -49,6 +54,28 @@ public interface FranklynConfig {
         @Min(1)
         @Max(100)
         int criticalPercent();
+    }
+
+    interface Mail {
+        Optional<Transport> transport();
+
+        enum Transport { SMTP, GRAPH }
+    }
+
+    interface Smtp {
+        Optional<String> host();
+
+        int port();
+
+        StartTLSOptions startTls();
+
+        boolean tls();
+
+        Optional<String> username();
+
+        Optional<String> password();
+
+        Optional<String> from();
     }
 
     interface Graph {
