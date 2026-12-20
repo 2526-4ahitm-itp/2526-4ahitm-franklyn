@@ -2,7 +2,7 @@
 
 ![](https://img.shields.io/badge/Quarkus-Version_3.30.8-04668d)
 ![](https://img.shields.io/badge/Java-21-blue)
-![](https://img.shields.io/badge/Rust-Stable-lightblue)
+![](https://img.shields.io/badge/Rust-1.91.1-lightblue)
 ![](https://img.shields.io/badge/Maven-Build-blue)
 ![](https://img.shields.io/badge/Bun-Build_Tool-04668d)
 ![](https://img.shields.io/badge/Vue.js-Frontend-blue)
