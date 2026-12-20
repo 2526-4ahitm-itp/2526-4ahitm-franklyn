@@ -1,6 +1,6 @@
 ![Franklyn](./images/banner.png)
 
-![](https://img.shields.io/badge/Quarkus-Version_3.28.5-04668d)
+![](https://img.shields.io/badge/Quarkus-Version_3.30.8-04668d)
 ![](https://img.shields.io/badge/Java-21-blue)
 ![](https://img.shields.io/badge/Rust-1.91.1-lightblue)
 ![](https://img.shields.io/badge/Maven-Build-blue)
@@ -79,20 +79,20 @@ There will be an automatic pop-up window as soon as the teacher starts the test 
 
 ### 👩‍🏫 For Teachers
 
-Just login to Franklyn Proctor, choose your test account prefix (e.g. `testD`) and start the test.
+Just log in to Franklyn Proctor, choose your test account prefix (e.g. `testD`) and start the test.
 You can then see the list of participants that joined the test with their name.
 
 ## 👥 Team
 
-Supervisors 🧭 - Thomas Stütz [Github](https://github.com/htl-leonding), Christian Aberger [Github](https://github.com/caberger)
+Supervisors 🧭 - Thomas Stütz [GitHub](https://github.com/htl-leonding), Christian Aberger [GitHub](https://github.com/caberger)
 
-Scrum Master 🌀 - Jakob Huemer-Fistelberger [Github](https://github.com/JakobHuemer)
+Scrum Master 🌀 - Jakob Huemer-Fistelberger [GitHub](https://github.com/JakobHuemer)
 
-Developer 💻 - Eldin Beganovic [Github](https://github.com/EldinBegano)
+Developer 💻 - Eldin Beganovic [GitHub](https://github.com/EldinBegano)
 
-Developer 💻 - Gregor Geigenberger [Github](https://github.com/GregGeig)
+Developer 💻 - Gregor Geigenberger [GitHub](https://github.com/GregGeig)
 
-Developer 💻 - Clemens Zangenfeind [Github](https://github.com/ClemiZ)
+Developer 💻 - Clemens Zangenfeind [GitHub](https://github.com/ClemiZ)
 
 ## 📄 License
 
