@@ -14,10 +14,7 @@ In the [Entra admin center](https://entra.microsoft.com), open **App registratio
 - **Supported account types:** Accounts in this organizational directory only
 - **Redirect URI:** platform **Public client/native (mobile & desktop)**, URI `http://localhost:8400`
 
-After that, in the new app:
-
-- **API permissions → Add a permission → Microsoft Graph → Delegated permissions:** add `Mail.Send` and `offline_access`
-- **Authentication → Allow public client flows:** Yes
+After that, in the new app, set **Authentication → Allow public client flows** to **Yes**.
 
 Note the **Application (client) ID** and the **Directory (tenant) ID** from the app's Overview page.
 
@@ -29,7 +26,9 @@ On a computer with a browser and Java 11 or newer, run in the repository:
 java scripts/GraphLogin.java <tenant-id> <client-id>
 ```
 
-Open the printed link, sign in with the mailbox that should send the alerts and accept. The script then prints `FRANKLYN_GRAPH_REFRESH_TOKEN=...`.
+Open the printed link, sign in with the mailbox that should send the alerts and accept the permissions `Mail.Send` and `offline_access`. The script then prints `FRANKLYN_GRAPH_REFRESH_TOKEN=...`.
+
+If Microsoft says an admin has to approve the app, ask an admin of your tenant to grant consent under **API permissions** of the app (Microsoft Graph, delegated: `Mail.Send`, `offline_access`).
 
 {{< callout type="warning" >}}
 This token lets anyone send email as the mailbox. Keep it out of the repository and chat messages.
