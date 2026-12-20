@@ -25,6 +25,7 @@ You need a computer with a browser and Java 11 or newer.
 Download the sign-in script and run it with the two IDs from step 1:
 
 ```shell
+curl -O https://raw.githubusercontent.com/2526-4ahitm-itp/2526-4ahitm-franklyn/main/scripts/GraphLogin.java
 java GraphLogin.java <tenant-id> <client-id>
 ```
 
