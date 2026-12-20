@@ -56,7 +56,9 @@ public class GraphLogin {
         });
         server.start();
 
-        System.out.println("Open this link in a browser on this machine and sign in with the mailbox that sends the alerts:");
+        System.out.println();
+        System.out.println("Step 1: Open this link in a browser on this machine and sign in with the mailbox that sends the alerts.");
+        System.out.println();
         System.out.println(base + "/authorize?" + form(Map.of(
                 "client_id", clientId,
                 "response_type", "code",
@@ -66,6 +68,8 @@ public class GraphLogin {
                 "code_challenge_method", "S256",
                 "state", state,
                 "prompt", "select_account")));
+        System.out.println();
+        System.out.println("Waiting for the sign-in...");
 
         Map<String, String> result = callback.get();
         server.stop(0);
@@ -91,7 +95,11 @@ public class GraphLogin {
         if (response.statusCode() != 200 || !token.find()) {
             fail("Token request failed with HTTP " + response.statusCode() + ": " + response.body());
         }
+        System.out.println();
+        System.out.println("Step 2: Signed in. Add this line to the server's environment and keep it secret:");
+        System.out.println();
         System.out.println("FRANKLYN_GRAPH_REFRESH_TOKEN=" + token.group(1));
+        System.out.println();
     }
 
     private static String random(int bytes) {
@@ -121,6 +129,7 @@ public class GraphLogin {
     }
 
     private static void fail(String message) {
+        System.err.println();
         System.err.println(message);
         System.exit(1);
     }
