@@ -4,24 +4,39 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, bail};
-use openidconnect::OAuth2TokenResponse;
+use anyhow::{Context, anyhow};
 use openidconnect::core::{
     CoreAuthenticationFlow, CoreClient, CoreIdToken, CoreProviderMetadata, CoreTokenResponse,
 };
 use openidconnect::reqwest::http_client;
 use openidconnect::{
-    AuthorizationCode, ClientId, CsrfToken, IssuerUrl, Nonce, PkceCodeChallenge, RedirectUrl, Scope,
+    AuthorizationCode, ClientId, CsrfToken, DiscoveryError, IssuerUrl, Nonce, OAuth2TokenResponse,
+    PkceCodeChallenge, RedirectUrl, RequestTokenError, Scope,
 };
 use serde::Deserialize;
+use thiserror::Error;
 use tracing::{error, warn};
 use url::Url;
 
-use crate::config::CONFIG;
+use crate::config::config;
 
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(300);
 
 const TRUSTED_AUDIENCE: &str = "server";
+
+#[derive(Debug, Error)]
+pub enum OidcError {
+    #[error("timed out waiting for OIDC login")]
+    Timeout,
+    #[error("invalid OIDC callback: state mismatch")]
+    StateMismatch,
+    #[error("identity provider unreachable")]
+    Unavailable(#[source] anyhow::Error),
+    #[error("OIDC misconfigured")]
+    Config(#[source] anyhow::Error),
+    #[error("OIDC internal error")]
+    Internal(#[source] anyhow::Error),
+}
 
 #[derive(Debug)]
 pub struct OidcTokens {
@@ -36,37 +51,70 @@ struct CallbackQuery {
     state: String,
 }
 
-pub fn authenticate(timeout: Option<Duration>) -> anyhow::Result<OidcTokens> {
+pub fn authenticate(timeout: Option<Duration>) -> Result<OidcTokens, OidcError> {
+    authenticate_on_thread(timeout).inspect_err(|err| {
+        error!(
+            error = err as &dyn std::error::Error,
+            "OIDC authentication failed"
+        )
+    })
+}
+
+fn authenticate_on_thread(timeout: Option<Duration>) -> Result<OidcTokens, OidcError> {
     if tokio::runtime::Handle::try_current().is_ok() {
         let (tx, rx) = mpsc::channel();
         thread::spawn(move || {
             let result = authenticate_inner(timeout);
             let _ = tx.send(result);
         });
-        return rx.recv().context("auth thread closed")?;
+        return rx
+            .recv()
+            .context("auth thread closed")
+            .map_err(OidcError::Internal)?;
     }
 
     authenticate_inner(timeout)
 }
 
-fn authenticate_inner(timeout: Option<Duration>) -> anyhow::Result<OidcTokens> {
+fn authenticate_inner(timeout: Option<Duration>) -> Result<OidcTokens, OidcError> {
     let timeout = timeout.unwrap_or(DEFAULT_TIMEOUT);
     let start = Instant::now();
 
-    let (port, listener) = bind_free_port().context("IO error")?;
+    let (port, listener) = bind_free_port()
+        .context("failed to bind OIDC callback listener")
+        .map_err(OidcError::Internal)?;
     let redirect_url = format!("http://127.0.0.1:{port}/callback");
 
-    let issuer = format!("{}/realms/{}", CONFIG.oidc_url, CONFIG.oidc_realm);
-    let issuer_url = IssuerUrl::new(issuer).context("URL error")?;
-    let provider_metadata = CoreProviderMetadata::discover(&issuer_url, http_client)
-        .with_context(|| format!("OIDC discovery failed for {}", issuer_url.url()))?;
+    let issuer = format!("{}/realms/{}", config().oidc_url, config().oidc_realm);
+    let issuer_url = IssuerUrl::new(issuer)
+        .context("invalid OIDC issuer URL")
+        .map_err(OidcError::Config)?;
+    let provider_metadata =
+        CoreProviderMetadata::discover(&issuer_url, http_client).map_err(|err| {
+            let unavailable = match &err {
+                DiscoveryError::Request(_) => true,
+                DiscoveryError::Response(status, ..) => status.is_server_error(),
+                _ => false,
+            };
+            let err = anyhow::Error::new(err)
+                .context(format!("OIDC discovery failed for {}", issuer_url.url()));
+            if unavailable {
+                OidcError::Unavailable(err)
+            } else {
+                OidcError::Config(err)
+            }
+        })?;
 
     let client = CoreClient::from_provider_metadata(
         provider_metadata,
-        ClientId::new(CONFIG.oidc_client_id.to_string()),
+        ClientId::new(config().oidc_client_id.to_string()),
         None,
     )
-    .set_redirect_uri(RedirectUrl::new(redirect_url).context("URL error")?);
+    .set_redirect_uri(
+        RedirectUrl::new(redirect_url)
+            .context("invalid OIDC redirect URL")
+            .map_err(OidcError::Config)?,
+    );
 
     let (pkce_challenge, pkce_verifier) = PkceCodeChallenge::new_random_sha256();
 
@@ -77,7 +125,7 @@ fn authenticate_inner(timeout: Option<Duration>) -> anyhow::Result<OidcTokens> {
             Nonce::new_random,
         )
         .set_pkce_challenge(pkce_challenge)
-        .add_scope(Scope::new(CONFIG.oidc_scopes.to_string()));
+        .add_scope(Scope::new(config().oidc_scopes.to_string()));
 
     let (auth_url, csrf_token, nonce) = auth_request.url();
 
@@ -96,19 +144,27 @@ fn authenticate_inner(timeout: Option<Duration>) -> anyhow::Result<OidcTokens> {
     let callback = recv_with_timeout(rx, remaining)?;
 
     if callback.state.as_str() != csrf_token.secret() {
-        bail!("invalid OIDC callback: state mismatch");
+        return Err(OidcError::StateMismatch);
     }
 
     let token_response: CoreTokenResponse = client
         .exchange_code(AuthorizationCode::new(callback.code))
         .set_pkce_verifier(pkce_verifier)
         .request(http_client)
-        .context("token exchange failed")?;
+        .map_err(|err| {
+            let unavailable = matches!(err, RequestTokenError::Request(_));
+            let err = anyhow::Error::new(err).context("token exchange failed");
+            if unavailable {
+                OidcError::Unavailable(err)
+            } else {
+                OidcError::Config(err)
+            }
+        })?;
 
     let id_token: &CoreIdToken = token_response
         .extra_fields()
         .id_token()
-        .context("missing id_token")?;
+        .ok_or_else(|| OidcError::Config(anyhow!("missing id_token")))?;
 
     let claims = id_token
         .claims(
@@ -117,10 +173,13 @@ fn authenticate_inner(timeout: Option<Duration>) -> anyhow::Result<OidcTokens> {
                 .set_other_audience_verifier_fn(|aud| **aud == TRUSTED_AUDIENCE),
             &nonce,
         )
-        .context("ID token validation failed")?;
+        .context("ID token validation failed")
+        .map_err(OidcError::Config)?;
 
     if claims.issuer().url() != issuer_url.url() {
-        bail!("ID token validation failed: issuer mismatch");
+        return Err(OidcError::Config(anyhow!(
+            "ID token validation failed: issuer mismatch"
+        )));
     }
 
     let access_token = token_response.access_token().secret().to_string();
@@ -139,16 +198,21 @@ fn authenticate_inner(timeout: Option<Duration>) -> anyhow::Result<OidcTokens> {
 fn spawn_callback_server(listener: TcpListener, tx: Sender<CallbackQuery>) {
     thread::spawn(move || {
         if let Err(err) = handle_callback(listener, tx) {
-            error!("callback server error: {}", err);
+            error!(
+                error = &*err as &dyn std::error::Error,
+                "OIDC callback server failed"
+            );
         }
     });
 }
 
 fn handle_callback(listener: TcpListener, tx: Sender<CallbackQuery>) -> anyhow::Result<()> {
     for stream in listener.incoming() {
-        let mut stream = stream.context("IO error")?;
+        let mut stream = stream.context("failed to accept callback connection")?;
         let mut buffer = [0u8; 4096];
-        let bytes_read = stream.read(&mut buffer).context("IO error")?;
+        let bytes_read = stream
+            .read(&mut buffer)
+            .context("failed to read callback request")?;
         if bytes_read == 0 {
             continue;
         }
@@ -157,10 +221,10 @@ fn handle_callback(listener: TcpListener, tx: Sender<CallbackQuery>) -> anyhow::
         let request_line = request.lines().next().unwrap_or("");
         let path = request_line.split_whitespace().nth(1).unwrap_or("/");
 
-        let url = Url::parse(&format!("http://localhost{path}")).context("URL error")?;
+        let url = Url::parse(&format!("http://localhost{path}")).context("invalid callback URL")?;
 
         let query: CallbackQuery = serde_urlencoded::from_str(url.query().unwrap_or(""))
-            .context("invalid OIDC callback")?;
+            .context("invalid OIDC callback query")?;
 
         let response_body =
             "<html><body><h2>Login complete</h2><p>You can close this window.</p></body></html>";
@@ -170,7 +234,9 @@ fn handle_callback(listener: TcpListener, tx: Sender<CallbackQuery>) -> anyhow::
             response_body
         );
 
-        stream.write_all(response.as_bytes()).context("IO error")?;
+        stream
+            .write_all(response.as_bytes())
+            .context("failed to write callback response")?;
 
         let _ = tx.send(query);
         break;
@@ -192,12 +258,12 @@ fn bind_free_port() -> Result<(u16, TcpListener), std::io::Error> {
 fn recv_with_timeout(
     rx: Receiver<CallbackQuery>,
     timeout: Duration,
-) -> anyhow::Result<CallbackQuery> {
+) -> Result<CallbackQuery, OidcError> {
     match rx.recv_timeout(timeout) {
         Ok(callback) => Ok(callback),
-        Err(mpsc::RecvTimeoutError::Timeout) => bail!("timed out waiting for OIDC callback"),
-        Err(mpsc::RecvTimeoutError::Disconnected) => {
-            bail!("invalid OIDC callback: callback channel closed")
-        }
+        Err(mpsc::RecvTimeoutError::Timeout) => Err(OidcError::Timeout),
+        Err(mpsc::RecvTimeoutError::Disconnected) => Err(OidcError::Internal(anyhow!(
+            "callback server stopped without a callback"
+        ))),
     }
 }

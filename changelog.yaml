@@ -9,6 +9,8 @@
     features:
       - description: "You can now see the changelogs using the `--changelog` flag."
         pr: 477
+      - description: "Sentinel now tells you why it failed and what you can do to fix it."
+        pr: 999
   server:
     features:
       - description: "The server reports its version to the Proctor."

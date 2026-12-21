@@ -1,5 +1,6 @@
 use std::env;
 use std::fs;
+use std::io::IsTerminal as _;
 use std::path::PathBuf;
 use std::process;
 
@@ -9,6 +10,11 @@ use clap::Parser;
 use franklyn_sentinel::Args;
 use franklyn_sentinel::VERSION;
 use franklyn_sentinel::config;
+use franklyn_sentinel::config::AppConfig;
+use franklyn_sentinel::config::CONFIG;
+use franklyn_sentinel::config::config_path;
+use franklyn_sentinel::config::system_config_path;
+use franklyn_sentinel::error::UserError;
 #[cfg(not(debug_assertions))]
 use franklyn_sentinel::telemetry;
 #[cfg(not(target_os = "windows"))]
@@ -32,7 +38,7 @@ const THIRDPARTY_FULL: &str = include_str!(concat!(env!("OUT_DIR"), "/THIRDPARTY
 const CHANGELOG: &str = include_str!(concat!(env!("OUT_DIR"), "/changelog.yaml"));
 
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() {
     let args = Args::parse();
 
     if args.licenses {
@@ -55,11 +61,52 @@ async fn main() -> Result<()> {
         process::exit(0);
     }
 
+    match AppConfig::load() {
+        Ok(cfg) => {
+            if let Err(_) = CONFIG.set(cfg) {
+                unreachable!("set global configuration once lock")
+            }
+        }
+        Err(load_error) => {
+            report_error(match load_error {
+                config::ConfigError::User(error) => UserError::new(
+                    "config-load-user",
+                    "Failed to load configuration!",
+                    format!(
+                        "Your franklyn user configuration may be corrupted!\n\
+                        Try to fix it by editing the config file at:\n\n{0}\n\n\
+                        e.g. `nano {0}`",
+                        config_path()
+                            .to_str()
+                            .unwrap_or("[failed to display user config path]")
+                    ),
+                )
+                .with_err(error),
+                config::ConfigError::System(error) => UserError::new(
+                    "config-load-system",
+                    "Failed to load configuration!",
+                    format!(
+                        "Your franklyn system configuration may be corrupted!\n\
+                        Consult your teacher if you can edit the configuration at:\n{}\n\n\
+                        If this doesn't work, please contact your system administrator.",
+                        system_config_path()
+                            .to_str()
+                            .unwrap_or("[failed to display system config path]")
+                    ),
+                )
+                .with_err(error),
+                config::ConfigError::Internal(error) => UserError::new(
+                    "config-internal",
+                    "Internal Configuration Error.",
+                    format!("This will be reported to the Franklyn Devs."),
+                )
+                .with_err(error),
+            });
+        }
+    };
+
     #[cfg(not(debug_assertions))]
-    let _sentry = config::CONFIG
-        .telemetry
-        .unwrap_or(true)
-        .then(telemetry::init);
+    let _sentry = config().telemetry.unwrap_or(true).then(telemetry::init);
 
     let filter = match args.verbose {
         0 => Targets::new().with_target("franklyn_sentinel", Level::INFO),
@@ -132,17 +179,16 @@ async fn main() -> Result<()> {
             franklyn_sentinel::Command::Join { pin } => {
                 sentry::configure_scope(|scope| scope.set_tag("exam.pin", pin));
                 if let Err(err) = franklyn_sentinel::run(pin).await {
-                    error!(
-                        error = &*err as &dyn std::error::Error,
-                        "sentinel stopped -- RESTART FRANKLYN!!!"
-                    );
-                    return Err(err);
+                    report_error(err);
                 }
             }
         }
     }
+}
 
-    Ok(())
+fn report_error(err: UserError) {
+    eprintln!("{}", err);
+    std::process::exit(1);
 }
 
 fn get_log_dir() -> PathBuf {

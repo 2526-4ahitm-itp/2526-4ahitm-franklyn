@@ -1,12 +1,24 @@
-use std::{path::PathBuf, sync::LazyLock};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::OnceLock,
+};
 
+use anyhow::{Context, Result, anyhow};
 use config::{Config, Environment, File, FileFormat};
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
+use tracing::info;
 
-use crate::ConfigAction;
+use crate::{ConfigAction, error::UserError};
 
-pub static CONFIG: LazyLock<AppConfig> = LazyLock::new(AppConfig::load);
+pub static CONFIG: OnceLock<AppConfig> = OnceLock::new();
+
+pub fn config() -> &'static AppConfig {
+    CONFIG
+        .get()
+        .expect("CONFIG read before lib::run initialized it")
+}
 
 // When adding a new config field, document it in:
 // hugo/content/guide/administrators/sentinel-configuration.md
@@ -20,8 +32,20 @@ pub struct AppConfig {
     pub telemetry: Option<bool>,
 }
 
+#[derive(thiserror::Error, Debug)]
+pub enum ConfigError {
+    #[error("user configuration error")]
+    User(#[source] anyhow::Error),
+
+    #[error("system configuration error")]
+    System(#[source] anyhow::Error),
+
+    #[error("internal configuration error")]
+    Internal(#[source] anyhow::Error),
+}
+
 impl AppConfig {
-    pub fn load() -> Self {
+    pub fn load() -> Result<Self, ConfigError> {
         let mut config_builder = Config::builder();
 
         config_builder = config_builder.add_source(File::from_str(
@@ -42,11 +66,31 @@ impl AppConfig {
             .add_source(File::from(config_path()).required(false))
             .add_source(Environment::with_prefix("FRANKLYN"));
 
-        config_builder
+        Ok(config_builder
             .build()
-            .expect("config builder build")
+            .map_err(map_config_err)?
             .try_deserialize::<Self>()
-            .expect("serialized config to AppConfig")
+            .context("internal error deserializing")
+            .map_err(ConfigError::Internal)?)
+    }
+
+    pub fn to_kv_string(&self) -> Result<String, ConfigError> {
+        let serde_json::Value::Object(map) = serde_json::to_value(self)
+            .context("to_kv_string: converting to serde_json")
+            .map_err(ConfigError::Internal)?
+        else {
+            return Err(ConfigError::Internal(anyhow!(
+                "to_kv_string: the resulting json Value was not an Object"
+            )));
+        };
+        Ok(map
+            .into_iter()
+            .map(|(k, v)| match v {
+                serde_json::Value::String(s) => format!("{k} = {s}"),
+                v => format!("{k} = {v}"),
+            })
+            .collect::<Vec<_>>()
+            .join("\n"))
     }
 }
 
@@ -54,15 +98,53 @@ static QUALIFIER: &str = "at";
 static ORGANIZATION: &str = "htl-leonding";
 static APPLICATION: &str = "franklyn";
 
-fn config_path() -> PathBuf {
+fn map_config_err(e: config::ConfigError) -> ConfigError {
+    match &e {
+        config::ConfigError::FileParse { uri, .. }
+        | config::ConfigError::Type { origin: uri, .. }
+        | config::ConfigError::At { origin: uri, .. } => {
+            if let Some(uri) = uri {
+                if cmp_path(uri.clone(), config_path()) {
+                    ConfigError::User(
+                        anyhow::Error::from(e).context("user parsing failed while building"),
+                    )
+                } else if cmp_path(uri.clone(), system_config_path()) || uri == "the environment" {
+                    ConfigError::System(
+                        anyhow::Error::from(e).context("system parsing failed while building"),
+                    )
+                } else {
+                    ConfigError::Internal(
+                        anyhow::Error::from(e)
+                            .context("internal unclassified parse error while building"),
+                    )
+                }
+            } else {
+                ConfigError::Internal(
+                    anyhow::Error::from(e).context("internal parsing failed while building"),
+                )
+            }
+        }
+        _ => ConfigError::Internal(anyhow::Error::from(e).context("internal error while building")),
+    }
+}
+
+fn cmp_path(str: String, path: PathBuf) -> bool {
+    if let Ok(p) = fs::canonicalize(str) {
+        return p == path;
+    } else {
+        false
+    }
+}
+
+pub fn config_path() -> PathBuf {
     ProjectDirs::from(QUALIFIER, ORGANIZATION, APPLICATION)
         .expect("no valid home directory")
         .config_dir()
         .join("config.toml")
 }
 
-fn system_config_path() -> PathBuf {
-    if let Ok(data_dir) = std::env::var("FRANKLYN_DATA_DIR") {
+pub fn system_config_path() -> PathBuf {
+    if let Result::Ok(data_dir) = std::env::var("FRANKLYN_DATA_DIR") {
         return PathBuf::from(data_dir).join("config.toml");
     }
 
@@ -119,7 +201,7 @@ pub fn run(action: &ConfigAction) {
             std::fs::write(config_path(), doc.to_string()).expect("write config file");
         }
         ConfigAction::List => {
-            let cfg = &*CONFIG;
+            let cfg = &*config();
             if let serde_json::Value::Object(map) =
                 serde_json::to_value(cfg).expect("serialize config")
             {

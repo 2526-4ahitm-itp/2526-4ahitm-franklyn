@@ -15,6 +15,8 @@ use gstreamer::{Element, ElementFactory};
 #[cfg(all(unix, not(target_os = "macos")))]
 use std::os::fd::AsRawFd;
 
+use crate::error::UserError;
+
 #[derive(Debug, Clone, Copy)]
 pub enum SourceLostError {
     PermissionRevoked,
@@ -145,11 +147,14 @@ impl Source {
             Backend::X11 => Ok(Self::XImage),
             Backend::Quartz => {
                 ensure_capture_permission().map_err(|_| {
-                    anyhow!(
-                        "Screen Recording permission is missing. Allow your \
+                    UserError::new(
+                        "screen-capture-permission-missing",
+                        "Screen Recording permission is missing",
+                        "Allow your \
                         terminal app under System Settings → Privacy & \
                         Security → Screen & System Audio Recording, \
                         restart the terminal, then run the command again"
+                            .to_string(),
                     )
                 })?;
                 Ok(Self::AvfScreen)

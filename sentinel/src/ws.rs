@@ -14,10 +14,14 @@ use tracing::{debug, error, info, instrument};
 use uuid::Uuid;
 
 use crate::api_version::{ApiVersion, CURRENT_API_VERSION, MIN_API_VERSION};
-use crate::config::CONFIG;
+use crate::config::config;
 use crate::recorder_v3::{JPegBase64, Recorder};
 
 static WEBSOCKET_MAX_FRAME_SIZE: usize = 2usize.pow(16) - 1;
+
+pub enum WsError {
+    CatchAll,
+}
 
 #[tracing::instrument(skip_all)]
 pub(crate) async fn connect_to_server_async(
@@ -25,17 +29,19 @@ pub(crate) async fn connect_to_server_async(
     mut capture_rx: watch::Receiver<Option<JPegBase64>>,
     jwt: String,
     pin: u32,
-) -> anyhow::Result<()> {
+) -> Result<(), WsError> {
     let protocol_prefix = if cfg!(not(debug_assertions)) {
         "wss://"
     } else {
         "ws://"
     };
-    let uri_string = format!("{}{}/ws/sentinel", protocol_prefix, CONFIG.api_url);
+    let uri_string = format!("{}{}/ws/sentinel", protocol_prefix, config().api_url);
 
     info!("connecting to \"{}\"", uri_string);
 
-    let request = uri_string.into_client_request()?;
+    let request = uri_string
+        .into_client_request()
+        .map_err(|_| WsError::CatchAll)?;
 
     let (stream, _) = {
         #[cfg(debug_assertions)]
@@ -44,7 +50,8 @@ pub(crate) async fn connect_to_server_async(
 
             connect_async_with_config(request, None, false)
                 .await
-                .context("websocket connection failed")?
+                .context("websocket connection failed")
+                .map_err(|_| WsError::CatchAll)?
         }
 
         #[cfg(not(debug_assertions))]
@@ -81,7 +88,10 @@ pub(crate) async fn connect_to_server_async(
 
     let payload = serde_json::to_string(&register_message).unwrap();
 
-    ws_write.send(Message::Text(payload.into())).await?;
+    ws_write
+        .send(Message::Text(payload.into()))
+        .await
+        .map_err(|_| WsError::CatchAll)?;
 
     let res: anyhow::Result<()> = loop {
         select! {
@@ -120,7 +130,7 @@ pub(crate) async fn connect_to_server_async(
         )
     }
 
-    res
+    res.map_err(|_| WsError::CatchAll)
 }
 
 /// Handles a WebSocket Message from the server, if the sentinel_id was updated
