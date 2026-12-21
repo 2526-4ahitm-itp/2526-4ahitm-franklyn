@@ -15,6 +15,7 @@
         pr: 489
       - description: "The server can send an email when its storage is running low, through any mail server or a Microsoft 365 mailbox."
         pr: 502
+      - description: "Storage alerts can also be sent to a Discord channel."
     changes:
       - description: "The server now detects based on an internal API Version if the connected client is supported."
         pr: 508
