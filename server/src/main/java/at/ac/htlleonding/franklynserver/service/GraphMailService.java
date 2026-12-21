@@ -15,9 +15,12 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Sends mail through Microsoft Graph as the mailbox that signed in with scripts/GraphLogin.java.
@@ -28,6 +31,7 @@ public class GraphMailService {
     private static final String SCOPE = "https://graph.microsoft.com/Mail.Send offline_access";
     private static final String SEND_MAIL_URL = "https://graph.microsoft.com/v1.0/me/sendMail";
     private static final int HTTP_ACCEPTED = 202;
+    private static final Set<PosixFilePermission> OWNER_ONLY = PosixFilePermissions.fromString("rw-------");
 
     private final HttpClient http = HttpClient.newHttpClient();
 
@@ -72,6 +76,10 @@ public class GraphMailService {
             throw new IOException("token refresh failed: " + token.path("error_description").asText());
         }
 
+        if (!Files.exists(tokenFile)) {
+            Files.createFile(tokenFile, PosixFilePermissions.asFileAttribute(OWNER_ONLY));
+        }
+        Files.setPosixFilePermissions(tokenFile, OWNER_ONLY);
         Files.writeString(tokenFile, token.get("refresh_token").asText());
         return token.get("access_token").asText();
     }
