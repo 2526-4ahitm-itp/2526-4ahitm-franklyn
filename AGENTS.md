@@ -47,6 +47,9 @@ Notes:
 - Before any change to it, read [`hugo/static/scripts/sentinel-install.md`](hugo/static/scripts/sentinel-install.md) (the spec/contract) **and** [`hugo/static/scripts/sentinel-install.maintenance.md`](hugo/static/scripts/sentinel-install.maintenance.md) (the maintenance companion).
 - The process for adding a feature or fixing behavior is strict: update the spec first, then follow the maintenance companion, then run its §0 verification protocol (prove every existing function still works) after each change. Editing the `.sh` before the spec, or skipping §0, is a process violation even if the code appears to work.
 
+### 6) No New Tests Unless Asked
+- Do not create new tests unless the user explicitly asks for them, run the existing ci-check for the component
+
 ## Proctor-Specific Working Rules (`proctor/`)
 
 ### 1) Tooling + Commands
