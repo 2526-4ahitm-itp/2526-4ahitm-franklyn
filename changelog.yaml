@@ -13,6 +13,8 @@
     features:
       - description: "The server reports its version to the Proctor."
         pr: 489
+      - description: "The server can send an email when its storage is running low, through any mail server or a Microsoft 365 mailbox."
+        pr: 502
     changes:
       - description: "The server now detects based on an internal API Version if the connected client is supported."
         pr: 508
