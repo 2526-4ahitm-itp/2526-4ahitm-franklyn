@@ -9,7 +9,7 @@ services:
       APTLY_USER: ${FRANKLYN_APTLY_USER}
       APTLY_HASH: ${FRANKLYN_APTLY_HASH}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${FRANKLYN_CADDYFILE:-./Caddyfile}:/etc/caddy/Caddyfile:ro
       - franklyn-caddy-data:/data
       - franklyn-caddy-config:/config
     networks:

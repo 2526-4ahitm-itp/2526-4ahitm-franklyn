@@ -1,6 +1,6 @@
 services:
   franklyn-server:
-    image: ghcr.io/2526-4ahitm-itp/franklyn-server:dev
+    image: ghcr.io/2526-4ahitm-itp/franklyn-server:${FRANKLYN_VERSION:-dev}
     container_name: franklyn-server
     mem_limit: 8g
     environment:
@@ -31,7 +31,7 @@ services:
       retries: 10
 
   franklyn-proctor:
-    image: ghcr.io/2526-4ahitm-itp/franklyn-proctor:dev
+    image: ghcr.io/2526-4ahitm-itp/franklyn-proctor:${FRANKLYN_VERSION:-dev}
     container_name: franklyn-proctor
     environment:
       KEYCLOAK_HOST: ${KEYCLOAK_HOST}
