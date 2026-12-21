@@ -88,11 +88,11 @@ Supervisors 🧭 - Thomas Stütz [GitHub](https://github.com/htl-leonding), Chri
 
 Scrum Master 🌀 - Jakob Huemer-Fistelberger [GitHub](https://github.com/JakobHuemer)
 
-Developer 💻 - Eldin Beganovic [GitHub](https://github.com/EldinBegano)
+Praktikant Nr. 1 💻 - Eldin Beganovic [GitHub](https://github.com/EldinBegano)
 
-Developer 💻 - Gregor Geigenberger [GitHub](https://github.com/GregGeig)
+Assistent von Praktikant Nr. 1 💻 - Gregor Geigenberger [GitHub](https://github.com/GregGeig)
 
-Developer 💻 - Clemens Zangenfeind [GitHub](https://github.com/ClemiZ)
+Kunde des AMS 💻 - Clemens Zangenfeind [GitHub](https://github.com/ClemiZ)
 
 ## 📄 License
 
