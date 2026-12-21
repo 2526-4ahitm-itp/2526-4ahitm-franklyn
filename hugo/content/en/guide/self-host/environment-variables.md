@@ -37,7 +37,7 @@ Variables without a default are required; the container fails to start if they a
 
 | Variable | Default | Description |
 |---|---|---|
-| `FRANKLYN_STORAGE_ALERT_RECIPIENTS` | empty | Email addresses that get storage alerts, separated by commas. If empty, the storage is not checked |
+| `FRANKLYN_STORAGE_ALERT_RECIPIENTS` | empty | Email addresses that get storage alerts, separated by commas. If this and `FRANKLYN_DISCORD_WEBHOOK_URL` are empty, the storage is not checked |
 | `FRANKLYN_STORAGE_WARN_PERCENT` | `75` | From this percentage of used storage, each check sends a "storage low" email |
 | `FRANKLYN_STORAGE_CRITICAL_PERCENT` | `90` | From this percentage, each check sends a "storage critically low" email instead. Only one email is sent per check |
 | `FRANKLYN_STORAGE_ALERT_CRON` | `0 0 3 * * ?` | When the storage is checked, as a [Quartz cron expression](https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html) in Vienna time. The default is daily at 03:00 |
@@ -52,6 +52,7 @@ Variables without a default are required; the container fails to start if they a
 | `FRANKLYN_GRAPH_TENANT_ID` | empty | Directory (tenant) ID of the Entra app. Required for `graph` |
 | `FRANKLYN_GRAPH_CLIENT_ID` | empty | Application (client) ID of the Entra app. Required for `graph` |
 | `FRANKLYN_GRAPH_REFRESH_TOKEN` | empty | Token printed by the sign-in script, see [Email via Microsoft 365](../microsoft-365-email). Only used on the first start, after that the server keeps a newer one in `FRANKLYN_STORAGE_DIR/graph-refresh-token` |
+| `FRANKLYN_DISCORD_WEBHOOK_URL` | empty | Discord webhook that gets the storage alerts too, works with or without email. Create it in Discord under **Server Settings → Integrations → Webhooks → New Webhook → Copy Webhook URL** |
 
 Example for Gmail:
 
