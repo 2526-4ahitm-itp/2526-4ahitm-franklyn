@@ -24,6 +24,8 @@ public interface FranklynConfig {
 
     Graph graph();
 
+    Discord discord();
+
     interface Pin {
         @WithDefault("1337")
         int min();
@@ -76,6 +78,12 @@ public interface FranklynConfig {
         Optional<String> password();
 
         Optional<String> from();
+    }
+
+    interface Discord {
+        boolean enabled();
+
+        Optional<String> webhookUrl();
     }
 
     interface Graph {

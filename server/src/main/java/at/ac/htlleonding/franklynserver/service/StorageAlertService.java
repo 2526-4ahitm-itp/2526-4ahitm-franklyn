@@ -20,7 +20,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Mails the configured recipients every day while the storage dir is running full, through SMTP or Microsoft Graph.
+ * Alerts the configured recipients every day while the storage dir is running full, by email through SMTP or
+ * Microsoft Graph and through a Discord webhook.
  */
 @ApplicationScoped
 public class StorageAlertService {
@@ -35,12 +36,16 @@ public class StorageAlertService {
     GraphMailService graphMail;
 
     @Inject
+    DiscordWebhookService discord;
+
+    @Inject
     Vertx vertx;
 
     @Scheduled(cron = "{franklyn.storage-alert.cron}", timeZone = "Europe/Vienna")
     void checkStorage() {
         List<String> recipients = config.storageAlert().recipients().orElse(List.of());
-        if (recipients.isEmpty()) {
+        boolean useDiscord = config.discord().enabled();
+        if (recipients.isEmpty() && !useDiscord) {
             return;
         }
 
@@ -51,13 +56,14 @@ public class StorageAlertService {
             long usedPercent = Math.round((total - free) * PERCENT / total);
 
             if (usedPercent < config.storageAlert().warnPercent()) {
-                if (useGraph()) {
+                if (!recipients.isEmpty() && useGraph()) {
                     graphMail.refreshAccessToken();
                 }
                 return;
             }
 
-            String state = usedPercent >= config.storageAlert().criticalPercent() ? "critically low" : "low";
+            boolean critical = usedPercent >= config.storageAlert().criticalPercent();
+            String state = critical ? "critically low" : "low";
             String host = InetAddress.getLocalHost().getHostName();
             String text = """
                     Storage on your Franklyn instance is %s.
@@ -70,8 +76,25 @@ public class StorageAlertService {
                     (total - free) / GB, total / GB, free / GB);
 
             String subject = "Franklyn storage " + state + " on " + host;
-            send(recipients, subject, text);
-            Log.infof("[storage] %d%% used, sent alert to %s", usedPercent, recipients);
+            Log.warnf("[storage] %d%% used", usedPercent);
+            if (!recipients.isEmpty()) {
+                try {
+                    send(recipients, subject, text);
+                    Log.infof("[storage] sent alert to %s", recipients);
+                } catch (IOException | RuntimeException e) {
+                    Log.errorf(e, "[storage] sending email failed");
+                }
+            }
+            if (useDiscord) {
+                try {
+                    String webhookUrl = config.discord().webhookUrl()
+                            .orElseThrow(() -> new IOException("FRANKLYN_DISCORD_WEBHOOK_URL is not set"));
+                    discord.send(webhookUrl, subject, text, critical);
+                    Log.info("[storage] sent alert to discord");
+                } catch (IOException | RuntimeException e) {
+                    Log.errorf(e, "[storage] sending discord alert failed");
+                }
+            }
         } catch (IOException | RuntimeException e) {
             Log.errorf(e, "[storage] check failed");
         }
