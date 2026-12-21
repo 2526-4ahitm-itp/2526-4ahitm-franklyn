@@ -47,4 +47,6 @@ FRANKLYN_GRAPH_REFRESH_TOKEN=<token>
 
 Restart the server. On every check it gets a new token from Microsoft and saves it to `FRANKLYN_STORAGE_DIR/graph-refresh-token`.
 
+`FRANKLYN_GRAPH_REFRESH_TOKEN` is only used on the first start, while `graph-refresh-token` does not exist yet. After that the server only uses the saved file, and changing the variable has no effect until the file is deleted.
+
 If the token stops working, for example after a password change of the mailbox or when the server was off for more than 90 days, run step 2 again, set the new token and delete `graph-refresh-token`.
