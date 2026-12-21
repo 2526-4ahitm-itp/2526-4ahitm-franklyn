@@ -18,7 +18,6 @@ import java.nio.file.FileStore;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Alerts the configured recipients every day while the storage dir is running full, by email through SMTP or
@@ -45,8 +44,8 @@ public class StorageAlertService {
     @Scheduled(cron = "{franklyn.storage-alert.cron}", timeZone = "Europe/Vienna")
     void checkStorage() {
         List<String> recipients = config.storageAlert().recipients().orElse(List.of());
-        Optional<String> webhookUrl = config.discord().webhookUrl();
-        if (recipients.isEmpty() && webhookUrl.isEmpty()) {
+        boolean useDiscord = config.discord().enabled();
+        if (recipients.isEmpty() && !useDiscord) {
             return;
         }
 
@@ -86,9 +85,11 @@ public class StorageAlertService {
                     Log.errorf(e, "[storage] sending email failed");
                 }
             }
-            if (webhookUrl.isPresent()) {
+            if (useDiscord) {
                 try {
-                    discord.send(webhookUrl.get(), subject, text, critical);
+                    String webhookUrl = config.discord().webhookUrl()
+                            .orElseThrow(() -> new IOException("FRANKLYN_DISCORD_WEBHOOK_URL is not set"));
+                    discord.send(webhookUrl, subject, text, critical);
                     Log.info("[storage] sent alert to discord");
                 } catch (IOException | RuntimeException e) {
                     Log.errorf(e, "[storage] sending discord alert failed");

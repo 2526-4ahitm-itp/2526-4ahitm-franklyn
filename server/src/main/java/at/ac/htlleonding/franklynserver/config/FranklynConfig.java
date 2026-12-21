@@ -81,6 +81,8 @@ public interface FranklynConfig {
     }
 
     interface Discord {
+        boolean enabled();
+
         Optional<String> webhookUrl();
     }
 
