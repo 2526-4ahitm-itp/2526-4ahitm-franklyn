@@ -90,7 +90,7 @@ Scrum Master 🌀 - Jakob Huemer-Fistelberger [GitHub](https://github.com/JakobH
 
 Praktikant Nr. 1 💻 - Eldin Beganovic [GitHub](https://github.com/EldinBegano)
 
-Assisten von Praktikant Nr. 1 💻 - Gregor Geigenberger [GitHub](https://github.com/GregGeig)
+Assistent von Praktikant Nr. 1 💻 - Gregor Geigenberger [GitHub](https://github.com/GregGeig)
 
 Kunde des AMS 💻 - Clemens Zangenfeind [GitHub](https://github.com/ClemiZ)
 
