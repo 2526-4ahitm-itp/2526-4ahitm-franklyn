@@ -114,9 +114,10 @@ If the proctor receives this message, it should close the connection.
 
 **Payload:**
 
-| Field    | Type   | Required | Description                  |
-| -------- | ------ | -------- | ---------------------------- |
-| `reason` | string | yes      | The reason for the rejection |
+| Field    | Type   | Required | Description |
+| -------- | ------ | -------- | ----------- |
+| `code`   | string | yes      | Machine-readable rejection code, one of: `INVALID_PAYLOAD`, `INCOMPATIBLE_API_VERSION`, `AUTH_INVALID`, `INSUFFICIENT_PERMISSIONS`. Clients must treat unknown codes as a generic rejection. |
+| `reason` | string | yes      | Human-readable reason for the rejection, for logs and diagnostics |
 
 **Example:**
 
@@ -125,7 +126,8 @@ If the proctor receives this message, it should close the connection.
   "type": "server.registration.reject",
   "timestamp": 1696969420,
   "payload": {
-    "reason": "Server busy"
+    "code": "AUTH_INVALID",
+    "reason": "Invalid auth token"
   }
 }
 ```

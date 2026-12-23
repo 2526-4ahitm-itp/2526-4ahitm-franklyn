@@ -287,7 +287,7 @@ async fn watch_bus(
                     }
             },
             _ = stop.cancelled() => {
-                info!("Cancellation token stopped. stopping watching bus...");
+                debug!("Cancellation token stopped. stopping watching bus...");
                 break;
             },
         };

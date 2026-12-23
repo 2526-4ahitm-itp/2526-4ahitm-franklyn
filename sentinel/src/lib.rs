@@ -109,7 +109,7 @@ pub async fn run(pin: u32) -> Result<(), UserError> {
         select! {
             _ = ws_cancel_token.cancelled() => {
                 info!("cancelled, dropping websocket!");
-                Err( WsError::CatchAll )
+                Err( WsError::Disconnected(anyhow!("ws cancel token was cancelled")) )
             },
             res = ws::connect_to_server_async(recorder, capture_rx, token.access_token, pin) => res,
         }
@@ -120,18 +120,80 @@ pub async fn run(pin: u32) -> Result<(), UserError> {
             joined = &mut ws_task => {
                 return match joined {
                     Result::Ok(Ok(())) => Ok(()),
-                    Result::Ok(Err(err)) => match err {
-                        WsError::CatchAll => Err(UserError::new("asd", "kjahdflksf", "hfds".to_string())),
+                    Result::Ok(Err(err)) => {
+                        error!("ws_task error: {err:#}");
+                        Err(match err {
+                            WsError::Unavailable(error) => UserError::new(
+                                "ws-unavailable",
+                                "Franklyn Server is not available",
+                                "Try to start franklyn again and check your internet. \n\
+                                If this issue persits, contact your teacher or your system administrator!".to_string(),
+                            ).with_err(error),
+                            WsError::Disconnected(error) => UserError::new(
+                                "ws-disconnected",
+                                "Franklyn suddenly disconnected from the server!",
+                                "Try to start franklyn again and check your internet. \n\
+                                If this issue persits, contact your teacher or your system administrator!".to_string(),
+                            ).with_err(error),
+                            WsError::Config(error) => UserError::new(
+                                "ws-config",
+                                "Misconfigured Server!",
+                                format!("Franklyn is misconfigured!\n\
+                                Try to fix the configuration server by running `franklyn config edit`"),
+                                ).with_err(error),
+                            WsError::Internal(error) => UserError::internal("internal-ws").with_err(error),
+                            WsError::Rejected(ws::RejectCode::PinOutOfRange, reason) => UserError::new(
+                                "ws-rejected-pin-out-of-range",
+                                "Entered wrong pin!",
+                                "Check that you have entered the correct pin provided by your teacher!".to_string(),
+                            ).with_err(anyhow!("server message: {reason}")),
+                            WsError::Rejected(ws::RejectCode::IncompatibleApiVersion, reason) => UserError::new(
+                                "ws-rejected-incompatible-api-version",
+                                "Your Franklyn is too old!",
+                                format!("Your current version is {VERSION}\n\
+                                Try to update your franklny version by downloading the new one at\n\n\
+                                https://franklyn.htl-leonding.ac.at/en/guide/students/installation/"),
+                            ).with_err(anyhow!("server message: {reason}")),
+                            WsError::Rejected(ws::RejectCode::InsufficientPermissions, reason) => UserError::new_short(
+                                "ws-rejected-insifficient-permissions",
+                                "You do not have enough permissions to join this exam!"
+                            ).with_err(anyhow!("server message: {reason}")),
+                            WsError::Rejected(ws::RejectCode::ExamNotFound, reason) => UserError::new(
+                                "ws-rejected-exam-not-found",
+                                "Exam not found!",
+                                format!("An Exam with pin {pin} does not exist!\n\
+                                Check that you have entered the pin your teacher provided to you."),
+                            ).with_err(anyhow!("server message: {reason}")),
+                            WsError::Rejected(ws::RejectCode::AuthInvalid, reason) => UserError::new(
+                                "ws-rejected-auth-invalid",
+                                "Failed to login!",
+                                "Try to start franklyn again and login again!".to_string(),
+                            ).with_err(anyhow!("server message: {reason}")),
+                            err => UserError::internal("ws-error").with_err(err),
+                        })
                     },
-                    Err(join_err) => Err( UserError::new("asd", "asd", "asdsads".to_string())),
-                };
+                    Err(join_err) => Err( UserError::internal("ws-task-join").with_err(join_err)),
+                }
             }
 
             Some(error) = errors_rx.recv() => match error {
                 recorder_v3::RecorderError::NoFrames(seconds) if seconds < 60 => {
                     warn!("No frames coming: {}s", seconds);
                 }
-                fatal => break Err(UserError::new("asd", "asd", "asd".to_string())),
+                recorder_v3::RecorderError::NoFrames(seconds) => {
+                    error!("recorder got no frames for {seconds} seconds");
+                    break Err(UserError::new(
+                        "recorder-no-frames",
+                        "Recorder failed to deliver",
+                        format!(
+                            "The recorder failed because the operating system did not\n\
+                            deliver any frames for at least {seconds} seconds.\n\n\
+                            Restart Franklyn! If this issue persists, please inform your system administrator"
+                        )
+                    ))
+                },
+                recorder_v3::RecorderError::BusEndOfStream => todo!(),
+                recorder_v3::RecorderError::BusError(_) => todo!(),
             },
         }
     };
@@ -160,16 +222,21 @@ fn map_oidc_error(e: OidcError) -> UserError {
         ),
         oidc::OidcError::Unavailable(error) => UserError::new(
             "oidc-unavailable",
-            "Authentication Server unavailabel",
-            "Maybe WiFi or Ethernet is disabled or you Teacher disabled\n\
-                the internet."
+            "Authentication Server unavailable",
+            "Maybe WiFi or Ethernet is disabled or you Teacher disabled the internet.\n\
+            If enabling WiFi doesn't work contact your system administrator"
                 .to_string(),
-        ),
+        )
+        .with_err(error),
         oidc::OidcError::Config(error) => UserError::new(
             "oidc-configuration-error",
             "Configuration Error",
             format!(
-                "Make sure your configuration is correct:\n{}",
+                "Franklyn is misconfigured.\n\
+                Please compare your configuration with others by running `franklyn config list`\n\
+                on properly configured and working Franklyns.\n\
+                Then editing the configuration on this machine with `franklyn config edit`\n\n\
+                Currnet configuration:\n\n{}",
                 config::config().to_kv_string().unwrap_or(format!(
                     "[failed to serialized app config, check your app configuration at {}\
                         for malformed configuration]",
@@ -178,7 +245,8 @@ fn map_oidc_error(e: OidcError) -> UserError {
                         .unwrap_or("(failed to read config path)")
                 ))
             ),
-        ),
-        oidc::OidcError::Internal(error) => UserError::internal().with_err(error),
+        )
+        .with_err(error),
+        oidc::OidcError::Internal(error) => UserError::internal("oidc").with_err(error),
     }
 }

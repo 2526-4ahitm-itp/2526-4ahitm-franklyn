@@ -12,6 +12,8 @@ use franklyn_sentinel::VERSION;
 use franklyn_sentinel::config;
 use franklyn_sentinel::config::AppConfig;
 use franklyn_sentinel::config::CONFIG;
+#[cfg(not(debug_assertions))]
+use franklyn_sentinel::config::config as fr_config;
 use franklyn_sentinel::config::config_path;
 use franklyn_sentinel::config::system_config_path;
 use franklyn_sentinel::error::UserError;
@@ -106,7 +108,7 @@ async fn main() {
     };
 
     #[cfg(not(debug_assertions))]
-    let _sentry = config().telemetry.unwrap_or(true).then(telemetry::init);
+    let _sentry = fr_config().telemetry.unwrap_or(true).then(telemetry::init);
 
     let filter = match args.verbose {
         0 => Targets::new().with_target("franklyn_sentinel", Level::INFO),

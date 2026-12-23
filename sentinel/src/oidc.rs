@@ -47,8 +47,10 @@ pub struct OidcTokens {
 
 #[derive(Debug, Deserialize)]
 struct CallbackQuery {
-    code: String,
     state: String,
+    code: Option<String>,
+    error: Option<String>,
+    error_description: Option<String>,
 }
 
 pub fn authenticate(timeout: Option<Duration>) -> Result<OidcTokens, OidcError> {
@@ -147,8 +149,23 @@ fn authenticate_inner(timeout: Option<Duration>) -> Result<OidcTokens, OidcError
         return Err(OidcError::StateMismatch);
     }
 
+    let code = match (callback.code, callback.error) {
+        (_, Some(error)) => {
+            let description = callback.error_description.unwrap_or_default();
+            return Err(OidcError::Config(anyhow!(
+                "authorization request rejected by identity provider: {error}: {description}"
+            )));
+        }
+        (Some(code), None) => code,
+        (None, None) => {
+            return Err(OidcError::Internal(anyhow!(
+                "OIDC callback contained neither code nor error"
+            )));
+        }
+    };
+
     let token_response: CoreTokenResponse = client
-        .exchange_code(AuthorizationCode::new(callback.code))
+        .exchange_code(AuthorizationCode::new(code))
         .set_pkce_verifier(pkce_verifier)
         .request(http_client)
         .map_err(|err| {
@@ -223,13 +240,20 @@ fn handle_callback(listener: TcpListener, tx: Sender<CallbackQuery>) -> anyhow::
 
         let url = Url::parse(&format!("http://localhost{path}")).context("invalid callback URL")?;
 
-        let query: CallbackQuery = serde_urlencoded::from_str(url.query().unwrap_or(""))
-            .context("invalid OIDC callback query")?;
+        let query = serde_urlencoded::from_str::<CallbackQuery>(url.query().unwrap_or(""));
 
-        let response_body =
-            "<html><body><h2>Login complete</h2><p>You can close this window.</p></body></html>";
+        let (status, response_body) = match &query {
+            Ok(CallbackQuery { error: None, .. }) => (
+                "200 OK",
+                "<html><body><h2>Login complete</h2><p>You can close this window.</p></body></html>",
+            ),
+            _ => (
+                "400 Bad Request",
+                "<html><body><h2>Login failed</h2><p>You can close this window and return to Franklyn Sentinel.</p></body></html>",
+            ),
+        };
         let response = format!(
-            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\r\n{}",
+            "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\r\n{}",
             response_body.len(),
             response_body
         );
@@ -238,6 +262,7 @@ fn handle_callback(listener: TcpListener, tx: Sender<CallbackQuery>) -> anyhow::
             .write_all(response.as_bytes())
             .context("failed to write callback response")?;
 
+        let query = query.context("invalid OIDC callback query")?;
         let _ = tx.send(query);
         break;
     }

@@ -137,14 +137,14 @@ public class FranklynWebSocketServer {
                 SentinelRegisterPayload registerPayload = objectMapper.convertValue(msg.payload(),
                         SentinelRegisterPayload.class);
                 if (registerPayload == null) {
-                    rejectRegistration(connection, "Invalid registration payload");
+                    rejectRegistration(connection, RejectCode.INVALID_PAYLOAD, "Invalid registration payload");
                     break;
                 }
                 Optional<ApiVersion> sentinelApiVersion = ApiVersion.negotiateWithServer(
                         registerPayload.minApiVersion(), registerPayload.apiVersion());
                 if (sentinelApiVersion.isEmpty()) {
-                    rejectRegistration(connection, incompatibleApiVersionReason(registerPayload.minApiVersion(),
-                            registerPayload.apiVersion()));
+                    rejectRegistration(connection, RejectCode.INCOMPATIBLE_API_VERSION,
+                            incompatibleApiVersionReason(registerPayload.minApiVersion(), registerPayload.apiVersion()));
                     break;
                 }
                 int pin = registerPayload.pin();
@@ -152,23 +152,24 @@ public class FranklynWebSocketServer {
                 try {
                     authenticatedUser = authenticate(registerPayload.auth());
                 } catch (WebSocketException e) {
-                    rejectRegistration(connection, e.getMessage());
+                    rejectRegistration(connection, RejectCode.AUTH_INVALID, e.getMessage());
                     break;
                 }
 
                 if (!authenticatedUser.hasAnyRoleOrUnknown(ROLE_STUDENT, ROLE_TEACHER, ROLE_ADMIN)) {
-                    rejectRegistration(connection, "Insufficient permissions for sentinel");
+                    rejectRegistration(connection, RejectCode.INSUFFICIENT_PERMISSIONS,
+                            "Insufficient permissions for sentinel");
                     break;
                 }
 
                 if (pin < config.pin().min() || pin > config.pin().max()) {
-                    rejectRegistration(connection,
+                    rejectRegistration(connection, RejectCode.PIN_OUT_OF_RANGE,
                             "PIN must be between " + config.pin().min() + " and " + config.pin().max());
                     break;
                 }
 
                 if (examDao.findByPin(pin).isEmpty()) {
-                    rejectRegistration(connection, "No Exam found with this pin");
+                    rejectRegistration(connection, RejectCode.EXAM_NOT_FOUND, "No Exam found with this pin");
                     break;
                 }
 
@@ -223,13 +224,13 @@ public class FranklynWebSocketServer {
                         ProctorRegisterPayload.class);
                 String proctorAuthToken = proctorRegisterPayload != null ? proctorRegisterPayload.auth() : null;
                 if (proctorAuthToken == null || proctorAuthToken.isBlank()) {
-                    rejectRegistration(connection, "Invalid registration payload");
+                    rejectRegistration(connection, RejectCode.INVALID_PAYLOAD, "Invalid registration payload");
                     break;
                 }
                 Optional<ApiVersion> proctorApiVersion = ApiVersion.negotiateWithServer(
                         proctorRegisterPayload.minApiVersion(), proctorRegisterPayload.apiVersion());
                 if (proctorApiVersion.isEmpty()) {
-                    rejectRegistration(connection, incompatibleApiVersionReason(
+                    rejectRegistration(connection, RejectCode.INCOMPATIBLE_API_VERSION, incompatibleApiVersionReason(
                             proctorRegisterPayload.minApiVersion(), proctorRegisterPayload.apiVersion()));
                     break;
                 }
@@ -237,12 +238,13 @@ public class FranklynWebSocketServer {
                 try {
                     authenticatedUser = authenticate(proctorAuthToken);
                 } catch (WebSocketException e) {
-                    rejectRegistration(connection, e.getMessage());
+                    rejectRegistration(connection, RejectCode.AUTH_INVALID, e.getMessage());
                     break;
                 }
 
                 if (!authenticatedUser.hasAnyRoleOrUnknown(ROLE_TEACHER, ROLE_ADMIN)) {
-                    rejectRegistration(connection, "Insufficient permissions for proctor");
+                    rejectRegistration(connection, RejectCode.INSUFFICIENT_PERMISSIONS,
+                            "Insufficient permissions for proctor");
                     break;
                 }
 
@@ -476,9 +478,9 @@ public class FranklynWebSocketServer {
                 ApiVersion.CURRENT_API_VERSION.wireValue());
     }
 
-    private void rejectRegistration(WebSocketConnection connection, String reason) {
+    private void rejectRegistration(WebSocketConnection connection, RejectCode code, String reason) {
         Log.warnf("Rejecting %s connection %s: %s", connection.pathParam("service"), connection.id(), reason);
-        sendJson(connection, "server.registration.reject", new RegistrationRejectPayload(reason));
+        sendJson(connection, "server.registration.reject", new RegistrationRejectPayload(code, reason));
         try {
             connection.closeAndAwait();
         } catch (Exception e) {
