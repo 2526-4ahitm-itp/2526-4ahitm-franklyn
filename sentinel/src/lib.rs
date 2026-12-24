@@ -88,14 +88,11 @@ pub enum ConfigAction {
 
 #[tracing::instrument(skip_all)]
 pub async fn run(pin: u32) -> Result<(), UserError> {
-    let token =
-        oidc::authenticate(Some(std::time::Duration::from_mins(1))).map_err(map_oidc_error)?;
+    let token = oidc::authenticate(None).map_err(map_oidc_error)?;
 
     info!("token acquired: {}...", &token.access_token.as_str()[..20]);
 
-    let source = Source::make()
-        .await
-        .map_err(|e| UserError::default())?;
+    let source = Source::make().await.map_err(|e| UserError::default())?;
 
     let (recorder, capture_rx, mut errors_rx) = RecorderV3::build::<JPegBase64>(source)
         .context("failed to acquire recorder")
@@ -136,7 +133,7 @@ pub async fn run(pin: u32) -> Result<(), UserError> {
                     error!(seconds, "recorder got no frames for more than 60 seconds");
                     break Err(UserError::new(
                         "recorder-no-frames",
-                        "Recorder failed to deliver frames for more than 60 seconds!",
+                        "Screen sharing failed!",
                         format!(
                             "The recorder failed because the operating system did not\n\
                             deliver any frames for at least {seconds} seconds.\n\n\
@@ -146,8 +143,9 @@ pub async fn run(pin: u32) -> Result<(), UserError> {
                 },
                 recorder_v3::RecorderError::BusEndOfStream => break Err(UserError::new(
                     "recorder-bus-end-of-stream",
-                    "Recording failed",
-                    "Try to restart franklyn!".to_string()
+                    "Screen sharing was stopped",
+                    "The operating system ended Franklyns screen sharing.\n\
+                    Try to restart Franklyn!".to_string()
                 )),
                 recorder_v3::RecorderError::BusError(err) => {
                     error!(error = %err, "recorder failed because of bus error");
@@ -169,55 +167,53 @@ fn map_ws_error(e: WsError, pin: u32) -> UserError {
         WsError::Unavailable(error) => UserError::new(
             "ws-unavailable",
             "Franklyn Server is not available",
-            "Try to start franklyn again and check your internet. \n\
-            If this issue persits, contact your teacher or your system administrator!"
+            "Try to start Franklyn again and check your internet. \n\
+            If this issue persists, contact your teacher or your system administrator!"
                 .to_string(),
         )
         .with_err(error),
         WsError::Disconnected(error) => UserError::new(
             "ws-disconnected",
             "Franklyn suddenly disconnected from the server!",
-            "Try to start franklyn again and check your internet. \n\
-            If this issue persits, contact your teacher or your system administrator!"
+            "Try to start Franklyn again and check your internet. \n\
+            If this issue persists, contact your teacher or your system administrator!"
                 .to_string(),
         )
         .with_err(error),
         WsError::Config(error) => UserError::new(
             "ws-config",
-            "Misconfigured Server!",
-            format!(
-                "Franklyn is misconfigured!\n\
-            Try to fix the configuration server by running `franklyn config edit`"
-            ),
+            "Franklyn is misconfigured",
+            "Contact your system administrator!".to_string(),
         )
         .with_err(error),
         WsError::Internal(error) => UserError::internal("internal-ws-internal").with_err(error),
         WsError::Rejected(ws::RejectCode::PinOutOfRange, reason) => UserError::new(
             "ws-rejected-pin-out-of-range",
-            "Entered wrong pin!",
-            "Check that you have entered the correct pin provided by your teacher!".to_string(),
+            "PIN is invalid",
+            "Check that you have entered the correct pin provided by your teacher.".to_string(),
         )
         .with_err(anyhow!("server message: {reason}")),
         WsError::Rejected(ws::RejectCode::IncompatibleApiVersion, reason) => UserError::new(
             "ws-rejected-incompatible-api-version",
-            "Your Franklyn is too old!",
+            "Franklyn is outdated",
             format!(
                 "Your current version is {VERSION}\n\
-            Try to update your franklny version by downloading the new one at\n\n\
+            Try to update your Franklyn version by downloading the new one at\n\n\
             https://franklyn.htl-leonding.ac.at/en/guide/students/installation/"
             ),
         )
         .with_err(anyhow!("server message: {reason}")),
-        WsError::Rejected(ws::RejectCode::InsufficientPermissions, reason) => UserError::new_short(
-            "ws-rejected-insifficient-permissions",
-            "You do not have enough permissions to join this exam!",
+        WsError::Rejected(ws::RejectCode::InsufficientPermissions, reason) => UserError::new(
+            "ws-rejected-insufficient-permissions",
+            "Your account isn't allowed to use Franklyn",
+            "Contact your system administrator!".to_string(),
         )
         .with_err(anyhow!("server message: {reason}")),
         WsError::Rejected(ws::RejectCode::ExamNotFound, reason) => UserError::new(
             "ws-rejected-exam-not-found",
-            "Exam not found!",
+            "Exam does not exist",
             format!(
-                "An Exam with pin {pin} does not exist!\n\
+                "An exam with pin {pin} does not exist.\n\
             Check that you have entered the pin your teacher provided to you."
             ),
         )
@@ -225,7 +221,7 @@ fn map_ws_error(e: WsError, pin: u32) -> UserError {
         WsError::Rejected(ws::RejectCode::AuthInvalid, reason) => UserError::new(
             "ws-rejected-auth-invalid",
             "Failed to login!",
-            "Try to start franklyn again and login again!".to_string(),
+            "Contact your system administrator".to_string(),
         )
         .with_err(anyhow!("server message: {reason}")),
         err => UserError::internal("internal-ws-error").with_err(err),
@@ -234,48 +230,47 @@ fn map_ws_error(e: WsError, pin: u32) -> UserError {
 
 fn map_oidc_error(e: OidcError) -> UserError {
     match e {
+        oidc::OidcError::Denied(err) => UserError::new(
+            "oidc-denied",
+            "Login denied.",
+            "Your login was denied or cancelled.\n\
+            Try to restart Franklyn and log in again."
+                .to_string(),
+        )
+        .with_err(err),
         oidc::OidcError::Timeout => UserError::new(
             "oidc-timeout",
             "Login timed out",
-            "Login in the browser timed out.\
-                    Try again by starting franklyn again and logging \
+            "Login in the browser timed out.\n\
+                    Try again by starting Franklyn again and logging\n\
                     in in the freshly opened browser tab."
                 .to_string(),
         ),
         oidc::OidcError::StateMismatch => UserError::new(
             "oidc-state-mismatch",
-            "Try to log in again",
-            // TODO: add a todo here
-            "Try loggin in again.\nIf it fails again".to_string(),
+            "Authentication failed internally",
+            "Restart Franklyn and log in again.\n\
+            If it fails again contact your system administrator"
+                .to_string(),
         ),
         oidc::OidcError::Unavailable(error) => UserError::new(
             "oidc-unavailable",
             "Authentication Server unavailable",
             format!(
-                "Maybe WiFi or Ethernet is disabled or you Teacher disabled the internet.\n\
-                If enabling WiFi doesn't work contact your system administrator\n\n\
-                Failed to connect to: {}",
-                config::config().oidc_url.to_string(),
+                "Franklyn can't reach the login server ({}).\n\
+                This usually happens when the internet is blocked for the exam.\n\
+                Ask your teacher to allow {0},\n\
+                then start Franklyn again.\n\
+                If the internet isn't blocked, check that WiFi or Ethernet is on.\n\
+                If it still fails, contact your system administrator.",
+                config::config().oidc_url,
             ),
         )
         .with_err(error),
         oidc::OidcError::Config(error) => UserError::new(
             "oidc-configuration-error",
-            "Configuration Error",
-            format!(
-                "Franklyn is misconfigured.\n\
-                Please compare your configuration with others by running `franklyn config list`\n\
-                on properly configured and working Franklyns.\n\
-                Then editing the configuration on this machine with `franklyn config edit`\n\n\
-                Currnet configuration:\n\n{}",
-                config::config().to_kv_string().unwrap_or(format!(
-                    "[failed to serialized app config, check your app configuration at {}\
-                        for malformed configuration]",
-                    config::config_path()
-                        .to_str()
-                        .unwrap_or("(failed to read config path)")
-                ))
-            ),
+            "Franklyn is misconfigured",
+            "Contact your system administrator".to_string(),
         )
         .with_err(error),
         oidc::OidcError::Internal(error) => UserError::internal("internal-oidc").with_err(error),

@@ -2,7 +2,7 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context, anyhow};
 use openidconnect::core::{
@@ -22,6 +22,10 @@ use crate::config::config;
 
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(300);
 
+/// Per-connection read/write timeout for the local callback server, so an idle
+/// connection (e.g. a browser speculative preconnect) cannot block the real callback.
+const CALLBACK_IO_TIMEOUT: Duration = Duration::from_secs(5);
+
 const TRUSTED_AUDIENCE: &str = "server";
 
 #[derive(Debug, Error)]
@@ -34,6 +38,8 @@ pub enum OidcError {
     Unavailable(#[source] anyhow::Error),
     #[error("OIDC misconfigured")]
     Config(#[source] anyhow::Error),
+    #[error("OIDC login denied or not completed")]
+    Denied(#[source] anyhow::Error),
     #[error("OIDC internal error")]
     Internal(#[source] anyhow::Error),
 }
@@ -79,8 +85,9 @@ fn authenticate_on_thread(timeout: Option<Duration>) -> Result<OidcTokens, OidcE
 }
 
 fn authenticate_inner(timeout: Option<Duration>) -> Result<OidcTokens, OidcError> {
+    // Only covers the wait for the browser callback. Discovery and token exchange are
+    // bounded by the HTTP client's own request timeout (reqwest blocking default: 30s).
     let timeout = timeout.unwrap_or(DEFAULT_TIMEOUT);
-    let start = Instant::now();
 
     let (port, listener) = bind_free_port()
         .context("failed to bind OIDC callback listener")
@@ -143,10 +150,7 @@ fn authenticate_inner(timeout: Option<Duration>) -> Result<OidcTokens, OidcError
     let (tx, rx) = mpsc::channel::<CallbackQuery>();
     spawn_callback_server(listener, tx);
 
-    let remaining = timeout
-        .checked_sub(start.elapsed())
-        .unwrap_or(Duration::from_secs(0));
-    let callback = recv_with_timeout(rx, remaining)?;
+    let callback = recv_with_timeout(rx, timeout)?;
 
     if callback.state.as_str() != csrf_token.secret() {
         return Err(OidcError::StateMismatch);
@@ -155,9 +159,23 @@ fn authenticate_inner(timeout: Option<Duration>) -> Result<OidcTokens, OidcError
     let code = match (callback.code, callback.error) {
         (_, Some(error)) => {
             let description = callback.error_description.unwrap_or_default();
-            return Err(OidcError::Config(anyhow!(
+            let err = anyhow!(
                 "authorization request rejected by identity provider: {error}: {description}"
-            )));
+            );
+            // RFC 6749 §4.1.2.1 / OIDC Core §3.1.2.6 error codes. Transient server-side
+            // failures are Unavailable; the user denying/cancelling or the IdP requiring
+            // further interaction is Denied; everything else (invalid_request,
+            // unauthorized_client, unsupported_response_type, invalid_scope,
+            // invalid_request_uri, request_not_supported, ...) stays Config.
+            return Err(match error.as_str() {
+                "server_error" | "temporarily_unavailable" => OidcError::Unavailable(err),
+                "access_denied"
+                | "login_required"
+                | "interaction_required"
+                | "consent_required"
+                | "account_selection_required" => OidcError::Denied(err),
+                _ => OidcError::Config(err),
+            });
         }
         (Some(code), None) => code,
         (None, None) => {
@@ -228,22 +246,51 @@ fn spawn_callback_server(listener: TcpListener, tx: Sender<CallbackQuery>) {
 
 fn handle_callback(listener: TcpListener, tx: Sender<CallbackQuery>) -> anyhow::Result<()> {
     for stream in listener.incoming() {
-        let mut stream = stream.context("failed to accept callback connection")?;
-        let mut buffer = [0u8; 4096];
-        let bytes_read = stream
-            .read(&mut buffer)
-            .context("failed to read callback request")?;
-        if bytes_read == 0 {
+        let mut stream = match stream {
+            Ok(stream) => stream,
+            Err(err) => {
+                warn!(
+                    error = &err as &dyn std::error::Error,
+                    "failed to accept OIDC callback connection"
+                );
+                continue;
+            }
+        };
+        if let Err(err) = stream
+            .set_read_timeout(Some(CALLBACK_IO_TIMEOUT))
+            .and_then(|()| stream.set_write_timeout(Some(CALLBACK_IO_TIMEOUT)))
+        {
+            warn!(
+                error = &err as &dyn std::error::Error,
+                "failed to set timeouts on OIDC callback connection"
+            );
             continue;
         }
+
+        let mut buffer = [0u8; 4096];
+        let bytes_read = match stream.read(&mut buffer) {
+            Ok(0) => continue,
+            Ok(n) => n,
+            Err(err) => {
+                // Includes timeouts from idle connections such as speculative preconnects.
+                warn!(
+                    error = &err as &dyn std::error::Error,
+                    "failed to read OIDC callback request"
+                );
+                continue;
+            }
+        };
 
         let request = String::from_utf8_lossy(&buffer[..bytes_read]);
         let request_line = request.lines().next().unwrap_or("");
         let path = request_line.split_whitespace().nth(1).unwrap_or("/");
 
-        let url = Url::parse(&format!("http://localhost{path}")).context("invalid callback URL")?;
-
-        let query = serde_urlencoded::from_str::<CallbackQuery>(url.query().unwrap_or(""));
+        let query = Url::parse(&format!("http://localhost{path}"))
+            .context("invalid callback URL")
+            .and_then(|url| {
+                serde_urlencoded::from_str::<CallbackQuery>(url.query().unwrap_or(""))
+                    .context("invalid OIDC callback query")
+            });
 
         let (status, response_body) = match &query {
             Ok(CallbackQuery { error: None, .. }) => (
@@ -261,13 +308,26 @@ fn handle_callback(listener: TcpListener, tx: Sender<CallbackQuery>) -> anyhow::
             response_body
         );
 
-        stream
-            .write_all(response.as_bytes())
-            .context("failed to write callback response")?;
+        if let Err(err) = stream.write_all(response.as_bytes()) {
+            warn!(
+                error = &err as &dyn std::error::Error,
+                "failed to write OIDC callback response"
+            );
+        }
 
-        let query = query.context("invalid OIDC callback query")?;
-        let _ = tx.send(query);
-        break;
+        match query {
+            Ok(query) => {
+                let _ = tx.send(query);
+                break;
+            }
+            Err(err) => {
+                // Not a valid callback (e.g. favicon or stray request); keep waiting.
+                warn!(
+                    error = &*err as &dyn std::error::Error,
+                    "ignoring invalid OIDC callback request"
+                );
+            }
+        }
     }
 
     Ok(())

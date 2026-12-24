@@ -32,8 +32,8 @@ impl UserError {
             code,
             title: "Internal Error",
             description: Some(
-                "There seems to be nothing you can do.\n\
-                Maybe ask your Teacher or an administrator but they probably can't help either!"
+                "Try to restart Franklyn!\n\
+                If this happens again, ask your teacher or system administrator for help"
                     .to_string(),
             ),
             err: None,
@@ -45,56 +45,6 @@ impl UserError {
         self
     }
 }
-
-// impl Display for UserError {
-//     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-//         let color = std::io::stderr().is_terminal()
-//             && std::env::var_os("NO_COLOR").is_none_or(|v| v.is_empty());
-//         let (black, red, green, yellow, blue, magenta, cyan, white, dim, reset) = if color {
-//             (
-//                 "\x1b[30m", "\x1b[31m", "\x1b[32m", "\x1b[33m", "\x1b[34m", "\x1b[35m", "\x1b[36m",
-//                 "\x1b[37m", "\x1b[2m", "\x1b[m",
-//             )
-//         } else {
-//             ("", "", "", "", "", "", "", "", "", "")
-//         };
-//
-//         if let Some(description) = &self.description {
-//             let body: &String = if let Some(err) = &self.err {
-//                 &format!(
-//                     "{description}\n\n\
-//                     {magenta}───── \
-//                     detailed error report for an administrator \
-//                     ─────────────────────────{reset}\n\
-//                     {dim}{err:?}{reset}"
-//                 )
-//             } else {
-//                 description
-//             };
-//
-//             f.write_str(
-//                 &format!(
-//                     "\n✖ {red}Error{reset}: {}\n\n\
-//                 \x20\x20{}\n\n\
-//                 \x20\x20{yellow}Error Code: {}{reset}",
-//                     self.title,
-//                     body.replace("\n", "\n  "),
-//                     self.code,
-//                 )
-//                 .to_string(),
-//             )
-//         } else {
-//             f.write_str(
-//                 &format!(
-//                     "\n✖ {red}Error{reset}: {}\n\n\
-//                 \x20\x20{yellow}Error Code: {}{reset}",
-//                     self.title, self.code,
-//                 )
-//                 .to_string(),
-//             )
-//         }
-//     }
-// }
 
 impl Display for UserError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -125,7 +75,9 @@ impl Display for UserError {
         }
         lines.push((String::new(), ""));
         lines.push((format!("Error Code: {}", self.code), yellow));
-        lines.push(("The detailed error can be found above".to_string(), dim));
+        if self.err.is_some() {
+            lines.push(("The detailed error can be found above".to_string(), dim));
+        }
 
         let width = lines
             .iter()

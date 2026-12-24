@@ -40,6 +40,9 @@ pub enum ConfigError {
     #[error("system configuration error")]
     System(#[source] anyhow::Error),
 
+    #[error("deserializing failed")]
+    Deserialize(#[source] anyhow::Error),
+
     #[error("internal configuration error")]
     Internal(#[source] anyhow::Error),
 }
@@ -71,7 +74,7 @@ impl AppConfig {
             .map_err(map_config_err)?
             .try_deserialize::<Self>()
             .context("internal error deserializing")
-            .map_err(ConfigError::Internal)?)
+            .map_err(ConfigError::Deserialize)?)
     }
 
     pub fn to_kv_string(&self) -> Result<String, ConfigError> {
@@ -104,11 +107,11 @@ fn map_config_err(e: config::ConfigError) -> ConfigError {
         | config::ConfigError::Type { origin: uri, .. }
         | config::ConfigError::At { origin: uri, .. } => {
             if let Some(uri) = uri {
-                if cmp_path(uri.clone(), config_path()) {
+                if cmp_path(uri, config_path()) {
                     ConfigError::User(
                         anyhow::Error::from(e).context("user parsing failed while building"),
                     )
-                } else if cmp_path(uri.clone(), system_config_path()) || uri == "the environment" {
+                } else if cmp_path(uri, system_config_path()) || uri == "the environment" {
                     ConfigError::System(
                         anyhow::Error::from(e).context("system parsing failed while building"),
                     )
@@ -128,12 +131,11 @@ fn map_config_err(e: config::ConfigError) -> ConfigError {
     }
 }
 
-fn cmp_path(str: String, path: PathBuf) -> bool {
-    if let Ok(p) = fs::canonicalize(str) {
-        return p == path;
-    } else {
-        false
-    }
+fn cmp_path(str: &String, path: PathBuf) -> bool {
+    matches!(
+        (fs::canonicalize(str), fs::canonicalize(path)),
+        (Ok(a), Ok(b)) if a == b
+    )
 }
 
 pub fn config_path() -> PathBuf {

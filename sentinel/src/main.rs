@@ -10,6 +10,7 @@ use franklyn_sentinel::VERSION;
 use franklyn_sentinel::config;
 use franklyn_sentinel::config::AppConfig;
 use franklyn_sentinel::config::CONFIG;
+use franklyn_sentinel::config::ConfigError;
 use franklyn_sentinel::config::config_path;
 use franklyn_sentinel::config::system_config_path;
 use franklyn_sentinel::error::UserError;
@@ -58,6 +59,11 @@ async fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    if let Some(franklyn_sentinel::Command::Config { action }) = &args.command {
+        config::run(action);
+        return ExitCode::SUCCESS;
+    }
+
     match AppConfig::load() {
         Ok(cfg) => {
             if let Err(_) = CONFIG.set(cfg) {
@@ -70,9 +76,8 @@ async fn main() -> ExitCode {
                     "config-load-user",
                     "Failed to load configuration!",
                     format!(
-                        "Your franklyn user configuration may be corrupted!\n\
-                        Try to fix it by editing the config file at:\n\n{0}\n\n\
-                        e.g. `nano {0}`",
+                        "Your Franklyn user configuration may be corrupted!\n\
+                        Fix your configuration at:\n{}",
                         config_path()
                             .to_str()
                             .unwrap_or("[failed to display user config path]")
@@ -84,26 +89,35 @@ async fn main() -> ExitCode {
                     "Failed to load configuration!",
                     format!(
                         "Your franklyn system configuration may be corrupted!\n\
-                        Consult your teacher if you can edit the configuration at:\n{}\n\n\
-                        If this doesn't work, please contact your system administrator.",
-                        system_config_path()
-                            .to_str()
-                            .unwrap_or("[failed to display system config path]")
+                        Contact your system administrator."
                     ),
                 )
                 .with_err(error),
-                config::ConfigError::Internal(error) => UserError::new(
-                    "config-internal",
-                    "Internal Configuration Error.",
-                    format!("This will be reported to the Franklyn Devs."),
+                config::ConfigError::Deserialize(err) => UserError::new(
+                    "config-deserialize",
+                    "Configuration is invalid",
+                    format!(
+                        "Either your system configuration or user configuration is invalid.\n\
+                        Try to fix them until franklyn starts again.\n\n\
+                        user configuration: {}\n\
+                        system configuration: {}",
+                        config_path().to_string_lossy(),
+                        system_config_path().to_string_lossy(),
+                    ),
                 )
-                .with_err(error),
+                .with_err(err),
+                config::ConfigError::Internal(error) => {
+                    UserError::internal("config-internal").with_err(error)
+                }
             });
         }
     };
 
     #[cfg(not(debug_assertions))]
-    let _sentry = config::config().telemetry.unwrap_or(true).then(telemetry::init);
+    let _sentry = config::config()
+        .telemetry
+        .unwrap_or(true)
+        .then(telemetry::init);
 
     let filter = match args.verbose {
         0 => Targets::new().with_target("franklyn_sentinel", Level::INFO),
@@ -172,13 +186,13 @@ async fn main() -> ExitCode {
 
     if let Some(cmd) = args.command {
         match cmd {
-            franklyn_sentinel::Command::Config { action } => config::run(&action),
             franklyn_sentinel::Command::Join { pin } => {
                 sentry::configure_scope(|scope| scope.set_tag("exam.pin", pin));
                 if let Err(err) = franklyn_sentinel::run(pin).await {
                     return report_error(err);
                 }
             }
+            _ => return report_error(UserError::internal("cmd-already-handled")),
         }
     }
 
