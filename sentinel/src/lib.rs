@@ -2,7 +2,7 @@ use anyhow::{Context, Result, anyhow};
 use clap::{ArgAction, ArgGroup, Parser, Subcommand};
 use tokio::select;
 use tokio_util::sync::CancellationToken;
-use tracing::{error, info, warn};
+use tracing::{debug, error, info, warn};
 
 use crate::{
     error::UserError,
@@ -18,6 +18,7 @@ pub mod config;
 pub mod error;
 pub mod oidc;
 pub mod proto;
+#[cfg(not(debug_assertions))]
 pub mod telemetry;
 pub mod ws;
 
@@ -94,7 +95,6 @@ pub async fn run(pin: u32) -> Result<(), UserError> {
 
     let source = Source::make()
         .await
-        .context("failed to make source")
         .map_err(|e| UserError::default())?;
 
     let (recorder, capture_rx, mut errors_rx) = RecorderV3::build::<JPegBase64>(source)
@@ -108,83 +108,35 @@ pub async fn run(pin: u32) -> Result<(), UserError> {
     let mut ws_task = tokio::spawn(async move {
         select! {
             _ = ws_cancel_token.cancelled() => {
-                info!("cancelled, dropping websocket!");
+                debug!("cancelled, dropping websocket!");
                 Err( WsError::Disconnected(anyhow!("ws cancel token was cancelled")) )
             },
             res = ws::connect_to_server_async(recorder, capture_rx, token.access_token, pin) => res,
         }
     });
 
-    let recorder_err: Result<(), UserError> = loop {
+    let recorder_result: Result<(), UserError> = loop {
         select! {
             joined = &mut ws_task => {
                 return match joined {
                     Result::Ok(Ok(())) => Ok(()),
-                    Result::Ok(Err(err)) => {
-                        error!("ws_task error: {err:#}");
-                        Err(match err {
-                            WsError::Unavailable(error) => UserError::new(
-                                "ws-unavailable",
-                                "Franklyn Server is not available",
-                                "Try to start franklyn again and check your internet. \n\
-                                If this issue persits, contact your teacher or your system administrator!".to_string(),
-                            ).with_err(error),
-                            WsError::Disconnected(error) => UserError::new(
-                                "ws-disconnected",
-                                "Franklyn suddenly disconnected from the server!",
-                                "Try to start franklyn again and check your internet. \n\
-                                If this issue persits, contact your teacher or your system administrator!".to_string(),
-                            ).with_err(error),
-                            WsError::Config(error) => UserError::new(
-                                "ws-config",
-                                "Misconfigured Server!",
-                                format!("Franklyn is misconfigured!\n\
-                                Try to fix the configuration server by running `franklyn config edit`"),
-                                ).with_err(error),
-                            WsError::Internal(error) => UserError::internal("internal-ws").with_err(error),
-                            WsError::Rejected(ws::RejectCode::PinOutOfRange, reason) => UserError::new(
-                                "ws-rejected-pin-out-of-range",
-                                "Entered wrong pin!",
-                                "Check that you have entered the correct pin provided by your teacher!".to_string(),
-                            ).with_err(anyhow!("server message: {reason}")),
-                            WsError::Rejected(ws::RejectCode::IncompatibleApiVersion, reason) => UserError::new(
-                                "ws-rejected-incompatible-api-version",
-                                "Your Franklyn is too old!",
-                                format!("Your current version is {VERSION}\n\
-                                Try to update your franklny version by downloading the new one at\n\n\
-                                https://franklyn.htl-leonding.ac.at/en/guide/students/installation/"),
-                            ).with_err(anyhow!("server message: {reason}")),
-                            WsError::Rejected(ws::RejectCode::InsufficientPermissions, reason) => UserError::new_short(
-                                "ws-rejected-insifficient-permissions",
-                                "You do not have enough permissions to join this exam!"
-                            ).with_err(anyhow!("server message: {reason}")),
-                            WsError::Rejected(ws::RejectCode::ExamNotFound, reason) => UserError::new(
-                                "ws-rejected-exam-not-found",
-                                "Exam not found!",
-                                format!("An Exam with pin {pin} does not exist!\n\
-                                Check that you have entered the pin your teacher provided to you."),
-                            ).with_err(anyhow!("server message: {reason}")),
-                            WsError::Rejected(ws::RejectCode::AuthInvalid, reason) => UserError::new(
-                                "ws-rejected-auth-invalid",
-                                "Failed to login!",
-                                "Try to start franklyn again and login again!".to_string(),
-                            ).with_err(anyhow!("server message: {reason}")),
-                            err => UserError::internal("ws-error").with_err(err),
-                        })
+                    Result::Ok(Err(err)) => Err(map_ws_error(err, pin)),
+                    Err(join_err) => {
+                        error!(error = &join_err as &dyn std::error::Error, "joining the ws task failed");
+                        Err( UserError::internal("internal-ws-task-join").with_err(join_err))
                     },
-                    Err(join_err) => Err( UserError::internal("ws-task-join").with_err(join_err)),
                 }
             }
 
             Some(error) = errors_rx.recv() => match error {
                 recorder_v3::RecorderError::NoFrames(seconds) if seconds < 60 => {
-                    warn!("No frames coming: {}s", seconds);
+                    warn!(seconds, "now new frames comin");
                 }
                 recorder_v3::RecorderError::NoFrames(seconds) => {
-                    error!("recorder got no frames for {seconds} seconds");
+                    error!(seconds, "recorder got no frames for more than 60 seconds");
                     break Err(UserError::new(
                         "recorder-no-frames",
-                        "Recorder failed to deliver",
+                        "Recorder failed to deliver frames for more than 60 seconds!",
                         format!(
                             "The recorder failed because the operating system did not\n\
                             deliver any frames for at least {seconds} seconds.\n\n\
@@ -192,8 +144,15 @@ pub async fn run(pin: u32) -> Result<(), UserError> {
                         )
                     ))
                 },
-                recorder_v3::RecorderError::BusEndOfStream => todo!(),
-                recorder_v3::RecorderError::BusError(_) => todo!(),
+                recorder_v3::RecorderError::BusEndOfStream => break Err(UserError::new(
+                    "recorder-bus-end-of-stream",
+                    "Recording failed",
+                    "Try to restart franklyn!".to_string()
+                )),
+                recorder_v3::RecorderError::BusError(err) => {
+                    error!(error = %err, "recorder failed because of bus error");
+                    break Err(UserError::internal("internal-bus-error").with_err(anyhow!(err)));
+                },
             },
         }
     };
@@ -201,7 +160,76 @@ pub async fn run(pin: u32) -> Result<(), UserError> {
     cancel_token.cancel();
     let _ = ws_task.await;
 
-    recorder_err
+    recorder_result
+}
+
+fn map_ws_error(e: WsError, pin: u32) -> UserError {
+    error!(error = &e as &dyn std::error::Error, "ws error");
+    match e {
+        WsError::Unavailable(error) => UserError::new(
+            "ws-unavailable",
+            "Franklyn Server is not available",
+            "Try to start franklyn again and check your internet. \n\
+            If this issue persits, contact your teacher or your system administrator!"
+                .to_string(),
+        )
+        .with_err(error),
+        WsError::Disconnected(error) => UserError::new(
+            "ws-disconnected",
+            "Franklyn suddenly disconnected from the server!",
+            "Try to start franklyn again and check your internet. \n\
+            If this issue persits, contact your teacher or your system administrator!"
+                .to_string(),
+        )
+        .with_err(error),
+        WsError::Config(error) => UserError::new(
+            "ws-config",
+            "Misconfigured Server!",
+            format!(
+                "Franklyn is misconfigured!\n\
+            Try to fix the configuration server by running `franklyn config edit`"
+            ),
+        )
+        .with_err(error),
+        WsError::Internal(error) => UserError::internal("internal-ws-internal").with_err(error),
+        WsError::Rejected(ws::RejectCode::PinOutOfRange, reason) => UserError::new(
+            "ws-rejected-pin-out-of-range",
+            "Entered wrong pin!",
+            "Check that you have entered the correct pin provided by your teacher!".to_string(),
+        )
+        .with_err(anyhow!("server message: {reason}")),
+        WsError::Rejected(ws::RejectCode::IncompatibleApiVersion, reason) => UserError::new(
+            "ws-rejected-incompatible-api-version",
+            "Your Franklyn is too old!",
+            format!(
+                "Your current version is {VERSION}\n\
+            Try to update your franklny version by downloading the new one at\n\n\
+            https://franklyn.htl-leonding.ac.at/en/guide/students/installation/"
+            ),
+        )
+        .with_err(anyhow!("server message: {reason}")),
+        WsError::Rejected(ws::RejectCode::InsufficientPermissions, reason) => UserError::new_short(
+            "ws-rejected-insifficient-permissions",
+            "You do not have enough permissions to join this exam!",
+        )
+        .with_err(anyhow!("server message: {reason}")),
+        WsError::Rejected(ws::RejectCode::ExamNotFound, reason) => UserError::new(
+            "ws-rejected-exam-not-found",
+            "Exam not found!",
+            format!(
+                "An Exam with pin {pin} does not exist!\n\
+            Check that you have entered the pin your teacher provided to you."
+            ),
+        )
+        .with_err(anyhow!("server message: {reason}")),
+        WsError::Rejected(ws::RejectCode::AuthInvalid, reason) => UserError::new(
+            "ws-rejected-auth-invalid",
+            "Failed to login!",
+            "Try to start franklyn again and login again!".to_string(),
+        )
+        .with_err(anyhow!("server message: {reason}")),
+        err => UserError::internal("internal-ws-error").with_err(err),
+    }
 }
 
 fn map_oidc_error(e: OidcError) -> UserError {
@@ -223,9 +251,12 @@ fn map_oidc_error(e: OidcError) -> UserError {
         oidc::OidcError::Unavailable(error) => UserError::new(
             "oidc-unavailable",
             "Authentication Server unavailable",
-            "Maybe WiFi or Ethernet is disabled or you Teacher disabled the internet.\n\
-            If enabling WiFi doesn't work contact your system administrator"
-                .to_string(),
+            format!(
+                "Maybe WiFi or Ethernet is disabled or you Teacher disabled the internet.\n\
+                If enabling WiFi doesn't work contact your system administrator\n\n\
+                Failed to connect to: {}",
+                config::config().oidc_url.to_string(),
+            ),
         )
         .with_err(error),
         oidc::OidcError::Config(error) => UserError::new(
@@ -247,6 +278,6 @@ fn map_oidc_error(e: OidcError) -> UserError {
             ),
         )
         .with_err(error),
-        oidc::OidcError::Internal(error) => UserError::internal("oidc").with_err(error),
+        oidc::OidcError::Internal(error) => UserError::internal("internal-oidc").with_err(error),
     }
 }

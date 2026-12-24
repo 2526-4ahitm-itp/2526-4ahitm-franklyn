@@ -132,7 +132,10 @@ fn authenticate_inner(timeout: Option<Duration>) -> Result<OidcTokens, OidcError
     let (auth_url, csrf_token, nonce) = auth_request.url();
 
     if let Err(err) = webbrowser::open(auth_url.as_str()) {
-        warn!("failed to open browser for OIDC login: {err}");
+        warn!(
+            error = &err as &dyn std::error::Error,
+            "failed to open browser for OIDC login"
+        );
         eprintln!("Could not open your browser automatically.");
     }
     eprintln!("To log in, open this URL in your browser:\n\n    {auth_url}\n");

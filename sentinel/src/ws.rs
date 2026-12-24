@@ -39,7 +39,7 @@ pub enum WsError {
     #[error("disconnected from the server")]
     Disconnected(#[source] anyhow::Error),
 
-    #[error("configuration Error")]
+    #[error("configuration error")]
     Config(#[source] anyhow::Error),
 
     #[error("internal websocket error")]

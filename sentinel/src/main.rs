@@ -2,9 +2,7 @@ use std::env;
 use std::fs;
 use std::io::IsTerminal as _;
 use std::path::PathBuf;
-use std::process;
 
-use anyhow::Result;
 use chrono::Local;
 use clap::Parser;
 use franklyn_sentinel::Args;
@@ -12,8 +10,6 @@ use franklyn_sentinel::VERSION;
 use franklyn_sentinel::config;
 use franklyn_sentinel::config::AppConfig;
 use franklyn_sentinel::config::CONFIG;
-#[cfg(not(debug_assertions))]
-use franklyn_sentinel::config::config as fr_config;
 use franklyn_sentinel::config::config_path;
 use franklyn_sentinel::config::system_config_path;
 use franklyn_sentinel::error::UserError;
@@ -23,13 +19,12 @@ use franklyn_sentinel::telemetry;
 use pager::Pager;
 #[cfg(not(debug_assertions))]
 use sentry::integrations::tracing::EventFilter;
+use std::process::ExitCode;
 use tracing::Level;
-use tracing::dispatcher::with_default;
 use tracing::error;
 use tracing::info;
 use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::filter::Targets;
-use tracing_subscriber::fmt::format::FmtSpan;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
@@ -40,27 +35,27 @@ const THIRDPARTY_FULL: &str = include_str!(concat!(env!("OUT_DIR"), "/THIRDPARTY
 const CHANGELOG: &str = include_str!(concat!(env!("OUT_DIR"), "/changelog.yaml"));
 
 #[tokio::main]
-async fn main() {
+async fn main() -> ExitCode {
     let args = Args::parse();
 
     if args.licenses {
         print_licenses();
-        process::exit(0);
+        return ExitCode::SUCCESS;
     }
 
     if args.licenses_full {
         print_licenses_full();
-        process::exit(0);
+        return ExitCode::SUCCESS;
     }
 
     if args.version {
         println!("Franklyn Sentinel v{VERSION}");
-        process::exit(0);
+        return ExitCode::SUCCESS;
     };
 
     if args.changelog {
         print_changelog();
-        process::exit(0);
+        return ExitCode::SUCCESS;
     }
 
     match AppConfig::load() {
@@ -70,7 +65,7 @@ async fn main() {
             }
         }
         Err(load_error) => {
-            report_error(match load_error {
+            return report_error(match load_error {
                 config::ConfigError::User(error) => UserError::new(
                     "config-load-user",
                     "Failed to load configuration!",
@@ -108,7 +103,7 @@ async fn main() {
     };
 
     #[cfg(not(debug_assertions))]
-    let _sentry = fr_config().telemetry.unwrap_or(true).then(telemetry::init);
+    let _sentry = config::config().telemetry.unwrap_or(true).then(telemetry::init);
 
     let filter = match args.verbose {
         0 => Targets::new().with_target("franklyn_sentinel", Level::INFO),
@@ -181,16 +176,25 @@ async fn main() {
             franklyn_sentinel::Command::Join { pin } => {
                 sentry::configure_scope(|scope| scope.set_tag("exam.pin", pin));
                 if let Err(err) = franklyn_sentinel::run(pin).await {
-                    report_error(err);
+                    return report_error(err);
                 }
             }
         }
     }
+
+    ExitCode::SUCCESS
 }
 
-fn report_error(err: UserError) {
+fn report_error(err: UserError) -> ExitCode {
+    match &err.err {
+        Some(cause) => error!(
+            error = &**cause as &dyn std::error::Error,
+            "USER ERROR: {}", err.code
+        ),
+        None => error!("USER ERROR: {}", err.code),
+    }
     eprintln!("{}", err);
-    std::process::exit(1);
+    return ExitCode::FAILURE;
 }
 
 fn get_log_dir() -> PathBuf {

@@ -38,9 +38,8 @@ fn build_proto() {
 
     let protobuf_gen_path = env::var("PROTOBUF_GEN_PATH");
 
-    let protobuf_location = match protobuf_gen_path {
-        Ok(path) => PathBuf::from(path),
-        Err(_) => {
+    let protobuf_location = protobuf_gen_path.map_or_else(
+        |_| {
             let protobuf_root = env::var("PROTOBUF_PATH").map_or_else(
                 |_| Path::new(&manifest_dir).join("../protobuf"),
                 PathBuf::from,
@@ -53,8 +52,9 @@ fn build_proto() {
                 .expect("failed to run 'buf generate .'");
 
             protobuf_root.join("gen")
-        }
-    };
+        },
+        |path| PathBuf::from(path),
+    );
 
     let gen_src_path = protobuf_location.join("rust");
     let out_path = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
